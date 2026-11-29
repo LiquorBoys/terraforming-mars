@@ -36,8 +36,8 @@ const PORT = Number(env.TM_RUNNER_PORT || 8787);
 const ORIGIN = (env.TM_ALLOWED_ORIGIN || 'https://terraforming-mars.herokuapp.com').replace(/\/+$/, '');
 const MAX_CONCURRENT = Number(env.TM_MAX_CONCURRENT || 2);
 const MAX_PER_DAY = Number(env.TM_MAX_PER_DAY || 8);
-// One model, or a comma-separated list. With a list, each game gets whichever model has played the
-// fewest games so far, with ties broken at random: a coin flip per game leaves the arms of a
+// One model, or a comma-separated list. With a list, each game gets whichever model has the fewest
+// recorded league games (plus games in progress), with ties broken at random: a coin flip per game leaves the arms of a
 // small comparison lopsided (15 against 9 in one test of 24 draws).
 const MODELS = (env.TM_MODEL || 'opus').split(',').map((m) => m.trim()).filter(Boolean);
 const SECRET_FILE = env.TM_RUNNER_SECRET_FILE || path.join(HOME, 'runner-secret');
@@ -111,7 +111,13 @@ function parseSeat(playerUrl) {
 }
 
 function pickModel(all) {
-  const played = (m) => all.filter((j) => j.job.model === m).length;
+  // Counted over the games that matter for the comparison: those in the league record plus the
+  // ones being played right now. Counting every seat ever accepted let test games and an abandoned
+  // one stand in for real ones, and the first two league games both went to the same model.
+  let recorded = [];
+  try { recorded = JSON.parse(fs.readFileSync(path.join(LEAGUE, 'games.json'), 'utf8')); } catch { /* no record yet */ }
+  const played = (m) => recorded.filter((g) => g.players.some((p) => p.claudeModel === m)).length +
+    all.filter((j) => !j.done && j.job.model === m).length;
   const fewest = Math.min(...MODELS.map(played));
   const candidates = MODELS.filter((m) => played(m) === fewest);
   return candidates[crypto.randomInt(candidates.length)];
