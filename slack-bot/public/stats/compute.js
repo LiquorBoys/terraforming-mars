@@ -66,6 +66,8 @@ export const ACHIEVEMENTS = [
   {id: 'metallurgist', name: 'Metallurgist', text: 'Own every card that makes steel or titanium worth more: Advanced Alloys, Rego Plastics and Mercurian Alloys.',
     earned: (p, g) => ownsAll(METAL_WORTH_MORE, p, g)},
   {id: 'benefactor', name: 'Benefactor', text: 'Fund all three awards and come last in every one of them.', earned: fundedAllAndLostAll},
+  {id: 'conglomerate', name: 'Conglomerate', text: 'Merge twice in one game (Merger, then Double Down on it) and run three corporations.',
+    earned: (p, g) => (p.corps ?? []).length >= (g.options?.twoCorps ? 4 : 3)},
   {id: 'fence-builder', name: 'Fence builder', text: "Place the tile that leaves someone else's Mars Nomads with nowhere to go.",
     earned: (p, g) => g.nomads?.boxedIn === true && g.nomads.sealedBy === p.color && g.nomads.owner !== p.color},
 ];

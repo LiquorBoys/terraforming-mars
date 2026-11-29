@@ -56,11 +56,28 @@ export function nomadsAtEnd(spec, logsByGeneration = []) {
  * which are corporations, so: the first one (two in the two-corporations variant), plus the card
  * played straight after the Merger prelude, which is the corporation it merged in.
  */
-export function corporationsOf(tableau, twoCorpsVariant) {
+export function corporationsOf(tableau, twoCorpsVariant, merged = []) {
   const names = tableau.slice(0, twoCorpsVariant ? 2 : 1).map((c) => c.name);
   const merger = tableau.findIndex((c) => c.name === 'Merger');
-  if (merger >= 0 && tableau[merger + 1] && !names.includes(tableau[merger + 1].name)) names.push(tableau[merger + 1].name);
+  if (merger >= 0 && tableau[merger + 1]) merged = [tableau[merger + 1].name, ...merged];
+  for (const m of merged) if (!names.includes(m)) names.push(m);
   return names;
+}
+
+/**
+ * Corporations a player merged in, read from the game log: each "played Merger" is followed by
+ * that player playing the corporation. This is what catches a second merger made by copying the
+ * prelude with Double Down, where the tableau shows Double Down, not Merger, before the corporation.
+ */
+export function mergedCorporations(color, logsByGeneration = []) {
+  const merged = []; let pending = false;
+  for (const m of logsByGeneration.flat()) {
+    if (m.message !== '${0} played ${1}' || m.data?.[0]?.value !== color) continue;
+    const card = m.data[1]?.value;
+    if (card === 'Merger') pending = true;
+    else if (pending) { merged.push(card); pending = false; }
+  }
+  return merged;
 }
 
 /**
@@ -71,7 +88,7 @@ export function corporationsOf(tableau, twoCorpsVariant) {
 export function buildSummary(meta, spec, endedAt, logsByGeneration = []) {
   const g = spec.game;
   const players = spec.players.map((p) => {
-    const corps = corporationsOf(p.tableau, g.gameOptions.twoCorpsVariant);
+    const corps = corporationsOf(p.tableau, g.gameOptions.twoCorpsVariant, mergedCorporations(p.color, logsByGeneration));
     const m = meta.players.find((x) => x.color === p.color) ?? {};
     const b = p.victoryPointsBreakdown;
     const parts = Object.fromEntries(VP_PARTS.map((k) => [k, b[k] ?? 0]));

@@ -155,6 +155,22 @@ describe('league records (claude-runner/league.mjs)', () => {
     expect(corporationsOf(t('Helion', 'Merger'), false)).toEqual(['Helion']);
   });
 
+  it('finds a second merger made with Double Down from the game log', async () => {
+    const path = '../claude-runner/league.mjs';
+    const {corporationsOf, mergedCorporations} = await import(/* @vite-ignore */ path) as {
+      corporationsOf: (tableau: Array<{name: string}>, two: boolean, merged?: Array<string>) => Array<string>;
+      mergedCorporations: (color: string, logs: unknown) => Array<string>;
+    };
+    const played = (color: string, card: string) => ({message: '${0} played ${1}', data: [{type: 2, value: color}, {type: 3, value: card}]});
+    // The first generation of a real game: blue plays Merger, then Double Down copies it.
+    const log = [[played('blue', 'Teractor'), played('green', 'Tharsis Republic'), played('blue', 'Merger'), played('blue', 'EcoTec'),
+      played('blue', 'Double Down'), played('blue', 'Merger'), played('green', 'Board of Directors'), played('blue', 'Ecoline')]];
+    expect(mergedCorporations('blue', log)).toEqual(['EcoTec', 'Ecoline']);
+    expect(mergedCorporations('green', log)).toEqual([]);
+    const tableau = ['Teractor', 'Merger', 'EcoTec', 'Double Down', 'Ecoline', 'Sponsors'].map((name) => ({name}));
+    expect(corporationsOf(tableau, false, mergedCorporations('blue', log))).toEqual(['Teractor', 'EcoTec', 'Ecoline']);
+  });
+
   it('works out whether the Mars Nomads ended boxed in, and who sealed them', async () => {
     const path = '../claude-runner/league.mjs';
     const {neighbours, nomadsAtEnd} = await import(/* @vite-ignore */ path) as {

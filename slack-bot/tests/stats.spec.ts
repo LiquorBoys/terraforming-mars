@@ -121,6 +121,15 @@ describe('achievements', () => {
     expect(holders(league, 'benefactor')).toEqual(['a×1']);
   });
 
+  it('gives Conglomerate for three corporations, or four where everyone starts with two', async () => {
+    const {computeLeague} = await load();
+    const league = computeLeague([
+      game(1, [p('a', 1, {corps: ['Teractor', 'EcoTec', 'Ecoline']}), p('b', 2, {corps: ['Valley Trust', 'Poseidon']})]),
+      {...game(2, [p('a', 1, {corps: ['Helion', 'Vitor', 'Arklight']}), p('b', 2, {corps: ['Helion', 'Vitor', 'Arklight', 'Splice']})]), options: {twoCorps: true}},
+    ] as never);
+    expect(holders(league, 'conglomerate').sort()).toEqual(['a×1', 'b×1']);
+  });
+
   it("gives Fence builder to whoever sealed in someone else's Nomads, not to their owner", async () => {
     const {computeLeague} = await load();
     const sealed = {...game(1, [p('a', 1), p('b', 2)]), nomads: {space: '20', owner: 'b', boxedIn: true, sealedBy: 'a'}};
