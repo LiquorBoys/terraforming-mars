@@ -994,6 +994,40 @@ ${fs.readFileSync(f, 'utf8')}` :
     }
     return out;
     };
-    console.log(await dispatch(cmd, a));
+    // Things the skill asks for at fixed moments, pushed into the output at those moments instead of
+    // being left to memory. In the first games against people the seats skipped the per-generation
+    // Analyst and Planner and the per-turn stock check entirely.
+    const reminders = () => {
+      if (!T.v?.game || T.v.game.phase === 'end') return '';
+      const L = [];
+      try {
+        const file = path.join(CACHE, 'seen.json');
+        let seen = {}; try { seen = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first call */ }
+        const gen = T.v.game.generation;
+        // Only on commands the seat's driver runs. The Analyst and the autopilot share this cache and
+        // call the read-only commands; if one of those used up the reminder, the main agent never saw it.
+        const DRIVER = ['waitturn', 'wait', 'turn', 'pick', 'play', 'action', 'pass', 'sp', 'initial', 'or', 'space', 'option', 'batch',
+          'claim', 'fund', 'greenery', 'heat', 'trade', 'sell', 'amount', 'player', 'colony', 'pay', 'send', 'endturn'];
+        if (DRIVER.includes(cmd) && gen > (seen[T.pid] ?? 0)) {
+          seen[T.pid] = gen; fs.writeFileSync(file, JSON.stringify(seen));
+          if (gen === 1) L.push('=== NEW GAME: do SKILL.md "Start gate" steps 1-6 before the first game action, and say "gate done" ===');
+          else L.push(`=== GENERATION ${gen} has started: the gen-start routine is due (shown once) ===`,
+            `  1. Analyst: spawn a fresh Haiku agent in the background with analyst-prompt.md + "gen ${gen} start"; save its analysis.md and hunt.md when it returns.`,
+            '  2. Planner: spawn a fresh Haiku Planner the same way (planner-prompt.md); check its numbers, then put its plan and the next tree in the plan file.',
+            '  3. Yourself: races, clock, rewrite the ROLLING SCHEDULE; synergy "<pack cards>" once per draft pack.',
+            '  Answer any open prompt first: the agents work while the table drafts.');
+        }
+      } catch { /* a read-only cache must not break the command */ }
+      try {
+        const wf = T.v.waitingFor;
+        if (wf && ['pending', 'turn', 'waitturn', 'brief'].includes(cmd) && /Take your (first|next) action/.test(t(wf))) {
+          const flags = require('./report.js').stocks(T).split('\n').filter((l) => l.includes('!!'));
+          if (flags.length) L.push('STOCK ALERTS (act on these first, see "Main agent per turn"):', ...flags.map((l) => '  ' + l.trim()));
+        }
+      } catch { /* no card db, or nothing to report */ }
+      return L.length ? '\n\n' + L.join('\n') : '';
+    };
+    const result = await dispatch(cmd, a);
+    console.log(result + (typeof result === 'string' ? reminders() : ''));
   })().catch((e) => { console.log('ERROR: ' + e.message); process.exitCode = 1; });
 })();
