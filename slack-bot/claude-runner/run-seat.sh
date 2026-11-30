@@ -151,15 +151,20 @@ When the game ends, do the skill's end-of-game steps (final result, postmortem, 
 [ -r "$TOKEN_FILE" ] && export CLAUDE_CODE_OAUTH_TOKEN="$(cat "$TOKEN_FILE")"
 n=$(ls logs 2>/dev/null | grep -c '\.jsonl$')
 
-# Prints: end | go | wait | error:<why>
+# Prints: end | go:<gameAge> | wait:<gameAge> | error:<why>
+# "go" means the server itself says this seat must act. A prompt that is merely open, such as the
+# option to change a draft pick while the others choose, is not that: asking the server is what
+# tells them apart (it is the same question the web client polls with).
 state() {
   node -e '
-    fetch(process.argv[1] + "/api/player?id=" + process.argv[2], {signal: AbortSignal.timeout(20000)}).then(async (r) => {
-      if (!r.ok) { console.log("error:HTTP " + r.status); return; }
-      const j = await r.json();
-      if (j.game && j.game.phase === "end") console.log("end");
-      else console.log(j.waitingFor !== undefined ? "go" : "wait");
-    }).catch((e) => console.log("error:" + ((e.cause && e.cause.code) || e.message)));' "$BASE" "$PLAYER"
+    const [base, id] = process.argv.slice(1);
+    const get = async (path) => { const r = await fetch(base + path, {signal: AbortSignal.timeout(20000)}); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+    (async () => {
+      const v = await get("/api/player?id=" + id);
+      if (v.game && v.game.phase === "end") { console.log("end"); return; }
+      const w = await get("/api/waitingfor?id=" + id + "&gameAge=" + v.game.gameAge + "&undoCount=" + v.game.undoCount);
+      console.log((w.result === "GO" ? "go:" : "wait:") + v.game.gameAge);
+    })().catch((e) => console.log("error:" + ((e.cause && e.cause.code) || e.message)));' "$BASE" "$PLAYER"
 }
 
 # run <first|resume> <prompt>; sets RUN_RC, RUN_SECS, RUN_RESULT (the result event's subtype), RUN_ERR
@@ -231,7 +236,7 @@ else
   RUN_RC=0; RUN_SECS=999; RUN_RESULT=resumed; RUN_ERR=; RUN_RESET=
 fi
 
-fails=0; final_sent=0; limit_told=0
+fails=0; final_sent=0; limit_told=0; LAST_AGE=
 while :; do
   case "$RUN_RESULT" in *budget*) finish failed "the per-game budget of \$$BUDGET was reached" ;; esac
   # A run that failed, or ended almost at once, is backed off so a rate limit or a broken
@@ -247,7 +252,10 @@ while :; do
     fi
     pause=$(( RUN_RESET - $(date +%s) + 90 )); [ "$pause" -lt 120 ] && pause=120
     sleep "$pause"
-  elif [ "$RUN_RC" -ne 0 ] || [ "$RUN_SECS" -lt 20 ]; then
+  elif [ "$RUN_RC" -ne 0 ]; then
+    # Only a run that exited with an error counts. A run that ends cleanly within seconds has
+    # looked and found nothing to do; treating that as a failure once declared a healthy seat dead
+    # while the table had simply stopped playing mid-draft.
     fails=$((fails + 1))
     [ "$fails" -ge 20 ] && finish failed "Claude Code failed 20 times in a row. Last error: ${RUN_ERR:-none reported}"
     sleep 120
@@ -256,14 +264,18 @@ while :; do
   fi
   errs=0; idle_since=$(date +%s)
   while :; do
-    st=$(state)
+    st=$(state); age="${st#*:}"; st="${st%%:*}"
+    # Called to act, looked, and ended the run with the game exactly where it was: wait for the
+    # game to move before asking again, instead of waking the model every few seconds.
+    [ "$st" = go ] && [ "$RUN_RC" -eq 0 ] && [ "$age" = "$LAST_AGE" ] && st=wait
     case "$st" in
-      end|go) break ;;
+      end) break ;;
+      go) LAST_AGE="$age"; break ;;
       wait) errs=0
             [ $(( $(date +%s) - idle_since )) -ge $(( IDLE_HOURS * 3600 )) ] && finish failed "nothing was asked of Claude's seat for $IDLE_HOURS hours, so it stopped waiting"
             sleep 5 ;;
-      *) errs=$((errs + 1)); say "game state check failed ($st), attempt $errs"
-         [ "$errs" -ge 60 ] && finish failed "the game server could not be read 60 times in a row (${st#error:})"
+      *) errs=$((errs + 1)); say "game state check failed ($st:$age), attempt $errs"
+         [ "$errs" -ge 60 ] && finish failed "the game server could not be read 60 times in a row ($age)"
          sleep 30 ;;
     esac
   done

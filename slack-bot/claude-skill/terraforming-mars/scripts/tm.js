@@ -109,23 +109,35 @@
 
   // ---------- Card database (tags/cost/requirements/text; the API only gives names) ----------
   // The client bundle embeds data as JSON.parse('...') string literals: the card DB and milestone/award descriptions.
+  // Older (webpack) builds quote them with ', newer (Vite) builds with a backtick.
   const jsonBlobs = function* (src) {
-    const re = /JSON\.parse\('((?:[^'\\]|\\.)*)'\)/g;
-    let m;
-    while ((m = re.exec(src))) {
-      try { yield JSON.parse(Function(`return '${m[1]}'`)()); } catch { /* not JSON */ }
+    for (const [q, re] of [["'", /JSON\.parse\('((?:[^'\\]|\\.)*)'\)/g], ['`', /JSON\.parse\(`((?:[^`\\]|\\.)*)`\)/g]]) {
+      let m;
+      while ((m = re.exec(src))) {
+        // In a template literal an unescaped ${ would be evaluated; the data has none, but make sure.
+        const body = q === '`' ? m[1].replace(/(?<!\\)\$\{/g, '\\${') : m[1];
+        try { yield JSON.parse(Function(`return ${q}${body}${q}`)()); } catch { /* not JSON */ }
+      }
     }
   };
   // Returns {cards: ClientCard[], ma: {name: description}} (either may be missing).
   T.fetchDb = async () => {
-    const main = await (await fetch(`${T.base}/main.js`)).text();
-    let urls = ['/main.js', ...new Set([...main.matchAll(/\.e\((\d+)\)/g)].map((m) => `/chunks/${m[1]}.js`))];
+    // The entry script is /main.js on older builds and a hashed /main-XXXX.js on newer ones, so read
+    // its name from the page. (In late November 2026 the public server moved to the hashed form and
+    // /main.js began to 404, which silently left every game without a card database.)
+    let entry = '/main.js';
+    try { const html = await (await fetch(`${T.base}/`)).text(); const m = html.match(/<script[^>]+src="(\/[^"]+\.js)"/); if (m) entry = m[1]; } catch { /* keep the old name */ }
+    const main = await (await fetch(T.base + entry)).text();
+    let urls = [entry, ...new Set([
+      ...[...main.matchAll(/\.e\((\d+)\)/g)].map((m) => `/chunks/${m[1]}.js`), // webpack: numbered chunks
+      ...[...main.matchAll(/chunks\/[\w.-]+\.js/g)].map((m) => '/' + m[0]), // Vite: named, hashed chunks
+    ])];
     if (!isNode) urls = [...new Set([...performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname).filter((n) => n.includes('/chunks/')), ...urls])];
     const out = {cards: undefined, ma: {}};
     for (const url of urls) {
       let src;
-      try { src = url === '/main.js' ? main : await (await fetch(T.base + url)).text(); } catch { continue; } // nonexistent chunk ids 404 (some proxies mangle those)
-      if (!src.includes('startingMegaCredits') && !src.includes('"description"')) continue;
+      try { src = url === entry ? main : await (await fetch(T.base + url)).text(); } catch { continue; } // nonexistent chunk ids 404 (some proxies mangle those)
+      if (!src.includes('startingMegaCredits') && !src.includes('description')) continue;
       for (const blob of jsonBlobs(src)) {
         if (!Array.isArray(blob) || !blob.length || typeof blob[0] !== 'object') continue;
         if (blob[0].metadata?.cardNumber !== undefined || blob.some((c) => c.startingMegaCredits !== undefined)) out.cards = blob;
