@@ -949,14 +949,19 @@ ${fs.readFileSync(f, 'utf8')}` :
       case 'trade': out = await T.trade(a[0], a[1]); break;
       case 'sell': out = await T.sell(a); break;
       case 'pass': {
-        // Typed by hand (not from a batch or the autopilot, whose rules decide for themselves), a pass
-        // that would waste an available card action is refused once. A card bought and played and then
-        // never used was a real loss in the 2026-11-22 game (Ants, on the menu from gen 5 to gen 8).
+        // A pass that would waste an available card action is refused, and says which cards. A card
+        // bought and played and then never used was a real loss in the 2026-11-22 game (Ants).
+        // This applies inside a batch and the autopilot too: by December the seat passed almost only
+        // through autopilot trees, which were exempt, and Rotator Impacts went a whole game unused.
+        // There the refusal is an ERROR, so the batch stops and the autopilot wakes the model; a tree
+        // that means to skip the actions says so with ["pass", "--force"].
+        // The message is one line, names first: the seat habitually pipes output through `tail -1`,
+        // and of the old two-line message it saw only "To pass anyway: pass --force".
         const force = a.includes('--force');
         if (!T.v) await T.state();
-        const unused = force || T.inBatch ? [] : T.unusedActions();
+        const unused = force ? [] : T.unusedActions();
         out = unused.length > 0 ?
-          `NOT PASSED: card actions still unused this generation: ${unused.join(', ')}.\nUse each one that is worth its cost (action "Card"), then pass. To pass anyway: pass --force` :
+          `${T.inBatch ? 'ERROR: ' : ''}NOT PASSED: unused card actions this generation: ${unused.join(', ')}. Use each one worth its cost (action "Card"), or skip them deliberately with pass --force` :
           await T.pass();
         break;
       }

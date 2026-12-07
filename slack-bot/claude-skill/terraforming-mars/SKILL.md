@@ -106,6 +106,7 @@ rivals' log since the tree started), not the full log; fix the layer that failed
   last-gen order, a race) still deserve a manual turn: leave them out of the tree so it wakes there.
 - `until` = last gen whose draft/buy the tree covers: write next gen's `draft`/`buy` before passing (until = next gen), so the draft runs while we sleep; that gen's action phase wakes us if no rule matches. Before any tile rule, put
   `board` results into the space fallbacks.
+- **Every action card needs a rule.** When a blue card with an action is played, add an `["action", "Card"]` rule for it to the tree in the same turn. A `["pass"]` rule reached while a card action is still available stops the autopilot and names the cards; write `["pass", "--force"]` only when skipping them is the decision (a paid action not worth its cost this gen).
 - Mechanics the tree must respect: `sell` uses an action (2 per turn); a tile next to oceans refunds 2 M€ per ocean
   (count it when sizing a chain); 8 plants -> `greenery <space>`; `pick` with no names buys nothing.
 
@@ -322,7 +323,7 @@ Main menu:
 | `claim "Milestone"` / `fund "Award"` | Milestone / award (fund may be followed by a `pay` prompt) |
 | `heat` / `greenery <spaceId>` | 8 heat → temperature / 8 plants → greenery |
 | `trade "Colony" [feeText]` | Trade; feeText matches the fee option ("M€", "energy", "titanium"); default first |
-| `sell "A" "B"` / `pass` / `endturn` / `undo` | `pass` refuses once if a blue-card action is still available this gen and names it; use it or `pass --force` |
+| `sell "A" "B"` / `pass` / `endturn` / `undo` | `pass` refuses if a blue-card action is still available this gen and names it; use it or `pass --force`. The same holds for a `["pass"]` step in a batch or tree: it stops the batch (BATCH STOPPED) |
 | `menu <titleRegex> ['<innerJson>']` | Any other menu option (Turmoil delegate, CEO action…) |
 
 Follow-ups (pending input is itself the prompt): `space <id>`, `pick "A" "B"` (card choice, draft, research buy,
