@@ -140,6 +140,13 @@ describe('league records (claude-runner/league.mjs)', () => {
     expect(s.players[2]).toMatchObject({corps: ['Corp orange'], claudeModel: 'opus', cardsPlayed: 1});
     expect(s.players[0]!.vpParts).toEqual({terraformRating: 30, milestones: 5, awards: 0, greenery: 3, city: 2, victoryPoints: 30, other: 0});
     expect(s.seed).toBe(0.25);
+    // Global-parameter steps are carried through only when the server reported them.
+    type WithSteps = {globalSteps?: Record<string, number>};
+    expect((s.players[0] as unknown as WithSteps).globalSteps).toBeUndefined();
+    const counted = {...spec, players: spec.players.map((q, i) => ({...q, globalParameterSteps: i === 0 ? {oceans: 2, oxygen: 0, temperature: 5, venus: 0, 'moon-habitat': 0} : {}}))};
+    const s2 = buildSummary(meta, counted, 'x');
+    expect((s2.players[0] as unknown as WithSteps).globalSteps).toEqual({oceans: 2, oxygen: 0, temperature: 5, venus: 0});
+    expect((s2.players[1] as unknown as WithSteps).globalSteps).toBeUndefined();
     expect(s.expansions).toEqual(['prelude']);
     expect(s.awards).toEqual([{name: 'Banker', fundedBy: 'red', scores: [{color: 'red', score: 3}, {color: 'blue', score: 9}]}]);
     expect(s.milestones).toEqual([{name: 'Mayor', claimedBy: 'blue'}]);

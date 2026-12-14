@@ -68,6 +68,8 @@ export const ACHIEVEMENTS = [
   {id: 'benefactor', name: 'Benefactor', text: 'Fund all three awards and come last in every one of them.', earned: fundedAllAndLostAll},
   {id: 'conglomerate', name: 'Conglomerate', text: 'Merge twice in one game (Merger, then Double Down on it) and run three corporations.',
     earned: (p, g) => (p.corps ?? []).length >= (g.options?.twoCorps ? 4 : 3)},
+  {id: 'free-rider', name: 'Free rider', text: 'Win a game without raising temperature, oxygen, oceans or Venus a single step.',
+    earned: (p, g) => p.rank === 1 && g.players.length > 1 && p.globalSteps !== undefined && Object.values(p.globalSteps).every((n) => n === 0)},
   {id: 'fence-builder', name: 'Fence builder', text: "Place the tile that leaves someone else's Mars Nomads with nowhere to go.",
     earned: (p, g) => g.nomads?.boxedIn === true && g.nomads.sealedBy === p.color && g.nomads.owner !== p.color},
 ];

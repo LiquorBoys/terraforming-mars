@@ -130,6 +130,18 @@ describe('achievements', () => {
     expect(holders(league, 'conglomerate').sort()).toEqual(['a×1', 'b×1']);
   });
 
+  it('gives Free rider only to a winner who raised no global parameter at all', async () => {
+    const {computeLeague} = await load();
+    const none = {oceans: 0, oxygen: 0, temperature: 0, venus: 0};
+    const league = computeLeague([
+      game(1, [p('a', 1, {globalSteps: none}), p('b', 2, {globalSteps: {...none, oxygen: 6}})]), // a won on cards alone
+      game(2, [p('a', 1, {globalSteps: {...none, venus: 1}}), p('b', 2, {globalSteps: none})]), // one Venus step spoils it; b raised nothing but lost
+      game(3, [p('b', 1), p('a', 2)]), // an old record without the count proves nothing
+      game(4, [p('b', 1, {globalSteps: none})]), // alone at the table is not a win
+    ]);
+    expect(holders(league, 'free-rider')).toEqual(['a×1']);
+  });
+
   it("gives Fence builder to whoever sealed in someone else's Nomads, not to their owner", async () => {
     const {computeLeague} = await load();
     const sealed = {...game(1, [p('a', 1), p('b', 2)]), nomads: {space: '20', owner: 'b', boxedIn: true, sealedBy: 'a'}};

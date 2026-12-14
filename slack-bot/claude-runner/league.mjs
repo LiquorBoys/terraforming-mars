@@ -104,6 +104,11 @@ export function buildSummary(meta, spec, endedAt, logsByGeneration = []) {
       tr: p.terraformRating,
       megacredits: p.megacredits,
       megacreditProduction: p.megacreditProduction,
+      // Steps this player raised each global parameter by, as the server counted them. Left out when
+      // the server sent no counts (it sends an empty object when it withholds them), because "none
+      // reported" must not read as "raised nothing".
+      ...(p.globalParameterSteps && Object.keys(p.globalParameterSteps).length > 0 ?
+        {globalSteps: Object.fromEntries(['oceans', 'oxygen', 'temperature', 'venus'].map((k) => [k, p.globalParameterSteps[k] ?? 0]))} : {}),
       // Every card in the tableau, in the order played: achievements and future stats read these.
       cards: p.tableau.map((c) => c.name),
       // The final state is read after the last production phase, so the stock a player actually
