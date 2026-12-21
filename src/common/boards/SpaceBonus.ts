@@ -2,6 +2,7 @@
 // as its number. Would have been better if this was stored as a string, but that ship has sailed,
 // for now.
 
+// eslint-disable-next-line no-restricted-syntax
 export enum SpaceBonus {
     TITANIUM, // 0
     STEEL, // 1
@@ -22,7 +23,7 @@ export enum SpaceBonus {
     ENERGY_PRODUCTION, // 12
 
     // Vastitas Borealis-specific
-    _TEMPERATURE_3MC, // 13 Deprecated. Saved games have it migrated to TEMPERATURE_4MC on load.
+    _TEMPERATURE_3MC, // 13 Deprecated. Saved games have it migrated to TEMPERATURE on load.
 
     // Amazonis-specific
     _RESTRICTED, // 14
@@ -32,8 +33,7 @@ export enum SpaceBonus {
     DELEGATE, // 16
     // Terra Cimmeria Nova-specific
     COLONY, // 17
-    // TODO(kberg): Rename to TEMPERATURE after 2026-12-01
-    TEMPERATURE_4MC, // 18 Vastitas Borealis and Vastitas Borealis Nova
+    TEMPERATURE, // 18 Vastitas Borealis and Vastitas Borealis Nova
     // Amazonis Planitia-specific
     STANDARD_RESOURCE, // 19 The player chooses any one standard resource.
 }
@@ -57,10 +57,30 @@ const TO_STRING_MAP = {
   [SpaceBonus.ASTEROID]: 'Asteroid',
   [SpaceBonus.DELEGATE]: 'Delegate',
   [SpaceBonus.COLONY]: 'Colony',
-  [SpaceBonus.TEMPERATURE_4MC]: 'Temperature',
+  [SpaceBonus.TEMPERATURE]: 'Temperature',
   [SpaceBonus.STANDARD_RESOURCE]: 'Standard resource',
 } satisfies Record<SpaceBonus, string>;
 
 export function spaceBonusToString(spaceBonus: SpaceBonus): string {
   return TO_STRING_MAP[spaceBonus];
+}
+
+const TO_MARKDOWN_MAP: Partial<Record<SpaceBonus, string>> = {
+  [SpaceBonus.TITANIUM]: ':r:titanium:',
+  [SpaceBonus.STEEL]: ':r:steel:',
+  [SpaceBonus.PLANT]: ':r:plants:',
+  [SpaceBonus.HEAT]: ':r:heat:',
+  [SpaceBonus.MEGACREDITS]: ':r:mc:',
+  [SpaceBonus.ANIMAL]: ':cr:animal:',
+  [SpaceBonus.MICROBE]: ':cr:microbe:',
+  [SpaceBonus.ENERGY]: ':r:energy:',
+  [SpaceBonus.DATA]: ':cr:data:',
+  [SpaceBonus.SCIENCE]: ':cr:science:',
+  [SpaceBonus.ENERGY_PRODUCTION]: ':p:energy:',
+  [SpaceBonus.ASTEROID]: ':cr:asteroid:',
+};
+
+/** Icon shortcode for `spaceBonus`, e.g. `:r:steel:`, or its name when it has no icon. */
+export function spaceBonusToMarkdown(spaceBonus: SpaceBonus): string {
+  return TO_MARKDOWN_MAP[spaceBonus] ?? spaceBonusToString(spaceBonus);
 }

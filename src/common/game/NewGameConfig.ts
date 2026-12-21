@@ -5,7 +5,7 @@ import {Color} from '../Color';
 import {RandomMAOptionType} from '../ma/RandomMAOptionType';
 import {AgendaStyle} from '../turmoil/Types';
 import {GameId} from '../Types';
-import {Expansion} from '../cards/GameModule';
+import {Expansions} from '../cards/GameModule';
 import {CustomMA} from '../ma/CustomMA';
 import {ShowVP} from './ShowVP';
 
@@ -29,11 +29,21 @@ export type EscapeVelocityOptions = {
 };
 
 /**
+ * Experimental game settings, still under development.
+ *
+ * Every option is optional, and an absent option is disabled, so experiments can come and go.
+ */
+export type ExperimentOptions = {
+  /** True when each player must log in, and their seat belongs to the first logged-in user who opens it. */
+  auth?: boolean;
+};
+
+/**
  * Like GameOptions, but the data structure sent from the new game page.
  */
 export type NewGameConfig = {
   players: Array<NewPlayerModel>;
-  expansions: Record<Expansion, boolean>,
+  expansions: Expansions,
   boards: Array<BoardName>;
   seed: number;
   randomFirstPlayer: boolean;
@@ -81,4 +91,5 @@ export type NewGameConfig = {
   startingCeos: number;
   startingPreludes: number;
   customMA?: CustomMA;
+  experiment?: ExperimentOptions;
 }

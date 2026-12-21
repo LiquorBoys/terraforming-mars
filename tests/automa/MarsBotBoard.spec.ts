@@ -16,33 +16,33 @@ describe('MarsBotBoard', () => {
       expect(marsBotBoard.tracks.length).to.eq(7);
     });
 
-    it('maps Building tag to track 0', () => {
+    it('maps building tag to track 0', () => {
       expect(marsBotBoard.tagToTrack[Tag.BUILDING]).to.eq(0);
     });
 
-    it('maps Space tag to track 1', () => {
+    it('maps space tag to track 1', () => {
       expect(marsBotBoard.tagToTrack[Tag.SPACE]).to.eq(1);
     });
 
-    it('maps Event tag to track 2', () => {
+    it('maps event tag to track 2', () => {
       expect(marsBotBoard.tagToTrack[Tag.EVENT]).to.eq(2);
     });
 
-    it('maps Science tag to track 3', () => {
+    it('maps science tag to track 3', () => {
       expect(marsBotBoard.tagToTrack[Tag.SCIENCE]).to.eq(3);
     });
 
-    it('maps Power/Jovian to track 4', () => {
+    it('maps power/Jovian to track 4', () => {
       expect(marsBotBoard.tagToTrack[Tag.POWER]).to.eq(4);
       expect(marsBotBoard.tagToTrack[Tag.JOVIAN]).to.eq(4);
     });
 
-    it('maps Earth/City to track 5', () => {
+    it('maps Earth/city to track 5', () => {
       expect(marsBotBoard.tagToTrack[Tag.EARTH]).to.eq(5);
       expect(marsBotBoard.tagToTrack[Tag.CITY]).to.eq(5);
     });
 
-    it('maps Plant/Animal/Microbe to track 6', () => {
+    it('maps plant/animal/microbe to track 6', () => {
       expect(marsBotBoard.tagToTrack[Tag.PLANT]).to.eq(6);
       expect(marsBotBoard.tagToTrack[Tag.ANIMAL]).to.eq(6);
       expect(marsBotBoard.tagToTrack[Tag.MICROBE]).to.eq(6);
@@ -162,11 +162,15 @@ describe('MarsBotBoard', () => {
   });
 
   describe('Tharsis layout', () => {
-    it('gains floaters on the cloud spaces of the Event and Energy tracks', () => {
-      for (const [track, position, action] of [[2, 6, 'floater2'], [4, 2, 'floater'], [4, 4, 'floater2']] as const) {
-        expect(THARSIS_MARSBOT_BOARD[track].layout[position], `track ${track} space ${position}`).to.eq(action);
-      }
-    });
+    for (const run of [
+      {track: 2, position: 6, expected: 'floater2'},
+      {track: 4, position: 2, expected: 'floater'},
+      {track: 4, position: 4, expected: 'floater2'},
+    ]) {
+      it('gains floaters on the cloud spaces of the Event and Energy tracks: ' + JSON.stringify(run), () => {
+        expect(THARSIS_MARSBOT_BOARD[run.track].layout[run.position]).to.eq(run.expected);
+      });
+    }
   });
 
   describe('with the Venus track', () => {

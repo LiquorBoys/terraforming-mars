@@ -21,7 +21,10 @@ import {ApiSpectator} from '../routes/ApiSpectator';
 import {ApiStats} from '../routes/ApiStats';
 import {ApiWaitingFor} from '../routes/ApiWaitingFor';
 import {Autopass} from '../routes/Autopass';
-import {DiscordAuth} from '../routes/DiscordAuth';
+import {AuthDiscordCallback} from '../routes/AuthDiscordCallback';
+import {AuthDiscordStart} from '../routes/AuthDiscordStart';
+import {AuthGoogleCallback} from '@/server/routes/AuthGoogleCallback';
+import {AuthGoogleStart} from '@/server/routes/AuthGoogleStart';
 import {GameHandler} from '../routes/Game';
 import {GamesOverview} from '../routes/GamesOverview';
 import {Context, IHandler} from '../routes/IHandler';
@@ -36,19 +39,22 @@ import {serverId, statsId} from '../utils/server-ids';
 import {newIpBlocklist} from './IPBlocklist';
 import {newIpTracker} from './IPTracker';
 import {SessionManager} from './auth/SessionManager';
-import * as authcookies from './auth/authcookies';
-import {DiscordUser} from './auth/discord';
+import {AuthCookies} from '@/server/server/auth/authcookies';
+import {CookieName} from '@/server/server/auth/CookieName';
+import {AuthUser, configuredLoginProviders} from '@/server/server/auth/AuthUser';
 import {getHerokuIpAddress} from './heroku';
 import * as responses from './responses';
 import {EndGameLog} from '../routes/EndGameLog';
 import {UrlParams} from '../routes/UrlParams';
+import {isObject} from '@/common/utils/utils';
+import {stringToBoolean} from '@/server/database/utils';
 
 const metrics = {
   request_count: new prometheus.Counter({
     name: 'http_request_count',
     help: 'Request count',
     registers: [prometheus.register],
-    labelNames: ['path', 'method'] as const,
+    labelNames: ['path', 'method', 'logged_in'] as const,
   }),
   request_bytes: new prometheus.Histogram({
     name: 'http_request_bytes',
@@ -114,18 +120,16 @@ const handlers: Map<string, IHandler> = new Map(
     [paths.LOAD_GAME, LoadGame.INSTANCE],
     [paths.LOGIN, Login.INSTANCE],
     [paths.API_LOGOUT, ApiLogout.INSTANCE],
-    ['main.js', ServeAsset.INSTANCE],
-    ['main.js.map', ServeAsset.INSTANCE],
-    ['vendors.js', ServeAsset.INSTANCE],
-    ['vendors.js.map', ServeAsset.INSTANCE],
-    [paths.AUTH_DISCORD_CALLBACK, DiscordAuth.INSTANCE],
+    [paths.AUTH_DISCORD_CALLBACK, AuthDiscordCallback.INSTANCE],
+    [paths.AUTH_DISCORD_START, AuthDiscordStart.INSTANCE],
+    [paths.AUTH_GOOGLE_CALLBACK, AuthGoogleCallback.INSTANCE],
+    [paths.AUTH_GOOGLE_START, AuthGoogleStart.INSTANCE],
     [paths.NEW_GAME, ServeApp.INSTANCE],
     [paths.PLAYER, ServeApp.INSTANCE],
     [paths.PLAYER_INPUT, PlayerInput.INSTANCE],
     [paths.API_PROFILE, ApiProfile.INSTANCE],
     [paths.RESET, Reset.INSTANCE],
     [paths.SPECTATOR, ServeApp.INSTANCE],
-    ['styles.css', ServeAsset.INSTANCE],
     ['sw.js', ServeAsset.INSTANCE],
     [paths.THE_END, ServeApp.INSTANCE],
   ],
@@ -137,7 +141,7 @@ function getIPAddress(req: Request): string {
     return herokuIpAddress;
   }
   const socketIpAddress = req.socket.address();
-  if (typeof socketIpAddress === 'object' && 'address' in socketIpAddress) {
+  if (isObject(socketIpAddress) && 'address' in socketIpAddress) {
     return '!' + socketIpAddress.address + '!';
   }
   if (typeof socketIpAddress === 'string') {
@@ -157,15 +161,35 @@ function getHandler(pathname: string): IHandler | undefined {
   if (pathname.startsWith('chunks/')) {
     return ServeAsset.INSTANCE;
   }
+  // Hashed Vite entry and component stylesheet (build/index.html points at them).
+  if (/^main-[A-Za-z0-9_-]+\.js(\.map)?$/.test(pathname)) {
+    return ServeAsset.INSTANCE;
+  }
+  if (/^client-[A-Za-z0-9_-]+\.css(\.map)?$/.test(pathname)) {
+    return ServeAsset.INSTANCE;
+  }
   return undefined;
 }
 
-function getAuthenticatedUser(req: Request): { user: DiscordUser | undefined; sessionid: SessionId | undefined } {
+// Metrics labels must survive a deploy: strip the Vite content hash from build files.
+// assets/ stays aggregated as before; chunks keep their logical name.
+export function metricsPathOf(pathname: string): string {
+  if (pathname.startsWith('assets/')) {
+    return 'assets/';
+  }
+  // Remove the hash part from the name, eg: main-A1b2C3d4.js => main.js
+  return pathname.replace(/-[A-Za-z0-9_-]{8}(?=\.(?:js|css)(?:\.map)?$)/, '');
+}
+
+const AUTH_ENABLED = stringToBoolean(process.env.AUTH_ENABLED, false);
+const LOGIN_PROVIDERS = configuredLoginProviders();
+
+function getAuthenticatedUser(req: Request): { user: AuthUser | undefined; sessionid: SessionId | undefined } {
   const sessionManager = SessionManager.getInstance();
-  let user: DiscordUser | undefined = undefined;
+  let user: AuthUser | undefined = undefined;
   let sessionid: SessionId | undefined = undefined;
   try {
-    sessionid = authcookies.extract(req);
+    sessionid = AuthCookies.extract(req, CookieName.sessionId);
     if (sessionid !== undefined) {
       user = sessionManager.get(sessionid);
     }
@@ -178,6 +202,7 @@ function getAuthenticatedUser(req: Request): { user: DiscordUser | undefined; se
 export async function processRequest(req: Request, res: Response): Promise<void> {
   const start = process.hrtime.bigint();
   let metricsPathname = '_unknown_';
+  let loggedIn = false;
   try {
     const ipAddress = getIPAddress(req);
     ipTracker.add(ipAddress);
@@ -200,9 +225,9 @@ export async function processRequest(req: Request, res: Response): Promise<void>
     const pathname = url.pathname.substring(1); // Remove leading '/'
     const handler = getHandler(pathname);
     if (handler !== undefined) {
-      // No need to report every asset. Summarize.
-      metricsPathname = pathname.startsWith('assets/') ? 'assets/' : pathname;
+      metricsPathname = metricsPathOf(pathname);
       const {user, sessionid} = getAuthenticatedUser(req);
+      loggedIn = user !== undefined;
       const ctx: Context = {
         url: url,
         clock,
@@ -216,6 +241,8 @@ export async function processRequest(req: Request, res: Response): Promise<void>
         },
         sessionid: sessionid,
         user: user,
+        requireLoginEnabled: AUTH_ENABLED,
+        loginProviders: LOGIN_PROVIDERS,
         urlParams: new UrlParams(url.searchParams),
       };
 
@@ -226,7 +253,7 @@ export async function processRequest(req: Request, res: Response): Promise<void>
   } finally {
     const durationNanos = Number(process.hrtime.bigint() - start);
     const durationMillis = durationNanos / 1_000_000;
-    metrics.request_count.inc({path: metricsPathname, method: req.method});
+    metrics.request_count.inc({path: metricsPathname, method: req.method, logged_in: String(loggedIn)});
     metrics.request_bytes.observe({path: metricsPathname}, Number(req.headers['content-length'] || 0));
     metrics.response_count.inc({code: res.statusCode.toString(), path: metricsPathname, method: req.method});
     metrics.response_bytes.observe({path: metricsPathname}, Number(res.getHeader('content-length') || 0));

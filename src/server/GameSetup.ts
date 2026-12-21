@@ -13,13 +13,13 @@ import {Player} from './Player';
 import {TileType} from '../common/TileType';
 import {Random} from '../common/utils/Random';
 import {ArabiaTerraBoard} from './boards/ArabiaTerraBoard';
-import {VastitasBorealisBoard} from './boards/VastitasBorealisBoard';
+import {VastitasBorealisFanBoard} from './boards/VastitasBorealisFanBoard';
 import {SerializedGame} from './SerializedGame';
-import {TerraCimmeriaBoard} from './boards/TerraCimmeriaBoard';
-import {AmazonisBoard} from './boards/AmazonisBoard';
+import {TerraCimmeriaFanBoard} from './boards/TerraCimmeriaFanBoard';
+import {AmazonisPlanitiaFanBoard} from './boards/AmazonisPlanitiaFanBoard';
 import {UtopiaPlanitiaBoard} from './boards/UtopiaPlanitiaBoard';
-import {VastitasBorealisNovaBoard} from './boards/VastitasBorealisNovaBoard';
-import {TerraCimmeriaNovaBoard} from './boards/TerraCimmeriaNovaBoard';
+import {VastitasBorealisBoard} from './boards/VastitasBorealisBoard';
+import {TerraCimmeriaBoard} from './boards/TerraCimmeriaBoard';
 import {Board} from './boards/Board';
 import {Space} from './boards/Space';
 import {HollandiaBoard} from './boards/HollandiaBoard';
@@ -27,27 +27,17 @@ import {AmazonisPlanitiaBoard} from './boards/AmazonisPlanitiaBoard';
 
 type BoardFactory = (new (spaces: ReadonlyArray<Space>) => MarsBoard) & {newInstance: (gameOptions: GameOptions, rng: Random) => MarsBoard};
 
-// When renaming a board, add the old name here so saved games can still be loaded.
-const BOARD_RENAMES = new Map<string, BoardName>([
-  ['vastitas borealis novus', BoardName.VASTITAS_BOREALIS_NOVA],
-  ['terra cimmeria novus', BoardName.TERRA_CIMMERIA_NOVA],
-]);
-
-export function normalizeBoardName(name: string): BoardName {
-  return BOARD_RENAMES.get(name) ?? name as BoardName;
-}
-
 const boards: Record<BoardName, BoardFactory> = {
   [BoardName.THARSIS]: TharsisBoard,
   [BoardName.HELLAS]: HellasBoard,
   [BoardName.ELYSIUM]: ElysiumBoard,
   [BoardName.UTOPIA_PLANITIA]: UtopiaPlanitiaBoard,
-  [BoardName.VASTITAS_BOREALIS_NOVA]: VastitasBorealisNovaBoard,
-  [BoardName.TERRA_CIMMERIA_NOVA]: TerraCimmeriaNovaBoard,
-  [BoardName.AMAZONIS]: AmazonisBoard,
-  [BoardName.ARABIA_TERRA]: ArabiaTerraBoard,
-  [BoardName.TERRA_CIMMERIA]: TerraCimmeriaBoard,
   [BoardName.VASTITAS_BOREALIS]: VastitasBorealisBoard,
+  [BoardName.TERRA_CIMMERIA]: TerraCimmeriaBoard,
+  [BoardName.AMAZONIS_PLANITIA_FAN]: AmazonisPlanitiaFanBoard,
+  [BoardName.ARABIA_TERRA]: ArabiaTerraBoard,
+  [BoardName.TERRA_CIMMERIA_FAN]: TerraCimmeriaFanBoard,
+  [BoardName.VASTITAS_BOREALIS_FAN]: VastitasBorealisFanBoard,
   [BoardName.HOLLANDIA]: HollandiaBoard,
   [BoardName.AMAZONIS_PLANITIA]: AmazonisPlanitiaBoard,
 } satisfies Record<BoardName, BoardFactory>;
@@ -61,7 +51,6 @@ export class GameSetup {
   public static deserializeBoard(players: Array<IPlayer>, gameOptions: GameOptions, d: SerializedGame) {
     const playersForBoard = players.length !== 1 ? players : [players[0], GameSetup.neutralPlayerFor(d.id)];
     migrateColonySpaceIds(d.board);
-    migrateEdges(d.board, gameOptions.boardName);
     const deserialized = Board.deserialize(d.board, playersForBoard).spaces;
     const Factory: BoardFactory = boards[gameOptions.boardName];
     return new Factory(deserialized);
@@ -112,34 +101,6 @@ function migrateColonySpaceIds(board: SerializedBoard): void {
   for (const space of board.spaces) {
     if (space.spaceType === SpaceType.COLONY && !space.id.startsWith('c')) {
       space.id = `c${space.id}` as SpaceId;
-    }
-  }
-}
-
-// TODO(kberg): Remove after 2026-12-01
-// Spaces used to have no edge attribute. Every 61-space board shares the same edges.
-// Amazonis Planitia is excluded because it postdates the edge attribute.
-const LEGACY_EDGES: ReadonlyArray<string> = [
-  '03', '04', '05', '06', '07',
-  '08', '13',
-  '14', '20',
-  '21', '28',
-  '29', '37',
-  '38', '45',
-  '46', '52',
-  '53', '58',
-  '59', '60', '61', '62', '63',
-];
-function migrateEdges(board: SerializedBoard, boardName: BoardName): void {
-  if (boardName === BoardName.AMAZONIS_PLANITIA) {
-    return;
-  }
-  if (board.spaces.find((space) => space.id === '03')?.edge === true) {
-    return;
-  }
-  for (const space of board.spaces) {
-    if (LEGACY_EDGES.includes(space.id)) {
-      space.edge = true;
     }
   }
 }

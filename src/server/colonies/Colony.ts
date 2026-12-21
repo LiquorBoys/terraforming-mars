@@ -37,7 +37,7 @@ export abstract class Colony implements IColony {
   // isActive is the gateway for that action and any other card with that type of constraint
   // also isActive represents when the colony is part of the game, or "back in the box", as it were.
   public isActive: boolean = true;
-  public visitor: undefined | PlayerId = undefined;
+  public visitors: Array<PlayerId> = [];
   public colonies: Array<PlayerId> = [];
   public trackPosition: number = 1;
 
@@ -59,16 +59,16 @@ export abstract class Colony implements IColony {
     // retrieve their fleets.
     // See Player.ts for the other half of this effect, and Game.ts which disables it.
     if (game.syndicatePirateRaider) {
-      if (game.syndicatePirateRaider === this.visitor) {
-        this.visitor = undefined;
+      if (this.visitors.includes(game.syndicatePirateRaider)) {
+        this.visitors = this.visitors.filter((visitor) => visitor !== game.syndicatePirateRaider);
       } else {
         const raider = game.getPlayerById(game.syndicatePirateRaider);
         if (raider.tableau.has(CardName.HUAN)) {
-          this.visitor = undefined;
+          this.visitors = [];
         }
       }
     } else {
-      this.visitor = undefined;
+      this.visitors = [];
     }
   }
 
@@ -87,9 +87,11 @@ export abstract class Colony implements IColony {
   public addColony(player: IPlayer, options?: {giveBonusTwice: boolean}): void {
     player.game.log('${0} built a colony on ${1}', (b) => b.player(player).colony(this));
 
-    this.giveBonus(player, this.metadata.build.type, this.metadata.build.quantity[this.colonies.length], this.metadata.build.resource);
-    if (options?.giveBonusTwice === true) { // Vital Colony hook.
+    if (!player.isMarsBot) { // MarsBot takes its own reward instead (rulebook C, p.5).
       this.giveBonus(player, this.metadata.build.type, this.metadata.build.quantity[this.colonies.length], this.metadata.build.resource);
+      if (options?.giveBonusTwice === true) { // Vital Colony hook.
+        this.giveBonus(player, this.metadata.build.type, this.metadata.build.quantity[this.colonies.length], this.metadata.build.resource);
+      }
     }
 
     this.colonies.push(player.id);
@@ -117,6 +119,7 @@ export abstract class Colony implements IColony {
     * @param bonusTradeOffset an offset that allows a player to increase the colony tile track marker before trading.
     * @param usesTradeFleet when false, the player can trade without an available trade fleet.
     * @param decreaseTrackAfterTrade when false, the track does not decrease after trading.
+    * @param giveTradeIncome when false, the player does not gain the income from the track.
     */
   public trade(player: IPlayer, tradeOptions: TradeOptions = {}, bonusTradeOffset = 0): void {
     const tradeOffset = player.colonies.tradeOffset + bonusTradeOffset;
@@ -145,9 +148,11 @@ export abstract class Colony implements IColony {
   }
 
   private handleTrade(player: IPlayer, options: TradeOptions) {
-    const resource = Array.isArray(this.metadata.trade.resource) ? this.metadata.trade.resource[this.trackPosition] : this.metadata.trade.resource;
-
-    this.giveBonus(player, this.metadata.trade.type, this.metadata.trade.quantity[this.trackPosition], resource);
+    // !== false because default is true.
+    if (options.giveTradeIncome !== false) {
+      const resource = Array.isArray(this.metadata.trade.resource) ? this.metadata.trade.resource[this.trackPosition] : this.metadata.trade.resource;
+      this.giveBonus(player, this.metadata.trade.type, this.metadata.trade.quantity[this.trackPosition], resource);
+    }
 
     // !== false because default is true.
     if (options.giveColonyBonuses !== false) {
@@ -156,7 +161,7 @@ export abstract class Colony implements IColony {
 
     // !== false because default is true.
     if (options.usesTradeFleet !== false) {
-      this.visitor = player.id;
+      this.visitors.push(player.id);
       player.colonies.usedTradeFleets++;
     }
 
@@ -413,7 +418,7 @@ export abstract class Colony implements IColony {
       colonies: this.colonies,
       isActive: this.isActive,
       trackPosition: this.trackPosition,
-      visitor: this.visitor,
+      visitors: this.visitors,
     };
   }
 }

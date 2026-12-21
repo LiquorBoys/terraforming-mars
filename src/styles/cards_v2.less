@@ -26,8 +26,7 @@
     left: 87px;
     position: absolute;
   }
-  .project-icon:after,
-  .preludeCard-icon:after {
+  .project-icon:after {
     position: relative;
     margin: 3px;
     display: block;
@@ -90,7 +89,6 @@
       font-family: Prototype, sans-serif;
       letter-spacing: 1px;
       background: linear-gradient(to right, #000089, dodgerblue, deepskyblue);
-      -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
       transform: scale(2, 1);
@@ -725,6 +723,29 @@
       position: relative;
       top: 20px;
       right: 20px;
+    }
+    .card-hotsprings-logo {
+      color: rgb(61, 111, 184);
+      font-family: cursive;
+      text-align: center;
+      text-shadow: 0 2px 2px darkblue;
+      font-size: 36px;
+      position: relative;
+      top: 25px;
+      left: -25px;
+    }
+    .card-spaceways-logo {
+      background-image: url(./assets/community/spaceways.png);
+      height: 52px;
+      width: 200px;
+      background-size: 200px 52px;
+      margin-top: 10px;
+    }
+    .card-secret-santa-society-logo {
+      background-image: url(./assets/community/secret_santa_society.png);
+      height: 80px;
+      width: 180px;
+      background-size: 180px 80px;
     }
     .card-tycho-magnetics-logo {
       position: absolute;
@@ -2165,7 +2186,7 @@
       .card-production-box-row-item {
         align-self: center;
         .card-item-container {
-          margin: 0 !important;
+          margin: 0;
         }
       }
     }

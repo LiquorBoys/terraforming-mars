@@ -5,10 +5,10 @@ import {CreateGameModel} from './CreateGameModel';
 import {PLAYER_COLORS} from '@/common/Color';
 import {NewPlayerModel} from '@/common/game/NewGameConfig';
 import {CardName} from '@/common/cards/CardName';
-import {cast} from '@/common/utils/utils';
+import {cast, isObject} from '@/common/utils/utils';
 import {CARD_RENAMES} from '@/common/cards/CardRenames';
 import {sanitizeEscapeVelocityOptions} from '@/common/game/escapeVelocity';
-import {BoardName} from '@/common/boards/BoardName';
+import {BoardName, normalizeBoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
 import {boardOptions} from '@/common/boards/randomBoardOptions';
 import {fromGameOptions, toGameOptions} from './goals/conversions';
@@ -23,6 +23,12 @@ function safeBoolean(val: JSONValue): boolean {
   throw new Error(`${val} is not boolean`);
 }
 
+function safeString(val: JSONValue): string {
+  if (typeof val === 'string') {
+    return val;
+  }
+  throw new Error(`${val} is not string`);
+}
 /** The customMA, which comes from untrusted JSON, or undefined when it's absent. */
 function safeCustomMA(val: JSONValue | undefined): CustomMA | undefined {
   if (val === undefined || val === null) {
@@ -86,7 +92,7 @@ export class JSONProcessor {
     initializeArrayFieldWithBackup(json_constants.OLD_CUSTOM_COLONIES, json_constants.CUSTOM_COLONIES);
     initializeArrayFieldWithBackup(json_constants.OLD_BANNED_CARDS, json_constants.BANNED_CARDS);
     const ev = json.escapeVelocity as JSONObject;
-    if (ev !== undefined && typeof ev === 'object') {
+    if (isObject(ev)) {
       const options = sanitizeEscapeVelocityOptions(ev);
       json.escapeVelocityMode = true;
       json.escapeVelocityBonusSeconds = options.bonusSectionsPerAction;
@@ -104,7 +110,7 @@ export class JSONProcessor {
 
     this.model.playersCount = players.length;
 
-    const oldExpansionFields: Record<Expansion, string> = {
+    const oldExpansionFields: Partial<Record<Expansion, string>> = {
       corpera: json_constants.CORPORATEERA,
       promo: json_constants.PROMOCARDSOPTION,
       venus: json_constants.VENUSNEXT,
@@ -123,6 +129,9 @@ export class JSONProcessor {
     } as const;
     for (const expansion of Object.keys(oldExpansionFields)) {
       const x = oldExpansionFields[expansion as Expansion];
+      if (x === undefined) {
+        continue;
+      }
       const val = json[x];
       if (typeof(val) === 'boolean') {
         this.model.expansions[expansion as Expansion] = val;
@@ -140,8 +149,20 @@ export class JSONProcessor {
         boardOptions(board) :
         [board];
     }
-    if (Array.isArray(json.boards) && json.boards.length === 0) {
-      json.boards = [BoardName.THARSIS];
+    if (Array.isArray(json.boards)) {
+      json.boards = json.boards.map((value) => {
+        const name = safeString(value);
+        const board = normalizeBoardName(name);
+        if (board !== name) {
+          this.warnings.push(`Old board name '${name}' in boards; use '${board}'`);
+        } else if (!Object.values(BoardName).includes(board)) {
+          this.warnings.push(`Unknown board name '${name}' in boards`);
+        }
+        return board;
+      }).filter((board) => Object.values(BoardName).includes(board));
+      if (json.boards.length === 0) {
+        json.boards = [BoardName.THARSIS];
+      }
     }
 
     const ignoredFields = [

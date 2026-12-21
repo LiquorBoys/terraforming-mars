@@ -7,7 +7,7 @@ import {BoardName} from '../../../common/boards/BoardName';
 export class Engineer extends BaseMilestone {
   public readonly automaDescription = 'Energy + Earth tracks ≥ 10';
   public readonly automaMapDescriptions = {
-    [BoardName.VASTITAS_BOREALIS_NOVA]: 'Earth/Jovian + Energy/City tracks ≥ 10',
+    [BoardName.VASTITAS_BOREALIS]: 'Earth/Jovian + Energy/City tracks ≥ 10',
   };
   constructor() {
     super(
@@ -21,7 +21,7 @@ export class Engineer extends BaseMilestone {
   }
 
   /** Rulebook C p.10 and p.13. */
-  public marsBotCanClaim(bot: IMarsBot): boolean {
-    return bot.marsBotBoard.trackPosition(Tag.POWER) + bot.marsBotBoard.trackPosition(Tag.EARTH) >= 10;
+  public marsBotCanClaim(marsBot: IMarsBot): boolean {
+    return marsBot.marsBotBoard.trackPosition(Tag.POWER) + marsBot.marsBotBoard.trackPosition(Tag.EARTH) >= 10;
   }
 }

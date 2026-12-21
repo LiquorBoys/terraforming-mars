@@ -13,6 +13,7 @@ import {SpendableResource, SPENDABLE_RESOURCES, SPENDABLE_CARD_RESOURCES, Spenda
 import {IAward} from './awards/IAward';
 import {ICard, isIActionCard, IActionCard} from './cards/ICard';
 import {IMilestone} from './milestones/IMilestone';
+import {BaseMerchant} from '@/server/milestones/BaseMerchant';
 import {IProjectCard} from './cards/IProjectCard';
 import {OrOptions} from './inputs/OrOptions';
 import {PartyHooks} from './turmoil/parties/PartyHooks';
@@ -74,14 +75,15 @@ import {TRSource} from '../common/cards/TRSource';
 import {IParty} from './turmoil/parties/IParty';
 import {newStandardDraft} from './Draft';
 import {Message} from '../common/logs/Message';
-import {DiscordId} from './server/auth/discord';
+import {AuthUserId, toAuthUserId} from '@/server/server/auth/AuthUser';
 import {AlliedParty} from '../common/turmoil/Types';
 import {PlayedCards} from './cards/PlayedCards';
 import {From} from './logs/From';
 import {SelectStandardProjectToPlay} from './inputs/SelectStandardProjectToPlay';
 import {Turmoil} from './turmoil/Turmoil';
+import {stringToBoolean} from './database/utils';
 
-const THROW_STATE_ERRORS = Boolean(process.env.THROW_STATE_ERRORS);
+const THROW_STATE_ERRORS = stringToBoolean(process.env.THROW_STATE_ERRORS, false);
 const DEFAULT_GLOBAL_PARAMETER_STEPS = {
   [GlobalParameter.OCEANS]: 0,
   [GlobalParameter.OXYGEN]: 0,
@@ -184,10 +186,14 @@ export class Player implements IPlayer {
   public totalDelegatesPlaced: number = 0;
   public globalParameterSteps: Record<GlobalParameter, number> = {...DEFAULT_GLOBAL_PARAMETER_STEPS};
 
-  public user?: DiscordId;
+  public user?: AuthUserId;
   public inputRequestedAt?: number;
   public requestId?: string;
   public clock: Clock = new Clock();
+
+  public get isMarsBot(): boolean {
+    return this === this.game.marsBotPlayer;
+  }
 
   public get megaCredits(): number {
     return this.stock.megacredits;
@@ -275,10 +281,6 @@ export class Player implements IPlayer {
   public setup(game: IGame) {
     this.game = game;
     (this.opponents as Array<IPlayer>).push(...game.players.filter((p) => p !== this));
-  }
-
-  public tearDown() {
-    this.game = undefined as unknown as Game;
   }
 
   /**
@@ -464,8 +466,22 @@ export class Player implements IPlayer {
     monsInsurance?.payDebt(this, undefined);
   }
 
+  public resolveNeutralPlayerAttack(
+    title: string | Message,
+    options?: {buttonLabel?: string, onAttack?: () => void}): SelectOption | undefined {
+    const attack = () => {
+      options?.onAttack?.();
+      this.resolveInsuranceInSoloGame();
+      return undefined;
+    };
+    if (this.game.monsInsuranceOwner !== this) {
+      return attack();
+    }
+    return new SelectOption(title, options?.buttonLabel).andThen(attack);
+  }
+
   public getColoniesCount() {
-    if (!this.game.gameOptions.coloniesExtension) {
+    if (!this.game.gameOptions.expansions.colonies) {
       return 0;
     }
 
@@ -1091,32 +1107,14 @@ export class Player implements IPlayer {
       throw new Error(milestone.name + ' is already claimed');
     }
 
-    const recordClaim = () => {
-      this.game.log('${0} claimed ${1} milestone', (b) => b.player(this).milestone(milestone));
-      this.game.claimedMilestones.push({
-        player: this,
-        milestone: milestone,
-      });
-      // VanAllen CEO Hook for Milestones
-      const vanAllen = this.game.getCardPlayerOrUndefined(CardName.VANALLEN);
-      if (vanAllen !== undefined) {
-        vanAllen.stock.add(Resource.MEGACREDITS, 3, {log: true, from: {card: CardName.VANALLEN}});
-      }
-    };
-
     if (this.playedCards.has(CardName.VANALLEN)) {
-      recordClaim();
+      this.game.claimMilestone(this, milestone);
     } else {
       const baseCost = this.milestoneCost();
       const cost = baseCost + ((milestone.name === 'Briber') ? 12 : 0);
-      let reserveUnits = Units.EMPTY;
-      if (milestone.name === 'Merchant') {
-        reserveUnits = Units.every(2);
-      } else if (milestone.name === 'Merchant3') {
-        reserveUnits = Units.every(3);
-      }
+      const reserveUnits = (milestone instanceof BaseMerchant) ? milestone.reserveUnits : Units.EMPTY;
       this.game.defer(new SelectPaymentDeferred(this, cost, {title: 'Select how to pay for milestone', reserveUnits: reserveUnits})).andThen(() => {
-        recordClaim();
+        this.game.claimMilestone(this, milestone);
       });
     }
   }
@@ -1953,7 +1951,7 @@ export class Player implements IPlayer {
     player.colonies.usedTradeFleets = d.tradesThisGeneration;
     player.turmoilPolicyActionUsed = d.turmoilPolicyActionUsed;
     player.politicalAgendasActionUsedCount = d.politicalAgendasActionUsedCount;
-    player.user = d.user;
+    player.user = d.user === undefined ? undefined : toAuthUserId(d.user);
 
     // Rebuild removed from play cards (Playwrights, Odyssey)
     player.removedFromPlayCards = cardsFromJSON(d.removedFromPlayCards);
@@ -1969,15 +1967,13 @@ export class Player implements IPlayer {
     player.dealtProjectCards = cardsFromJSON(d.dealtProjectCards);
     player.deltaProjectData = d.deltaProject;
     player.cardsInHand = cardsFromJSON(d.cardsInHand);
-    // I don't like "as IPreludeCard" but this is pretty safe.
-    player.preludeCardsInHand = cardsFromJSON(d.preludeCardsInHand) as Array<IPreludeCard>;
+    player.preludeCardsInHand = preludesFromJSON(d.preludeCardsInHand);
     player.ceoCardsInHand = new Set(ceosFromJSON(d.ceoCardsInHand));
     player.playedCards.deserialize(d.playedCards);
     player.draftedCards = cardsFromJSON(d.draftedCards);
     player.autopass = d.autoPass ?? false;
     player.preservationProgram = d.preservationProgram ?? false;
-    // TODO(kberg): remove ?? 0 by 2026-11-01
-    player.trThisGeneration = d.trThisGeneration ?? 0;
+    player.trThisGeneration = d.trThisGeneration;
 
     player.timer = Timer.deserialize(d.timer);
     // Older saved games only have afterFirstAction, which is false for a player who has a corporation but hasn't acted yet.

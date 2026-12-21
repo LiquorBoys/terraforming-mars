@@ -5,8 +5,7 @@ import {ICard} from '../cards/ICard';
 import {Tag} from '../../common/cards/Tag';
 import {SelectColony} from '../inputs/SelectColony';
 import {IPlayer} from '../IPlayer';
-import {inplaceRemove, toName} from '../../common/utils/utils';
-import {comparing} from '../../common/utils/Ordering';
+import {inplaceRemove} from '../../common/utils/utils';
 import {CardName} from '../../common/cards/CardName';
 
 export class ColoniesHandler {
@@ -25,11 +24,11 @@ export class ColoniesHandler {
   }
 
   public static tradeableColonies(game: IGame) {
-    return game.colonies.filter((colony) => colony.isActive && colony.visitor === undefined);
+    return game.colonies.filter((colony) => colony.isActive && colony.visitors.length === 0);
   }
 
   public static maybeActivateColonies(game: IGame, card: ICard) {
-    if (!game.gameOptions.coloniesExtension) {
+    if (!game.gameOptions.expansions.colonies) {
       return;
     }
     game.colonies.forEach((colony) => {
@@ -61,6 +60,14 @@ export class ColoniesHandler {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Moves a discarded colony tile into the game, after the tiles already there.
+   */
+  public static addTileToGame(game: IGame, colonyTile: IColony): void {
+    game.colonies.push(colonyTile);
+    inplaceRemove(game.discardedColonies, colonyTile);
   }
 
   /**
@@ -100,13 +107,11 @@ export class ColoniesHandler {
 
     const selectColonyTile = new SelectColony(title, 'Add colony tile', [...colonyTiles])
       .andThen((colonyTile) => {
-        game.colonies.push(colonyTile);
-        game.colonies.sort(comparing(toName));
+        ColoniesHandler.addTileToGame(game, colonyTile);
         game.log('${0} added a new Colony tile: ${1}', (b) => b.player(player).colony(colonyTile));
         if (!colonyTile.isActive && colonyTileWillEnterActive(colonyTile, game)) {
           colonyTile.isActive = true;
         }
-        inplaceRemove(game.discardedColonies, colonyTile);
         options?.cb?.(colonyTile);
         return undefined;
       });
@@ -115,7 +120,7 @@ export class ColoniesHandler {
   }
 
   public static endGeneration(game: IGame) {
-    if (game.gameOptions.coloniesExtension) {
+    if (game.gameOptions.expansions.colonies) {
       game.colonies.forEach((colony) => {
         colony.endGeneration(game);
       });

@@ -19,6 +19,7 @@ export const RULEBOOK_URLS: Record<GameModule, string> = {
   starwars: `${WIKI}/StarWars`,
   underworld: `${WIKI}/Underworld`,
   deltaProject: `${WIKI}/Delta-Project`,
+  extras: `${WIKI}/Extras`,
 };
 
 export const WIKI_URLS = {
@@ -42,4 +43,5 @@ export const WIKI_URLS = {
   beginnerCorporation: `${WIKI}/Variants#beginner-corporation`,
   trBoost: `${WIKI}/Variants#tr-boost`,
   customPreludes: `${WIKI}/FAQ#custom-prelude-lists`,
+  requireLogin: `${WIKI}/Variants#require-login`,
 } as const;

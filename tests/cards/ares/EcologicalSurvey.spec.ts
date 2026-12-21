@@ -28,7 +28,7 @@ describe('EcologicalSurvey', () => {
 
   beforeEach(() => {
     card = new EcologicalSurvey();
-    [game, player, redPlayer] = testGame(2, {aresExtension: true});
+    [game, player, redPlayer] = testGame(2, {expansions: {ares: true}});
     game.board = EmptyBoard.newInstance();
   });
 
@@ -63,6 +63,7 @@ describe('EcologicalSurvey', () => {
     ],
     };
     firstSpace.player = player;
+    firstSpace.tile = {tileType: TileType.RESTRICTED_AREA};
 
     const microbeCard = new Ants();
     const animalCard = new Pets();
@@ -195,7 +196,7 @@ describe('EcologicalSurvey', () => {
   });
 
   it('Works during final greenery placement', () => {
-    const [game, player/* , player2 */] = testGame(2, {aresExtension: true, aresHazards: false});
+    const [game, player/* , player2 */] = testGame(2, {expansions: {ares: true}, aresHazards: false});
 
     player.playedCards.push(card);
     // Set up end-game conditions
@@ -239,7 +240,7 @@ describe('EcologicalSurvey', () => {
   }
 
   it('Works with Greens policy', () => {
-    [game, player] = testGame(2, {aresExtension: true, turmoilExtension: true});
+    [game, player] = testGame(2, {expansions: {ares: true, turmoil: true}});
     game.board = EmptyBoard.newInstance();
     player.playedCards.push(card);
     const [space1, space2] = game.board.getAvailableSpacesOnLand(player);

@@ -5,10 +5,10 @@
       ref="confirmation"
       @accept="confirmSelection" />
     <SelectCard :playerView="playerView" :playerinput="corpCardOption" :showtitle="true" :onsave="noop" @cardschanged="corporationChanged" />
-    <div v-if="playerCanChooseAridor" class="player_home_colony_cont">
+    <div v-if="playerCanChooseAridor" class="player-home-colony-cont">
       <div v-i18n>These are the colony tiles Aridor may choose from:</div>
       <div class="discarded-colonies-for-aridor">
-        <div class="player_home_colony small_colony" v-for="colonyName in playerView.game.discardedColonies" :key="colonyName">
+        <div class="player-home-colony small-colony" v-for="colonyName in playerView.game.discardedColonies" :key="colonyName">
           <Colony :colony="getColony(colonyName)" :active="getColony(colonyName).isActive" />
         </div>
       </div>
@@ -118,7 +118,9 @@ export default defineComponent({
       return sum(this.selectedPreludes.map((prelude) => {
         const card = getCardOrThrow(prelude);
         const base = card.startingMegaCredits ?? 0;
-        return base + this.extra(prelude);
+        // Head Start: gain 2 M€ for each project card in hand.
+        const headStart = prelude === CardName.HEAD_START ? this.selectedCards.length * 2 : 0;
+        return base + headStart + this.extra(prelude);
       }));
     },
     extra(prelude: CardName): number {
@@ -180,10 +182,6 @@ export default defineComponent({
           return 8;
         }
         return 0;
-
-      // Gain 2 MC for each project card in hand.
-      case CardName.HEAD_START:
-        return this.selectedCards.length * 2;
 
       // Gain 4MC for playing a card with no tags.
       // Gain 1MC for playing a card with 1 tag.

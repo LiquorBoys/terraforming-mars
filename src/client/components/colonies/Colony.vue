@@ -1,11 +1,11 @@
 <template>
   <!-- <div :class="recedeIfInactive"> -->
   <!-- Show the background, tooltip, and other setup -->
-  <div class="filterDiv colony-card colonies tooltip tooltip-bottom" :class="backgroundClass" :data-tooltip="tooltip" v-i18n>
+  <div class="filter-div colony-card colonies tooltip tooltip-bottom" :class="backgroundClass" :data-tooltip="tooltip" v-i18n>
 
-    <!-- Show colony ship if somebody is visiting -->
-    <div v-if="colony.visitor !== undefined" class="colony-spaceship">
-      <div :class="'colonies-fleet colonies-fleet-'+ colony.visitor"></div>
+    <!-- Show a colony ship for each visiting trade fleet -->
+    <div v-if="colony.visitors.length > 0" class="colony-spaceship">
+      <div v-for="(visitor, idx) in colony.visitors" :key="idx" :class="'colonies-fleet colonies-fleet-'+ visitor"></div>
     </div>
 
     <!-- show the large title on top -->
@@ -164,7 +164,7 @@ export default defineComponent({
       return resource?.toString()?.toLowerCase() ?? '';
     },
     recedeIfInactive(): string {
-      return this.active === false ? 'inactiveColony' : '';
+      return this.active === false ? 'inactive-colony' : '';
     },
     backgroundClass(): string {
       return this.colony.name.replace(' ', '-') + '-background';

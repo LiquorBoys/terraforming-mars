@@ -31,11 +31,13 @@ import {DeltaProjectPlayerModel} from '../common/models/DeltaProjectPlayerModel'
 import {AlliedParty} from '../common/turmoil/Types';
 import {IParty} from './turmoil/parties/IParty';
 import {Message} from '../common/logs/Message';
-import {DiscordId} from './server/auth/discord';
+import {SelectOption} from '@/server/inputs/SelectOption';
+import {AuthUserId} from '@/server/server/auth/AuthUser';
 import {PlayedCards} from './cards/PlayedCards';
 import {From} from './logs/From';
 import {Tag} from '../common/cards/Tag';
 import {SelectStandardProjectToPlay} from './inputs/SelectStandardProjectToPlay';
+import {isObject} from '@/common/utils/utils';
 
 /**
  * Represents additional costs a player must pay to execute an action.
@@ -69,6 +71,8 @@ export interface IPlayer {
   handicap: number;
 
   readonly game: IGame;
+  /** True for the player MarsBot plays as. */
+  readonly isMarsBot: boolean;
   tags: Tags;
   colonies: Colonies;
   readonly production: Production;
@@ -190,10 +194,15 @@ export interface IPlayer {
   deltaProjectData?: DeltaProjectPlayerModel;
   readonly alliedParty?: AlliedParty;
 
-  tearDown(): void;
-
-  // When set, this player can only be accessed by the user.
-  user?: DiscordId;
+  /**
+   * The user controlling this player, if set.
+   *
+   * When this server has Require Login turned on, only they (or an admin) may act as this player.
+   *
+   * If this is not set, anybody may act as this player, except in a game that requires login, where a logged-in user
+   * must claim the seat first.
+   */
+  user?: AuthUserId;
 
   /**
    * When this player was given their current input request. Used to throttle bots.
@@ -270,6 +279,15 @@ export interface IPlayer {
    * disappears.
    */
   resolveInsuranceInSoloGame(): void;
+  /**
+   * An attack on the neutral player in a solo game, offered as an option to a Mons Insurance owner.
+   *
+   * Attacking the neutral player only costs a Mons Insurance owner, so only they get a choice. Anyone else
+   * attacks immediately, and this returns `undefined`. Callers supply their own skip option.
+   */
+  resolveNeutralPlayerAttack(
+    title: string | Message,
+    options?: {buttonLabel?: string, onAttack?: () => void}): SelectOption | undefined;
   /**
    * Returns the number of colonies this player has on all the colony types.
    *
@@ -387,9 +405,7 @@ export interface IPlayer {
 }
 
 export function isIPlayer(object: unknown): object is IPlayer {
-  if (typeof object !== 'object' || object === null) {
-    return false;
-  }
-  const candidate = object as {id?: unknown, game?: unknown};
-  return Object.hasOwn(object, 'id') && isPlayerId(candidate.id) && isIGame(candidate.game);
+  return isObject(object) &&
+    'id' in object && isPlayerId(object.id) &&
+    'game' in object && isIGame(object.game);
 }

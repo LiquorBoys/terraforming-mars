@@ -17,7 +17,7 @@ describe('Bjorn', () => {
 
   beforeEach(() => {
     card = new Bjorn();
-    [game, player, player2, player3, player4] = testGame(4, {ceoExtension: true});
+    [game, player, player2, player3, player4] = testGame(4, {expansions: {ceo: true}});
     game.generation = 10;
     stealValue = game.generation + 2;
   });
@@ -53,24 +53,24 @@ describe('Bjorn', () => {
     expect(player4.megaCredits).eq(40-stealValue);
   });
 
-  it('Takes OPG action, First player has plenty of MC, second and third players do not have enough MC to steal from', () => {
+  it('Takes OPG action, steals up to X+2 from players with less than X+2', () => {
     player.megaCredits = 5;
     player2.megaCredits = 40; // Steal stealValue from this player
-    player3.megaCredits = 7; // Less than stealValue - not a valid target
-    player4.megaCredits = 3; // Steal nothing from this player
+    player3.megaCredits = 7; // Less than stealValue - steal all of it
+    player4.megaCredits = 3; // Less than me - steal nothing
     card.action(player);
-    expect(player.megaCredits).eq(5 + stealValue);
+    expect(player.megaCredits).eq(5 + stealValue + 7);
     expect(player2.megaCredits).eq(40 - stealValue);
-    expect(player3.megaCredits).eq(7);
+    expect(player3.megaCredits).eq(0);
     expect(player4.megaCredits).eq(3);
   });
 
-  it('Cannot take OPG action, everybody has more money than me, but nobody has enough to steal from', () => {
+  it('Can take OPG action, everybody has more money than me, but less than X+2', () => {
     player.megaCredits = 0;
     player2.megaCredits = 5;
     player3.megaCredits = 5;
     player4.megaCredits = 5;
-    expect(card.canAct(player)).is.false;
+    expect(card.canAct(player)).is.true;
   });
 
   it('Takes OPG action, but nobody has more money than me.', () => {
@@ -95,7 +95,7 @@ describe('Bjorn', () => {
   });
 
   it('Solo mode: can act and grants generation+2 M€', () => {
-    const [game, player] = testGame(1, {ceoExtension: true});
+    const [game, player] = testGame(1, {expansions: {ceo: true}});
     const card = new Bjorn();
     game.generation = 10;
     player.megaCredits = 0;

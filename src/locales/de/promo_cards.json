@@ -1,4 +1,7 @@
 {
+  "Quantum Research": "Quantum-Forschung",
+  "Effect: When you buy a card to hand, you pay 1 M€ less for it.": "EFFEKT: Wenn du eine Karte auf die Hand kaufst, zahlst du 1 M€ weniger dafür.",
+  
   "Shipment to Earth": "Transport zur Erde",
   "Lose 3 plants and 3 steel. Raise TR 3 steps. Gain 2 M€ per Earth tag.": "Entferne 3 Pflanzen und 3 Stahl. Erhöhe deinen TW um 3. Erhalte 2 M€ pro Erdsymbol.",
   
@@ -88,14 +91,14 @@
   "1 VP per City with a Cathedral in it.": "1 SP je Kathedrale im Spiel.",
 
   "Cyberia Systems": "Cyberia-Systeme",
-  "Increase your steel production 1 step. Copy the PRODUCTION BOXES of 2 of your cards with building tags.": "Erhöhe deine Stahlproduktion um 1. Kopiere die braunen Produktionsfelder von 2 eigenen Karten mit Gebäudesymbolen.",
+  "Increase your steel production 1 step. Copy the PRODUCTION BOXES of UP TO 2 of your cards with building tags.": "Erhöhe deine Stahlproduktion um 1. Kopiere die braunen Produktionsfelder von bis zu 2 eigenen Karten mit Gebäudesymbolen.",
 
   "Carbon Nanosystems": "Karbon-Nanosysteme",
   "Effect: When you play a science tag, including this, add a graphene resource here.": "EFFEKT: Wenn du einen Wissenschafts-Symbol, einschließlich dieses, ausspielst, füge dieser Karte 1 Graphen hinzu.",
   "Effect: When playing a space or city tag, graphenes may be used as 4 M€ each.": "EFFEKT: Graphen darf beim Ausspielen eines Weltraum- oder Stadtsymbols wie je 4 M€ benutzt werden. ",
 
   "Astra Mechanica": "Astra Mechanika",
-  "RETURN UP TO 2 OF YOUR PLAYED EVENT CARDS TO YOUR HAND. THEY MAY NOT BE CARDS THAT PLACE SPECIAL TILES.": "Wähle 2 Karten von deinem Ereignisstapel und nimm sie auf die Hand. Es dürfen keine Karten sein, mit denen man Spezielplättchen platzieren kann.",
+  "CHOOSE 2 PROJECT CARDS FROM YOUR EVENT PILE AND TAKE THEM TO HAND. THEY MAY NOT BE CARDS THAT PLACE SPECIAL TILES.": "Wähle 2 Karten von deinem Ereignisstapel und nimm sie auf die Hand. Es dürfen keine Karten sein, mit denen man Spezielplättchen platzieren kann.",
 
   "Aqueduct Systems": "Aquäduktsysteme",
   "Requires you have a city next to an ocean. Draw 3 cards with a building tag.": "Benötigt ein eigenes Stadtplättchen angrenzend an ein Ozeanplättchen. Ziehe 3 Gebäudekarten.",

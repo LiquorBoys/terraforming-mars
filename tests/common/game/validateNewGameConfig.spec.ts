@@ -38,6 +38,7 @@ function newGameConfig(overrides: Partial<NewGameConfig> = {}): NewGameConfig {
       starwars: false,
       underworld: false,
       deltaProject: false,
+      extras: false,
     },
     boards: boardOptions(RandomBoardOption.OFFICIAL),
     seed: 0,
@@ -94,7 +95,6 @@ const NO_ERRORS: ValidationErrors = {
   infiniteEnergyBug: false,
   altVenusBoardOnAmazonis: false,
   prelude2WithoutPrelude: false,
-  deltaProjectWithoutPrelude: false,
   notEnoughCorporations: 0,
   invalidCustomMA: '',
   milestonesMissingExpansions: false,
@@ -198,12 +198,15 @@ describe('validateNewGameConfig', () => {
     expect(validate({expansions: {...expansions, prelude: true}}).prelude2WithoutPrelude).is.false;
   });
 
-  it('delta project without prelude', () => {
-    const expansions = newGameConfig().expansions;
-    expect(validate({expansions: {...expansions, deltaProject: true}}).deltaProjectWithoutPrelude).is.true;
-    expect(validate({expansions: {...expansions, deltaProject: true, prelude: true}}).deltaProjectWithoutPrelude).is.false;
-    expect(validate({expansions: {...expansions, prelude: true}}).deltaProjectWithoutPrelude).is.false;
-  });
+  for (const run of [
+    {prelude: false, expected: NO_ERRORS},
+    {prelude: true, expected: NO_ERRORS},
+  ]) {
+    it(`accepts Delta Project with Prelude ${run.prelude ? 'enabled' : 'disabled'}`, () => {
+      const expansions = {...newGameConfig().expansions, deltaProject: true, prelude: run.prelude};
+      expect(validate({expansions})).deep.eq(run.expected);
+    });
+  }
 
   it('not enough corporations', () => {
     const corps = [CardName.ECOLINE, CardName.HELION, CardName.THORGATE];
@@ -288,7 +291,7 @@ describe('validateNewGameConfig', () => {
     expect(validate({randomMA: RandomMAOptionType.MANUAL, customMA}).invalidCustomMA).eq('');
     expect(validate({randomMA: RandomMAOptionType.MANUAL}).invalidCustomMA).eq('randomMA Manual requires customMA');
     expect(validate({randomMA: RandomMAOptionType.LIMITED, customMA}).invalidCustomMA).eq('customMA requires randomMA to be Manual');
-    expect(validate({randomMA: RandomMAOptionType.MANUAL, customMA: {...customMA, awards: ['Banker']}}).invalidCustomMA).eq('customMA must have 5 awards');
+    expect(validate({randomMA: RandomMAOptionType.MANUAL, customMA: {...customMA, awards: ['Banker']}}).invalidCustomMA).eq('You must have between 3 and 8 custom awards');
   });
 
   it('milestones and awards missing expansions', () => {

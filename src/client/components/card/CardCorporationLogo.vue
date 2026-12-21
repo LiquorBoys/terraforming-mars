@@ -40,6 +40,9 @@
       <template v-else-if="title === CardName.ATHENA">
         <div class="card-athena-logo">Athena</div>
       </template>
+      <template v-else-if="title === CardName.HOTSPRINGS">
+        <div class="card-hotsprings-logo">Hotsprings</div>
+      </template>
       <template v-else-if="title === CardName.CELESTIC">
         <div class="card-celestic-logo">
           <span
@@ -120,7 +123,7 @@
           style="height:5px;margin-top:-2px;width:143px;background:linear-gradient(to right,yellow,black,yellow,black,yellow);border:5px solid #cc3333;box-shadow:3px 3px 6px grey;">
         </div>
         <div
-          style="color: #020202;font-size:24px;margin-left:-89px;margin-top:-5px; display:inline-block; -webkit-transform:scale(0.5,1); -moz-transform:scale(0.5,1); -ms-transform:scale(0.5,1); -o-transform:scale(0.5,1); transform:scale(1,0.5); margin-bottom:15px;">
+          style="color: #020202;font-size:24px;margin-left:-89px;margin-top:-5px; display:inline-block; transform:scale(1,0.5); margin-bottom:15px;">
           CINEMATICS</div>
       </template>
       <template v-else-if="title === CardName.INVENTRIX">
@@ -333,6 +336,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.HECATE_SPEDITIONS]: 'bespoke',
   [CardName.HELION]: 'css',
   [CardName.HENKEI_GENETICS]: 'bespoke',
+  [CardName.HOTSPRINGS]: 'bespoke',
   [CardName.INCITE]: 'bespoke',
   [CardName.INTERPLANETARY_CINEMATICS]: 'bespoke',
   [CardName.INTRAGEN_SANCTUARY_HEADQUARTERS]: 'image',
@@ -377,9 +381,11 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.ROBINSON_INDUSTRIES]: 'bespoke',
   [CardName.SAGITTA_FRONTIER_SERVICES]: 'bespoke',
   [CardName.SATURN_SYSTEMS]: 'bespoke',
+  [CardName.SECRET_SANTA_SOCIETY]: 'image',
   [CardName.SEPTUM_TRIBUS]: 'bespoke',
   [CardName.SOLBANK]: 'bespoke',
   [CardName.SOYLENT_SEEDLING_SYSTEMS]: 'image',
+  [CardName.SPACEWAYS]: 'image',
   [CardName.SPIRE]: 'image',
   [CardName.SPLICE]: 'bespoke',
   [CardName.STEELARIS]: 'image',

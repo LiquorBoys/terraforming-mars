@@ -27,6 +27,11 @@ import {SpaceId} from '../../common/Types';
 import {cardsToModel, coloniesToModel} from './ModelUtils';
 import {toName} from '../../common/utils/utils';
 import {MAX_AWARDS, MAX_MILESTONES} from '../../common/constants';
+import {escapeVelocityPenalty} from '../game/calculateVictoryPoints';
+import {providerId} from '@/server/server/auth/AuthUser';
+
+/* Who a player model is for: the player themselves, another player in the game, or a spectator. */
+type Viewer = 'self' | 'opponent' | 'spectator';
 
 export class Server {
   public static getSimpleGameModel(game: IGame): SimpleGameModel {
@@ -56,9 +61,9 @@ export class Server {
     const dealer = game.turmoil?.globalEventDealer;
     return {
       corporations: sizes(game.corporationDeck),
-      preludes: options.preludeExtension ? sizes(game.preludeDeck) : undefined,
-      ceos: options.ceoExtension ? sizes(game.ceoDeck) : undefined,
-      globalEvents: dealer === undefined ? undefined : {drawPile: dealer.deck.length, discardPile: dealer.discards.length},
+      preludes: options.expansions.prelude ? sizes(game.preludeDeck) : undefined,
+      ceos: options.expansions.ceo ? sizes(game.ceoDeck) : undefined,
+      globalEvents: dealer === undefined ? undefined : sizes(dealer.deck),
     };
   }
 
@@ -101,7 +106,7 @@ export class Server {
   public static getPlayerModel(player: IPlayer): PlayerViewModel {
     const game = player.game;
 
-    const players: Array<PublicPlayerModel> = game.playersInGenerationOrder.map((p) => this.getPlayer(p, p.color === player.color));
+    const players: Array<PublicPlayerModel> = game.playersInGenerationOrder.map((p) => this.getPlayer(p, p.color === player.color ? 'self' : 'opponent'));
 
     const thisPlayerIndex = players.findIndex((p) => p.color === player.color);
     const thisPlayer: PublicPlayerModel = players[thisPlayerIndex];
@@ -133,7 +138,7 @@ export class Server {
       color: 'neutral',
       id: game.spectatorId,
       game: this.getGameModel(game),
-      players: game.playersInGenerationOrder.map((p) => this.getPlayer(p, false)),
+      players: game.playersInGenerationOrder.map((p) => this.getPlayer(p, 'spectator')),
       thisPlayer: undefined,
     };
   }
@@ -220,8 +225,12 @@ export class Server {
     // showReset: player.game.inputsThisRound > 0 && player.game.resettable === true && player.game.phase === Phase.ACTION,
   }
 
-  /** When the model is for this player, show the VP. Players like seeing their own VP even if the feature is off. */
-  public static getPlayer(player: IPlayer, modelIsForThisPlayer: boolean): PublicPlayerModel {
+  /**
+   * Builds the public model of `player` as `viewer` sees it.
+   *
+   * Players see their own VP even if the feature is off. Spectators don't see Discord ids.
+   */
+  private static getPlayer(player: IPlayer, viewer: Viewer): PublicPlayerModel {
     const game = player.game;
     const useHandicap = game.players.some((p) => p.handicap !== 0);
     const model: PublicPlayerModel = {
@@ -236,6 +245,7 @@ export class Server {
       citiesCount: game.board.getCities(player).length,
       coloniesCount: player.getColoniesCount(),
       color: player.color,
+      discordId: viewer === 'spectator' || player.user === undefined ? undefined : providerId(player.user, 'discord'),
       energy: player.energy,
       energyProduction: player.production.energy,
       fleetSize: player.colonies.getFleetSize(),
@@ -292,10 +302,16 @@ export class Server {
       globalParameterSteps: {},
     };
 
-    if (Server.isVictoryPointsVisible(game, modelIsForThisPlayer)) {
+    if (Server.isVictoryPointsVisible(game, viewer)) {
       model.victoryPointsBreakdown = player.getVictoryPoints();
       model.victoryPointsByGeneration = player.victoryPointsByGeneration;
       model.globalParameterSteps = player.globalParameterSteps;
+    } else {
+      // The clock and the action count are public, so the time penalty shows even while the rest of the VP is hidden.
+      const penalty = escapeVelocityPenalty(player);
+      if (penalty > 0) {
+        model.victoryPointsBreakdown.escapeVelocity = -penalty;
+      }
     }
 
     model.deltaProject = player.deltaProjectData;
@@ -304,7 +320,7 @@ export class Server {
   }
 
   /** Returns true when the player's victory points may be sent in this model. */
-  private static isVictoryPointsVisible(game: IGame, modelIsForThisPlayer: boolean): boolean {
+  private static isVictoryPointsVisible(game: IGame, viewer: Viewer): boolean {
     if (game.phase === Phase.END) {
       return true;
     }
@@ -312,7 +328,7 @@ export class Server {
     case 'all':
       return true;
     case 'yours':
-      return modelIsForThisPlayer || game.isSoloMode();
+      return viewer === 'self' || game.isSoloMode();
     case 'none':
       return false;
     }
@@ -449,23 +465,8 @@ export class Server {
       bannedCards: options.bannedCards,
       draftVariant: options.draftVariant,
       escapeVelocity: options.escapeVelocity,
-      expansions: {
-        corpera: options.corporateEra,
-        promo: options.promoCardsOption,
-        venus: options.venusNextExtension,
-        colonies: options.coloniesExtension,
-        prelude: options.preludeExtension,
-        prelude2: options.prelude2Expansion,
-        turmoil: options.turmoilExtension,
-        community: options.communityCardsOption,
-        ares: options.aresExtension,
-        moon: options.moonExpansion,
-        pathfinders: options.pathfindersExpansion,
-        ceo: options.ceoExtension,
-        starwars: options.starWarsExpansion,
-        underworld: options.underworldExpansion,
-        deltaProject: options.deltaProjectExpansion,
-      },
+      expansions: options.expansions,
+      experiment: options.experiment,
       fastModeOption: options.fastModeOption,
       includedCards: options.includedCards,
       includeFanMA: options.includeFanMA,

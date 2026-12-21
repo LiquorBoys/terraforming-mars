@@ -51,20 +51,22 @@
 import {defineAsyncComponent, defineComponent} from 'vue';
 import * as constants from '@/common/constants';
 
-const AdminHome = defineAsyncComponent(() => import(/* webpackChunkName: "admin" */ '@/client/components/admin/AdminHome.vue'));
-const CardList = defineAsyncComponent(() => import(/* webpackChunkName: "card-list" */ '@/client/components/cardlist/CardList.vue'));
-const CreateGameForm = defineAsyncComponent(() => import(/* webpackChunkName: "create-game" */ '@/client/components/create/CreateGameForm.vue'));
-const GameEnd = defineAsyncComponent(() => import(/* webpackChunkName: "game-end" */ '@/client/components/GameEnd.vue'));
-const GameHome = defineAsyncComponent(() => import(/* webpackChunkName: "game-home" */ '@/client/components/GameHome.vue'));
-const GamesOverview = defineAsyncComponent(() => import(/* webpackChunkName: "games-overview" */ '@/client/components/GamesOverview.vue'));
-const Help = defineAsyncComponent(() => import(/* webpackChunkName: "help" */ '@/client/components/help/Help.vue'));
-const LoginHome = defineAsyncComponent(() => import(/* webpackChunkName: "login" */ '@/client/components/auth/LoginHome.vue'));
-const LoadGameForm = defineAsyncComponent(() => import(/* webpackChunkName: "load-game" */ '@/client/components/LoadGameForm.vue'));
-const PlayerHome = defineAsyncComponent(() => import(/* webpackChunkName: "player-home" */ '@/client/components/PlayerHome.vue'));
-const SpectatorHome = defineAsyncComponent(() => import(/* webpackChunkName: "spectator-home" */ '@/client/components/SpectatorHome.vue'));
-const StartScreen = defineAsyncComponent(() => import(/* webpackChunkName: "start-screen" */ '@/client/components/StartScreen.vue'));
+const AdminHome = defineAsyncComponent(() => import('@/client/components/admin/AdminHome.vue'));
+const CardList = defineAsyncComponent(() => import('@/client/components/cardlist/CardList.vue'));
+const CreateGameForm = defineAsyncComponent(() => import('@/client/components/create/CreateGameForm.vue'));
+const GameEnd = defineAsyncComponent(() => import('@/client/components/GameEnd.vue'));
+const GameHome = defineAsyncComponent(() => import('@/client/components/GameHome.vue'));
+const GamesOverview = defineAsyncComponent(() => import('@/client/components/GamesOverview.vue'));
+const Help = defineAsyncComponent(() => import('@/client/components/help/Help.vue'));
+const LoginHome = defineAsyncComponent(() => import('@/client/components/auth/LoginHome.vue'));
+const LoadGameForm = defineAsyncComponent(() => import('@/client/components/LoadGameForm.vue'));
+const PlayerHome = defineAsyncComponent(() => import('@/client/components/PlayerHome.vue'));
+const SpectatorHome = defineAsyncComponent(() => import('@/client/components/SpectatorHome.vue'));
+const StartScreen = defineAsyncComponent(() => import('@/client/components/StartScreen.vue'));
 import {$t, setTranslationContext} from '@/client/directives/i18n';
 import {paths} from '@/common/app/paths';
+import {LoginRequiredResponse} from '@/common/app/LoginRequiredResponse';
+import {statusCode} from '@/common/http/statusCode';
 import {PlayerViewModel, ViewModel} from '@/common/models/PlayerModel';
 import {SimpleGameModel} from '@/common/models/SimpleGameModel';
 import {SpectatorModel} from '@/common/models/SpectatorModel';
@@ -193,13 +195,36 @@ export default defineComponent({
       const url = 'api/' + path + window.location.search.replace('&noredirect', '');
 
       return fetch(url)
-        .then((resp) => {
+        .then(async (resp) => {
+          if (path === paths.PLAYER) {
+            switch (resp.status) {
+            // TODO(kberg): send any 401 to the login page, which needs a shared fetch helper.
+            case statusCode.unauthorized: {
+              // Access to this player page is denied because the player isn't logged in.
+              const redirect = window.location.pathname + window.location.search;
+              window.location.replace(`${paths.LOGIN}?redirect=${encodeURIComponent(redirect)}`);
+              return undefined;
+            }
+
+            case statusCode.forbidden:
+              if (resp.headers.get('Content-Type')?.startsWith('application/json')) {
+                // Access to this player page is denied because they don't own that player.
+                const refusal: LoginRequiredResponse = await resp.json();
+                window.location.replace(`${paths.SPECTATOR}?id=${refusal.spectatorId}`);
+                return undefined;
+              }
+            }
+          }
+
           if (!resp.ok) {
             throw new Error(`Error getting game data: ${resp.statusText}`);
           }
           return resp.json();
         })
-        .then((model: ViewModel) => {
+        .then((model: ViewModel | undefined) => {
+          if (model === undefined) {
+            return false;
+          }
           if (path === paths.PLAYER) {
             app.playerView = model as PlayerViewModel;
             setTranslationContext(app.playerView);

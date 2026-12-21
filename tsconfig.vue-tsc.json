@@ -1,7 +1,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["node", "mocha", "chai"]
+    "incremental": false,
+    "types": ["node", "mocha", "chai", "vite/client"]
   },
   "include": [
     "src/client/**/*.ts",
