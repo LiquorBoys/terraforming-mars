@@ -67,7 +67,7 @@ function makeState(opts: {
   state[BlockIds.board] = {
     [ActionIds.board]: {
       type: 'static_select',
-      selected_option: {value: opts.board ?? 'tharsis', text: {type: 'plain_text', text: 'Tharsis'}},
+      selected_option: {value: opts.board ?? 'Tharsis', text: {type: 'plain_text', text: 'Tharsis'}},
     },
   };
   state[BlockIds.expansions] = {
@@ -149,7 +149,7 @@ describe('parseSubmission', () => {
     expect(parsed.slots).toHaveLength(2);
     expect(parsed.slots[0]).toEqual({index: 1, slackUserId: 'U_ALICE', color: 'red'});
     expect(parsed.slots[1]).toEqual({index: 2, slackUserId: 'U_BOB', color: 'blue'});
-    expect(parsed.board).toBe('tharsis');
+    expect(parsed.board).toBe('Tharsis');
     expect(parsed.expansions.corpera).toBe(true);
     expect(parsed.expansions.venus).toBe(false);
     expect(parsed.escapeVelocityOn).toBe(false);
@@ -325,7 +325,7 @@ describe('toNewGameConfig', () => {
     claude: undefined,
     randomFirstPlayer: false,
     firstPlayerSlot: 2,
-    board: 'hellas',
+    board: 'Hellas',
     expansions: Object.fromEntries(EXPANSIONS.map((e) => [e, e === 'corpera'])) as Record<
       typeof EXPANSIONS[number],
       boolean
@@ -348,7 +348,7 @@ describe('toNewGameConfig', () => {
     expect(config.players[0]).toMatchObject({name: 'Alice', color: 'red', first: false});
     expect(config.players[1]).toMatchObject({name: 'Bob', color: 'blue', first: true});
     expect(slackUserIds).toEqual(['U_ALICE', 'U_BOB']);
-    expect(config.boards).toEqual(['hellas']);
+    expect(config.boards).toEqual(['Hellas']);
     expect(config.expansions.corpera).toBe(true);
     expect(config.expansions.venus).toBe(false);
     expect(config.startingPreludes).toBe(4);
@@ -442,7 +442,7 @@ describe('toPrefill', () => {
     claude: undefined,
     randomFirstPlayer: false,
     firstPlayerSlot: 4,
-    board: 'hellas',
+    board: 'Hellas',
     expansions: Object.fromEntries(
       EXPANSIONS.map((e) => [e, e === 'corpera' || e === 'venus']),
     ) as Record<typeof EXPANSIONS[number], boolean>,
@@ -467,7 +467,7 @@ describe('toPrefill', () => {
       {index: 1, slackUserId: 'U_ALICE', color: 'red'},
       {index: 4, slackUserId: 'U_BOB', color: 'pink'},
     ]);
-    expect(prefill.board).toBe('hellas');
+    expect(prefill.board).toBe('Hellas');
     expect(prefill.randomFirstPlayer).toBe(false);
     expect(prefill.firstPlayerSlot).toBe(4);
     expect(prefill.startingCorporations).toBe(3);
@@ -593,7 +593,7 @@ describe('toNewGameConfig - Claude seat', () => {
     claude: {color: 'orange'},
     randomFirstPlayer: false,
     firstPlayerSlot: undefined,
-    board: 'tharsis',
+    board: 'Tharsis',
     expansions: Object.fromEntries(EXPANSIONS.map((e) => [e, false])) as Record<
       typeof EXPANSIONS[number],
       boolean
@@ -666,5 +666,18 @@ describe('toNewGameConfig - Claude seat', () => {
       const claude = out.config.players.find((p) => p.name === 'Claude')!;
       expect(out.claudeColor).toBe(claude.color);
     }
+  });
+});
+
+describe('board names from before the December 2026 rename', () => {
+  it('maps every name the bot ever sent to a board the modal still offers', async () => {
+    const {BOARDS, normalizeBoardName} = await import('../src/tm/types.js');
+    const offered = BOARDS.map((b) => b.value as string);
+    const old = ['tharsis', 'hellas', 'elysium', 'utopia planitia', 'vastitas borealis nova', 'terra cimmeria nova',
+      'amazonis planitia', 'arabia terra', 'vastitas borealis', 'amazonis p.', 't. cimmeria', 'Hollandia'];
+    for (const name of old) expect(offered, name).toContain(normalizeBoardName(name));
+    expect(normalizeBoardName('vastitas borealis nova')).toBe('Vastitas Borealis');
+    expect(normalizeBoardName('vastitas borealis')).toBe('Vastitas Borealis Fan');
+    expect(normalizeBoardName('Terra Cimmeria')).toBe('Terra Cimmeria');
   });
 });

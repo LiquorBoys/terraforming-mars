@@ -18,6 +18,7 @@ import {
   BOARDS,
   EXPANSIONS,
   PLAYER_COLORS,
+  normalizeBoardName,
   type BoardNameType,
   type Expansion,
   type PlayerColor,
@@ -146,7 +147,7 @@ export function decodePrefill(raw: string | undefined): Prefill | undefined {
     randomFirstPlayer: wire.r === 1,
     firstPlayerSlot,
     claudeColor,
-    board: isBoard(wire.b) ? wire.b : 'random all',
+    board: boardFromWire(wire.b),
     expansions: keepKnown(wire.e, EXPANSIONS),
     toggles: keepKnown(wire.t, TOGGLES.map((t) => t.value)),
     startingCorporations: typeof wire.c === 'number' ? wire.c : 3,
@@ -170,4 +171,10 @@ function isPlayerColor(v: unknown): v is PlayerColor {
 
 function isBoard(v: unknown): v is BoardNameType {
   return typeof v === 'string' && BOARDS.some((b) => b.value === v);
+}
+
+/** The board a stored button carries, under its current name; anything unrecognised becomes a random board. */
+function boardFromWire(v: unknown): BoardNameType {
+  const board = typeof v === 'string' ? normalizeBoardName(v) : v;
+  return isBoard(board) ? board : 'random all';
 }

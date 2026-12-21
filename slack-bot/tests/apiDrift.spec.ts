@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, it} from 'vitest';
-import {OFFICIAL_BOARDS} from '../src/tm/types.js';
+import {ALL_BOARDS, OFFICIAL_BOARDS} from '../src/tm/types.js';
 
 /**
  * src/tm/types.ts is a hand-maintained copy of the TM server's request
@@ -40,6 +40,17 @@ describe('NewGameConfig stays in sync with the TM server source', () => {
     const serverSrc = serverFile('src/common/game/NewGameConfig.ts');
     const botSrc = readFileSync(`${here}/../src/tm/types.ts`, 'utf8');
     expect(topLevelFields(botSrc, 'NewGameConfig')).toEqual(topLevelFields(serverSrc, 'NewGameConfig'));
+  });
+
+  it('offers exactly the boards the server knows, under the names it uses', () => {
+    // The server takes a board name on trust: one it does not know is an HTTP 500 at game creation
+    // (December 2026, when every board was renamed).
+    const src = serverFile('src/common/boards/BoardName.ts');
+    const body = /export enum BoardName \{([\s\S]*?)\n\}/.exec(src)?.[1];
+    if (body === undefined) throw new Error('enum BoardName not found in BoardName.ts');
+    const serverNames = [...body.matchAll(/^\s*[A-Z_]+ = '([^']+)',/gm)].map((m) => m[1]!);
+    expect(serverNames.length).toBeGreaterThan(5);
+    expect([...ALL_BOARDS].sort()).toEqual([...serverNames].sort());
   });
 
   it('mirrors OFFICIAL_BOARDS from src/common/boards/randomBoardOptions.ts', () => {

@@ -26,6 +26,7 @@ import {
 } from '../tm/defaults.js';
 import {
   boardsFor,
+  normalizeBoardName,
   DEFAULT_ESCAPE_VELOCITY,
   EXPANSIONS,
   PLAYER_COLORS,
@@ -147,7 +148,7 @@ export function parseSubmission(state: ViewState): ParsedSubmission | Validation
   }
 
   // -- Board / expansions / toggles --
-  const board = (readSelectedValue(state, BlockIds.board, ActionIds.board) ?? 'tharsis') as BoardNameType;
+  const board = normalizeBoardName(readSelectedValue(state, BlockIds.board, ActionIds.board) ?? 'Tharsis') as BoardNameType;
 
   const selectedExpansionValues = readMultiSelectValues(
     state,

@@ -75,18 +75,21 @@ export const DEFAULT_EXPANSIONS: Record<Expansion, boolean> = {
   deltaProject: false,
 };
 
+// Values are the server's BoardName strings. Upstream renamed every one of them in December 2026
+// (from 'tharsis' to 'Tharsis', the "Nova" boards lost the suffix, the fan boards gained "Fan") and
+// the create-game route does not accept the old names: it fails with HTTP 500.
 export const BOARDS = [
-  {value: 'tharsis', label: 'Tharsis'},
-  {value: 'hellas', label: 'Hellas'},
-  {value: 'elysium', label: 'Elysium'},
-  {value: 'utopia planitia', label: 'Utopia Planitia'},
-  {value: 'vastitas borealis nova', label: 'Vastitas Borealis Nova'},
-  {value: 'terra cimmeria nova', label: 'Terra Cimmeria Nova'},
-  {value: 'amazonis planitia', label: 'Amazonis Planitia'},
-  {value: 'arabia terra', label: 'Arabia Terra'},
-  {value: 'vastitas borealis', label: 'Vastitas Borealis'},
-  {value: 'amazonis p.', label: 'Amazonis (fan)'},
-  {value: 't. cimmeria', label: 'Terra Cimmeria'},
+  {value: 'Tharsis', label: 'Tharsis'},
+  {value: 'Hellas', label: 'Hellas'},
+  {value: 'Elysium', label: 'Elysium'},
+  {value: 'Utopia Planitia', label: 'Utopia Planitia'},
+  {value: 'Vastitas Borealis', label: 'Vastitas Borealis'},
+  {value: 'Terra Cimmeria', label: 'Terra Cimmeria'},
+  {value: 'Amazonis Planitia', label: 'Amazonis Planitia'},
+  {value: 'Arabia Terra', label: 'Arabia Terra'},
+  {value: 'Vastitas Borealis Fan', label: 'Vastitas Borealis (fan)'},
+  {value: 'Amazonis Planitia Fan', label: 'Amazonis Planitia (fan)'},
+  {value: 'Terra Cimmeria Fan', label: 'Terra Cimmeria (fan)'},
   {value: 'Hollandia', label: 'Hollandia'},
   {value: 'random official', label: 'Random (official boards)'},
   {value: 'random all', label: 'Random (all boards)'},
@@ -103,13 +106,38 @@ export const ALL_BOARDS: ReadonlyArray<BoardName> = BOARDS
 
 /** Mirrors OFFICIAL_BOARDS in src/common/boards/randomBoardOptions.ts. */
 export const OFFICIAL_BOARDS: ReadonlyArray<BoardName> = [
-  'tharsis',
-  'hellas',
-  'elysium',
-  'utopia planitia',
-  'vastitas borealis nova',
-  'terra cimmeria nova',
+  'Tharsis',
+  'Hellas',
+  'Elysium',
+  'Utopia Planitia',
+  'Vastitas Borealis',
+  'Terra Cimmeria',
 ];
+
+// Mirrors BOARD_RENAMES in src/common/boards/BoardName.ts, for the names this bot ever sent.
+const BOARD_RENAMES: Readonly<Record<string, BoardName>> = {
+  'tharsis': 'Tharsis',
+  'hellas': 'Hellas',
+  'elysium': 'Elysium',
+  'utopia planitia': 'Utopia Planitia',
+  'vastitas borealis nova': 'Vastitas Borealis',
+  'terra cimmeria nova': 'Terra Cimmeria',
+  'amazonis planitia': 'Amazonis Planitia',
+  'arabia terra': 'Arabia Terra',
+  'vastitas borealis': 'Vastitas Borealis Fan',
+  'amazonis p.': 'Amazonis Planitia Fan',
+  't. cimmeria': 'Terra Cimmeria Fan',
+};
+
+/**
+ * The current name for a board value that may be a former one.
+ *
+ * Old names still arrive from "New game, same settings" buttons posted before the rename and from
+ * modals that were open across a deploy.
+ */
+export function normalizeBoardName(name: string): string {
+  return BOARD_RENAMES[name] ?? name;
+}
 
 /**
  * Expand the modal's single selection into the `boards` array the server
@@ -206,6 +234,8 @@ export interface NewGameConfig {
   startingPreludes: number;
   /** Custom milestone/award selection. Not exposed by the modal; always omitted. */
   customMA?: unknown;
+  /** Upstream's experimental settings (login-gated seats). Not exposed by the modal; always omitted. */
+  experiment?: {auth?: boolean};
 }
 
 export interface SimplePlayerModel {

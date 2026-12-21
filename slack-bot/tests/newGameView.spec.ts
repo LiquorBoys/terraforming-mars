@@ -189,7 +189,7 @@ describe('buildNewGameView with a prefill', () => {
     randomFirstPlayer: false,
     firstPlayerSlot: 3,
     claudeColor: undefined,
-    board: 'hellas',
+    board: 'Hellas',
     expansions: ['corpera', 'turmoil'],
     toggles: ['fastModeOption'],
     startingCorporations: 5,
@@ -234,7 +234,7 @@ describe('buildNewGameView with a prefill', () => {
     const board = (findBlock(view, BlockIds.board) as {
       element: {initial_option: {value: string}};
     }).element.initial_option.value;
-    expect(board).toBe('hellas');
+    expect(board).toBe('Hellas');
     const initialValues = (blockId: string) =>
       ((findBlock(view, blockId) as {element: {initial_options?: Array<{value: string}>}})
         .element.initial_options ?? []).map((o) => o.value);

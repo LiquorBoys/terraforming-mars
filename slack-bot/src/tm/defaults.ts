@@ -25,7 +25,7 @@ export function buildNewGameConfig(overrides: PartialNewGameConfig): NewGameConf
   return {
     players,
     expansions: overrides.expansions ?? {...DEFAULT_EXPANSIONS},
-    boards: overrides.boards ?? ['tharsis'],
+    boards: overrides.boards ?? ['Tharsis'],
     seed: overrides.seed ?? Math.random(),
     randomFirstPlayer: overrides.randomFirstPlayer ?? true,
 

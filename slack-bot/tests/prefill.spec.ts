@@ -17,7 +17,7 @@ const sample: Prefill = {
   randomFirstPlayer: false,
   firstPlayerSlot: 3,
   claudeColor: undefined,
-  board: 'hellas',
+  board: 'Hellas',
   expansions: ['corpera', 'venus'],
   toggles: ['undoOption', 'draftVariant'],
   startingCorporations: 5,
@@ -51,7 +51,7 @@ describe('encodePrefill / decodePrefill', () => {
       firstPlayerSlot: MAX_PLAYER_SLOTS,
       // Can't be submitted alongside 6 humans, but worst case for the payload.
       claudeColor: 'orange',
-      board: 'vastitas borealis nova',
+      board: 'Vastitas Borealis',
       expansions: [...EXPANSIONS],
       toggles: TOGGLES.map((t) => t.value),
       startingCorporations: 6,
