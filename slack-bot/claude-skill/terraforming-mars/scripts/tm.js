@@ -146,6 +146,10 @@
         if (blob[0].metadata?.cardNumber !== undefined || blob.some((c) => c.startingMegaCredits !== undefined)) out.cards = blob;
         else if (blob.every((x) => typeof x.name === 'string' && typeof x.description === 'string')) blob.forEach((x) => { out.ma[x.name] = x.description; });
       }
+      // Since the client became a Vite build the award list is no longer a JSON blob but a plain object literal
+      // ({name:`Banker`,description:`Have the most M€ production`,...}), which the scan above cannot see. For a
+      // month every award printed "(no description found)" and the seat funded awards without knowing what they count.
+      for (const m of src.matchAll(/\{name:(["'`])((?:(?!\1).)+)\1,description:(["'`])((?:(?!\3).)+)\3/g)) out.ma[m[2]] ??= m[4];
     }
     return out;
   };
@@ -328,6 +332,16 @@
       }
       case 'space':
         L.push(`${head} ${wf.spaces.length} legal spaces:`);
+        // The ranking comes first, at the moment of choosing: the seat used to see only a list of neighbours, and
+        // the older `board` ranking put the most isolated space first for a first city.
+        if (T.v && isNode) {
+          try {
+            const P = require('./place.js');
+            const gensLeft = require('./clock.js').tableForecast(T.v.game).left;
+            const advice = P.placeText(T.v, wf.spaces, P.kindFromTitle(T.msg(wf.title)), {gensLeft});
+            if (advice) L.push(`${pad}  RANKED (M€-equivalent, best first):`, ...advice.split('\n').map((l) => `${pad}    ${l}`));
+          } catch (e) { L.push(`${pad}  (no ranking: ${e.message})`); }
+        }
         if (T.v) wf.spaces.forEach((id) => L.push(`${pad}  - ${T.spaceLine(id)}`));
         else L.push(pad + '  ' + wf.spaces.join(','));
         break;
@@ -987,15 +1001,17 @@ ${fs.readFileSync(f, 'utf8')}` :
         // bought and played and then never used was a real loss in the 2026-11-22 game (Ants).
         // This applies inside a batch and the autopilot too: by December the seat passed almost only
         // through autopilot trees, which were exempt, and Rotator Impacts went a whole game unused.
-        // There the refusal is an ERROR, so the batch stops and the autopilot wakes the model; a tree
-        // that means to skip the actions says so with ["pass", "--force"].
+        // There the refusal is an ERROR, so the batch stops and the autopilot wakes the model.
         // The message is one line, names first: the seat habitually pipes output through `tail -1`,
         // and of the old two-line message it saw only "To pass anyway: pass --force".
-        const force = a.includes('--force');
+        // --force is honoured only as a command of its own. Written into a batch or an autopilot tree it is decided
+        // before anyone knows what will be left: in the 2026-12-20 game every one of eight passes was
+        // ["pass","--force"] in a tree, the check never ran, and Underground Detonations sat unused all game.
+        const force = a.includes('--force') && !T.inBatch;
         if (!T.v) await T.state();
         const undone = force ? [] : T.leftUndone();
         out = undone.length > 0 ?
-          `${T.inBatch ? 'ERROR: ' : ''}NOT PASSED: still on offer this generation: ${undone.join('; ')}. Do each one that is worth it, or skip them deliberately with pass --force` :
+          `${T.inBatch ? 'ERROR: ' : ''}NOT PASSED: still on offer this generation: ${undone.join('; ')}. Do each one that is worth it, then pass; to skip them deliberately run pass --force as its own command${T.inBatch && a.includes('--force') ? ' (--force inside a batch or tree is ignored)' : ''}` :
           await T.pass();
         break;
       }
@@ -1047,10 +1063,15 @@ ${fs.readFileSync(f, 'utf8')}` :
         // call the read-only commands; if one of those used up the reminder, the main agent never saw it.
         const DRIVER = ['waitturn', 'wait', 'turn', 'pick', 'play', 'action', 'pass', 'sp', 'initial', 'or', 'space', 'option', 'batch',
           'claim', 'fund', 'greenery', 'heat', 'trade', 'sell', 'amount', 'player', 'colony', 'pay', 'send', 'endturn'];
-        if (DRIVER.includes(cmd) && gen > (seen[T.pid] ?? 0)) {
-          seen[T.pid] = gen; fs.writeFileSync(file, JSON.stringify(seen));
+        // Shown on the first three driver commands of a generation, not once: the seat pipes most output through
+        // head or tail, and a notice shown once was regularly cut off (the Planner line was lost that way all through
+        // the 2026-12-20 game).
+        const was = typeof seen[T.pid] === 'number' ? {gen: seen[T.pid], shown: 3} : seen[T.pid] ?? {gen: 0, shown: 0};
+        const now = gen > was.gen ? {gen, shown: 0} : was;
+        if (DRIVER.includes(cmd) && now.shown < 3) {
+          now.shown += 1; seen[T.pid] = now; fs.writeFileSync(file, JSON.stringify(seen));
           if (gen === 1) L.push('=== NEW GAME: do SKILL.md "Start gate" steps 1-6 before the first game action, and say "gate done" ===');
-          else L.push(`=== GENERATION ${gen} has started: the gen-start routine is due (shown once) ===`,
+          else L.push(`=== GENERATION ${gen} has started: the gen-start routine is due (notice ${now.shown} of 3) ===`,
             `  1. Analyst: spawn a fresh Haiku agent in the background with analyst-prompt.md + "gen ${gen} start"; save its analysis.md and hunt.md when it returns.`,
             '  2. Planner: spawn a fresh Haiku Planner the same way (planner-prompt.md); check its numbers, then put its plan and the next tree in the plan file.',
             '  3. Yourself: races, clock, rewrite the ROLLING SCHEDULE; synergy "<pack cards>" once per draft pack.',
@@ -1064,9 +1085,11 @@ ${fs.readFileSync(f, 'utf8')}` :
           if (flags.length) L.push('STOCK ALERTS (act on these first, see "Main agent per turn"):', ...flags.map((l) => '  ' + l.trim()));
         }
       } catch { /* no card db, or nothing to report */ }
-      return L.length ? '\n\n' + L.join('\n') : '';
+      return L.length ? L.join('\n') + '\n\n' : '';
     };
+    // Notices go first and the command's own result last: a refusal (ERROR, NOT PASSED) must be the final line,
+    // because the seat habitually reads results through `tail`.
     const result = await dispatch(cmd, a);
-    console.log(result + (typeof result === 'string' ? reminders() : ''));
+    console.log((typeof result === 'string' ? reminders() : '') + result);
   })().catch((e) => { console.log('ERROR: ' + e.message); process.exitCode = 1; });
 })();

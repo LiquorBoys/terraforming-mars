@@ -60,6 +60,12 @@ describe.skipIf(process.env.TM_LIVE !== '1')('the live game server', () => {
     expect(out).toContain('Select corporation');
   }, 120_000);
 
+  it('describes every milestone and award in the game', () => {
+    const out = driver('ma');
+    expect(out).toContain('AWARDS');
+    expect(out).not.toContain('no description found');
+  }, 120_000);
+
   it('accepts a move sent by the driver', async () => {
     const before = await view();
     const corp: string = before.dealtCorporationCards[0].name;

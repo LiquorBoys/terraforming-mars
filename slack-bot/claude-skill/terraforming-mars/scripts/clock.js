@@ -16,6 +16,34 @@ const ACTIONS = {
 };
 const SP = {temperature: 14, oceans: 18, oxygen: 23}; // cheapest SP per step on each Mars track
 
+// How this table's games have actually ended, from the 14 games recorded between 2026-11-22 and 2026-12-20
+// (4 and 5 players, lengths 7 to 12, median 8.5). Key: terraforming steps left (temperature + oxygen + oceans) at
+// the START of a generation. Value: generations that remained, that one included. The table closes fast: the last
+// three generations took a median of 9, 7 and 5 steps, and once took 16 in the final one.
+const HISTORY = [
+  {upTo: 4, left: 1, text: 'all 7 times, that generation was the last'},
+  {upTo: 8, left: 1.2, text: '5 times in 6, that generation was the last'},
+  {upTo: 12, left: 1.9, text: '8 times in 9 there was exactly one more generation after it; once it ended at once'},
+  {upTo: 16, left: 2.25, text: 'of 8 times: 1 ended at once, 4 had one more generation, 3 had two more'},
+  {upTo: 22, left: 3, text: 'all 5 times there were exactly two more generations after it'},
+  {upTo: 28, left: 4.2, text: 'of 21 times, 15 had two or three more generations after it and 6 had more'},
+];
+const stepsLeft = (s) => Math.max(0, (8 - s.temperature) / 2) + Math.max(0, 14 - (s.oxygen ?? s.oxygenLevel)) + Math.max(0, 9 - s.oceans);
+/**
+ * Generations left in the game, the current one included, as this table's history has it. Uses the steps left
+ * when the current generation started (the server keeps the globals at the end of each generation), because that
+ * is what the history is keyed on; steps closed during the generation do not bring the end nearer by this measure.
+ */
+function tableForecast(game) {
+  const per = game.globalsPerGeneration || [];
+  const atStart = game.generation > 1 && per[game.generation - 2] ? stepsLeft(per[game.generation - 2]) : game.generation === 1 ? 42 : stepsLeft(game);
+  const row = HISTORY.find((h) => atStart <= h.upTo);
+  // Above 28 steps the history is too spread for a table; a line fitted to the same games (error about one generation).
+  const left = row ? row.left : Math.max(4, 3.57 + 0.116 * atStart - 0.382 * game.generation);
+  return {stepsAtStart: atStart, left, lastGen: Math.round(game.generation + left - 1),
+    text: row ? `with ${atStart} steps left at the start of a generation, ${row.text}` : `about ${left.toFixed(1)} generations left, this one included (fitted, give or take one)`};
+}
+
 function clock(T) {
   const v = T.v, g = v.game, me = v.thisPlayer.color;
   const left = {temperature: Math.max(0, (8 - g.temperature) / 2), oxygen: Math.max(0, 14 - g.oxygenLevel), oceans: Math.max(0, 9 - g.oceans)};
@@ -78,7 +106,10 @@ function clock(T) {
   L.push(`FORECAST last gen: earliest ${fmt(earliest)} (whole table's cash closes the rest with SPs that gen) | likely ${fmt(likely)}` +
     ` (half the table's cash: only players who gain from ending spend it) | slowest ${fmt(slow)} (no SPs at all)`);
   L.push('  SP cash counts only in the closing gen. Production growth and our own plays are not modelled: err early.');
+  const h = tableForecast(g);
+  L.push(`THIS TABLE'S HISTORY (14 games): ${h.text}. Expect the last generation to be ${h.lastGen}.`);
+  L.push('  When the two forecasts disagree, plan for the EARLIER one: the capacity forecast said "likely 10" at the start of the final generation of a 9-generation game.');
   return L.join('\n');
 }
 
-module.exports = {clock};
+module.exports = {clock, tableForecast, stepsLeft};

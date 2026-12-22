@@ -106,8 +106,10 @@ rivals' log since the tree started), not the full log; fix the layer that failed
   tree's guards (prices per VP, clock, rival swings), so most turns cost nothing. Pivot moments (award funding,
   last-gen order, a race) still deserve a manual turn: leave them out of the tree so it wakes there.
 - `until` = last gen whose draft/buy the tree covers: write next gen's `draft`/`buy` before passing (until = next gen), so the draft runs while we sleep; that gen's action phase wakes us if no rule matches. Before any tile rule, put
-  `board` results into the space fallbacks.
-- **Every action card needs a rule.** When a blue card with an action is played, add an `["action", "Card"]` rule for it to the tree in the same turn. A `["pass"]` rule reached while a card action is still available stops the autopilot and names the cards; write `["pass", "--force"]` only when skipping them is the decision (a paid action not worth its cost this gen).
+  the placement ranking into the space fallbacks: every tile prompt (`pending` after a city, greenery, ocean or special tile
+  is started) now opens with `RANKED`, the legal spaces scored in M€-equivalents with reasons, best first. Take the top
+  space unless you can name what the ranking cannot see (a rival's next move, a card in hand that needs the spot).
+- **Every action card needs a rule.** When a blue card with an action is played, add an `["action", "Card"]` rule for it to the tree in the same turn. A `["pass"]` rule reached while something is still on offer (a card action, a trade the fleet can make, plants or heat that convert, a milestone to claim) stops the autopilot and names it. `--force` written into a tree is ignored, because a tree is written before anyone knows what will be left: when the autopilot stops this way, do what is worth doing and then run `pass`, or `pass --force` as its own command if skipping is the decision.
 - Mechanics the tree must respect: `sell` uses an action (2 per turn); a tile next to oceans refunds 2 M€ per ocean
   (count it when sizing a chain); 8 plants -> `greenery <space>`; `pick` with no names buys nothing.
 
@@ -117,12 +119,15 @@ rivals' log since the tree started), not the full log; fix the layer that failed
 1. Session model is Sonnet (tell the user once if not); one game per session.
 2. Read lessons.md checklist; write the plan file with "Lessons applied" (incl. trades, stocks-first, attack-target check, award rules).
 3. `races`, `ma`, `clock`: note every opponent's corp + forced first action, who can reach each milestone first and how soon.
+   `clock` ends with THIS TABLE'S HISTORY: how many generations remained in the 14 recorded games from the same number of
+   steps left. These players close fast (7 to 12 generations, usually 8 or 9, with 9 or more steps often closed in the last
+   generation). Plan on the earlier of the two forecasts; production bought with two generations to go does not pay back.
 4. Write `analyst-prompt.md` in the live dir (return files as text; trust `brief`/`clock` over the event line) and SPAWN THE FIRST ANALYST NOW (fresh Haiku, background), before choosing the corporation. Re-spawn at every gen start before the first draft pick.
 5. Loop from here: write `tree.json` (stocks !! flag = first rule; contested plays next; trades priced net of fee) and run `autopilot`; on each wake: `races` if a race is live, `brief` before any placement/SP not already in the tree, act or fix the tree, narrate. Research phase: budget cards + plays + one trade per fleet. Last 2 gens: count rivals' hands/cash as last-gen VP and plan for the whole hand to be played.
 6. Opponent hand size + cash is the hidden-VP/award-flip risk: re-check before funding any award or relying on a lead.
 
 **The gen-start routine is recurring, and tm.sh says when it is due.** The first time the seat acts in a new generation,
-tm.sh appends a `=== GENERATION N has started ===` block to its output listing the routine (Analyst, Planner, `races`, `clock`,
+tm.sh prints a `=== GENERATION N has started ===` block ahead of its output on the first three commands of a generation, listing the routine (Analyst, Planner, `races`, `clock`,
 rolling schedule), and whenever our action menu is open it appends any `stocks` `!!` flag as STOCK ALERTS. In test games
 without this, the seat did the start gate and one Analyst, then nothing for the rest of the game; with it, an Analyst ran
 at every generation start. Subagents can run tm.sh and, in the headless runner, can also write files.
@@ -324,7 +329,7 @@ Main menu:
 | `claim "Milestone"` / `fund "Award"` | Milestone / award (fund may be followed by a `pay` prompt) |
 | `heat` / `greenery <spaceId>` | 8 heat → temperature / 8 plants → greenery |
 | `trade "Colony" [feeText]` | Trade; feeText matches the fee option ("M€", "energy", "titanium"); default first |
-| `sell "A" "B"` / `pass` / `endturn` / `undo` | `pass` refuses if a blue-card action is still available this gen and names it; use it or `pass --force`. The same holds for a `["pass"]` step in a batch or tree: it stops the batch (BATCH STOPPED) |
+| `sell "A" "B"` / `pass` / `endturn` / `undo` | `pass` refuses while a card action, a trade, a plant or heat conversion or a claimable milestone is still on offer, and names them; do them, or run `pass --force` as its own command. A `["pass"]` step in a batch or tree stops the batch the same way (BATCH STOPPED), and `--force` is ignored there |
 | `menu <titleRegex> ['<innerJson>']` | Any other menu option (Turmoil delegate, CEO action…) |
 
 Follow-ups (pending input is itself the prompt): `space <id>`, `pick "A" "B"` (card choice, draft, research buy,
