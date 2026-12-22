@@ -495,6 +495,28 @@
     const o = wf.options.find((x) => x.type === 'card' && x.selectBlueCardAction);
     return o ? o.cards.filter((c) => !c.isDisabled).map((c) => c.name) : [];
   };
+  // Everything the action menu still offers that is nearly always right to do before passing: card actions, a
+  // trade (the server lists it only when a fleet is free and a fee can be paid), plants and heat that convert,
+  // a milestone that can be claimed. Judgment calls (cards, standard projects, awards) are left out.
+  T.leftUndone = () => {
+    const wf = top();
+    if (wf.type !== 'or') return [];
+    const out = [], has = (f) => wf.options.find(f);
+    const acts = T.unusedActions();
+    if (acts.length) out.push(`card actions: ${acts.join(', ')}`);
+    if (has((o) => /trade with a colony/i.test(t(o)))) {
+      // Flagged when the fee is nearly free (energy left over only turns into heat) or money is plentiful; a trade
+      // that would take the last megacredits is a judgment call and is left alone.
+      const p = T.v.thisPlayer;
+      if (p.energy >= 3) out.push('a trade (a fleet is idle and 3 energy pays the fee)');
+      else if (p.megacredits >= 15) out.push('a trade (a fleet is idle; the fee is 9 M€ or 3 titanium)');
+    }
+    if (has((o) => o.type === 'space' && /convert.*plants/i.test(t(o)))) out.push('plants that convert to a greenery');
+    if (has((o) => /convert.*heat/i.test(t(o)))) out.push('heat that converts to a temperature step');
+    const ms = has((o) => /claim a milestone/i.test(t(o)));
+    if (ms) out.push(`a milestone to claim (${(ms.options || []).map((o) => t(o)).join(', ') || '5 VP for 8 M€'})`);
+    return out;
+  };
   T.endTurn = () => T.send(wrap((o) => o.type === 'option' && /end turn/i.test(t(o)), 'End Turn', {type: 'option'}));
   T.undo = () => T.send(wrap((o) => o.type === 'option' && /undo/i.test(t(o)), 'Undo', {type: 'option'}));
   T.heat = () => T.send(wrap((o) => o.type === 'option' && /heat/i.test(t(o)), 'Convert heat', {type: 'option'}));
@@ -971,9 +993,9 @@ ${fs.readFileSync(f, 'utf8')}` :
         // and of the old two-line message it saw only "To pass anyway: pass --force".
         const force = a.includes('--force');
         if (!T.v) await T.state();
-        const unused = force ? [] : T.unusedActions();
-        out = unused.length > 0 ?
-          `${T.inBatch ? 'ERROR: ' : ''}NOT PASSED: unused card actions this generation: ${unused.join(', ')}. Use each one worth its cost (action "Card"), or skip them deliberately with pass --force` :
+        const undone = force ? [] : T.leftUndone();
+        out = undone.length > 0 ?
+          `${T.inBatch ? 'ERROR: ' : ''}NOT PASSED: still on offer this generation: ${undone.join('; ')}. Do each one that is worth it, or skip them deliberately with pass --force` :
           await T.pass();
         break;
       }
