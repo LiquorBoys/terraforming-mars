@@ -42,6 +42,11 @@ describe.skipIf(process.env.TM_LIVE !== '1')('the live game server', () => {
     console.log(`created ${game.name}: ${playerUrl(base, seatId ?? '')}`);
   }, 60_000);
 
+  it('points the driver at the seat by its link, as a real seat is', () => {
+    const out = execFileSync('node', [TM_JS, 'use', playerUrl(base, seatId ?? '')], {env: {...process.env, TM_CACHE_DIR: cache}, encoding: 'utf8', timeout: 30_000});
+    expect(out).toContain(`seat set: ${base} ${seatId}`);
+  }, 60_000);
+
   it('gives the driver its card database', () => {
     const out = driver('refreshdb');
     const cards = Number(/card db downloaded \((\d+) cards/.exec(out)?.[1]);
