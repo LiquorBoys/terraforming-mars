@@ -1,0 +1,11 @@
+--- /Users/alexoedelman/src/terraforming-mars/slack-bot/claude-runner/run-seat.sh	2026-12-20 17:53:40
++++ run-seat.sh	2026-12-21 19:15:54
+@@ -116,7 +116,7 @@
+     "allowUnsandboxedCommands": false,
+     "autoAllowBashIfSandboxed": true,
+     "filesystem": {"denyRead": ["~/"], "allowRead": ["$GAME"], "allowWrite": ["$GAME"]},
+-    "network": {"allowedDomains": ["${BASE#https://}"], "strictAllowlist": true},
++    "network": {"allowedDomains": ["${BASE#*://}"], "strictAllowlist": true},
+     "credentials": {"envVars": [
+       {"name": "CLAUDE_CODE_OAUTH_TOKEN", "mode": "deny"},
+       {"name": "ANTHROPIC_API_KEY", "mode": "deny"},

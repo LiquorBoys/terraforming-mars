@@ -1,0 +1,163 @@
+{
+  "game": "silent-quartz-unit",
+  "result": {"claudeVp": 71, "rank": 5, "of": 5, "winnerVp": 103},
+  "notes": "Times are UTC as in the logs (game 00:39-02:17 on 2026-12-14; local 16:39-18:17 on 12-13). '#N' is a line number in logs/run-001.jsonl. vpCost values are net estimates; they overlap (shared greenery spots, shared gen-8 and gen-10 cash) and do not add. Jointly recoverable: about 15-20 VP (86-91, third or second place).",
+  "arc": [
+    {"gen": 1, "claude": {"vp": 21, "tr": 21, "mcProd": 2}, "topRival": {"who": "yellow", "vp": 25, "tr": 20, "mcProd": 1}, "black": {"vp": 23, "tr": 20, "mcProd": 6}},
+    {"gen": 2, "claude": {"vp": 22, "tr": 21, "mcProd": 5}, "topRival": {"who": "red", "vp": 30, "tr": 20, "mcProd": 0}, "black": {"vp": 29, "tr": 20, "mcProd": 6}},
+    {"gen": 3, "claude": {"vp": 27, "tr": 23, "mcProd": 10}, "topRival": {"who": "red", "vp": 31, "tr": 20, "mcProd": 0}, "black": {"vp": 29, "tr": 20, "mcProd": 12}},
+    {"gen": 4, "claude": {"vp": 27, "tr": 23, "mcProd": 13}, "topRival": {"who": "yellow", "vp": 34, "tr": 26, "mcProd": 1}, "black": {"vp": 30, "tr": 20, "mcProd": 18}},
+    {"gen": 5, "claude": {"vp": 37, "tr": 24, "mcProd": 14}, "topRival": {"who": "yellow", "vp": 42, "tr": 29, "mcProd": 7}, "black": {"vp": 37, "tr": 20, "mcProd": 26}},
+    {"gen": 6, "claude": {"vp": 46, "tr": 27, "mcProd": 18}, "topRival": {"who": "red", "vp": 46, "tr": 25, "mcProd": 3}, "black": {"vp": 44, "tr": 22, "mcProd": 27}},
+    {"gen": 7, "claude": {"vp": 52, "tr": 28, "mcProd": 23}, "topRival": {"who": "black", "vp": 50, "tr": 22, "mcProd": 34}, "black": {"vp": 50, "tr": 22, "mcProd": 34}},
+    {"gen": 8, "claude": {"vp": 57, "tr": 29, "mcProd": 29}, "topRival": {"who": "black", "vp": 64, "tr": 32, "mcProd": 37}, "black": {"vp": 64, "tr": 32, "mcProd": 37}},
+    {"gen": 9, "claude": {"vp": 61, "tr": 30, "mcProd": 29}, "topRival": {"who": "black", "vp": 80, "tr": null, "mcProd": null}, "black": {"vp": 80, "tr": null, "mcProd": null}},
+    {"gen": 10, "claude": {"vp": 71, "tr": 34, "mcProd": 36}, "topRival": {"who": "black", "vp": 103, "tr": 38, "mcProd": 60}, "black": {"vp": 103, "tr": 38, "mcProd": 60}}
+  ],
+  "arcNotes": "End-of-generation values from the next generation's brief; gen 10 from final. Driver VP includes provisional award points: Claude's 46 and 52 at the end of gens 6 and 7 held 10 award VP (36 and 42 without). Black's TR and production at the end of gen 9 were not printed in any transcript.",
+  "errors": [
+    {
+      "gen": 10,
+      "category": "end-game conversion",
+      "cause": "info-missing",
+      "what": "Played Ganymede Colony (city) at 02:03:51; it added an animal to red's Vermin, which ended at exactly 10 animals and cost every player 1 VP per city. Claude owned 6 cities: Vermin -6. Research Outpost (01:50:12, 15 s after red played Vermin) had fed it as well.",
+      "better": "Skip Ganymede Colony and Omnicourt (24 MC, +3 VP) and buy a greenery SP at space 49 (23 MC: tile 1 + TR 1 + 2 adjacent own cities = 4 VP). Vermin then ends at 9.",
+      "vpCost": 6,
+      "evidence": "Log 02:03:51 'orange played Ganymede Colony' and 'red added 1Animal to Vermin'; final detailsCards 'Vermin: -6'; Vermin's 10 animals = 2 Claude cities + 2 red actions + cities by green, black, red + green's Stanford Torus + Imported Hydrogen (+2, 02:15:38). brief --compact printed rival tableaus as a count ('tableau 30 cards', #1323); 'Vermin' occurs once in run-001 (a gen-1 synergy list). Claude at 02:16:25 (#1548): 'it shows lower now because rivals' greeneries are touching our cities'. Conditional and inferred: assumes red (7 MC left, Vermin action used) could not find a tenth animal.",
+      "toolingWish": "brief (including --compact) prints rival cards that act on everyone: 'red Vermin 3/10 animals: +1 per city placed by anyone; at 10 each city costs its owner 1 VP (you: 6 cities)'; play of a city card repeats it; the VP line itemises negative card VP ('cards 23 - 6 Vermin')."
+    },
+    {
+      "gen": 6,
+      "category": "card purchase",
+      "cause": "valuation",
+      "what": "Drafted Arctic Algae (pick 2, 01:16:05) and then did not buy it; bought Imported GHG and Martian Lumber Corp instead. No reason narrated.",
+      "better": "Buy Arctic Algae alone (3) and play it (12) in gen 6 in place of Imported GHG (10 all-in) and Martian Lumber Corp (9 all-in).",
+      "vpCost": 4,
+      "evidence": "#833 pick \"Arctic Algae\"; #845 pick \"Imported GHG\" \"Martian Lumber Corp\" and echo \"gen6 not bought: Arctic Algae, Business Contacts\"; #840 'GEN 6 phase research | temp -22C o2 2% oceans 1/9'. All 8 remaining oceans were placed in gen 8 = +16 plants = 1-2 greeneries at about 3 VP each (tile, TR, one adjacent city); black removed 6 of Claude's plants that generation, so 4 rather than 6. Displaced cards returned about 1 TR and 3 plants.",
+      "toolingWish": "Draft and buy views annotate state-dependent yield: 'Arctic Algae: 8 oceans unplaced = +16 plants; playable now, window closes at -10 C'. The buy prompt lists each drafted card left unbought with that figure."
+    },
+    {
+      "gen": 8,
+      "category": "milestone/award",
+      "cause": "no-lookahead",
+      "what": "Held Biologist 'until the last gen' with one award slot left; spent 45 MC on six cards; green funded Manufacturer (the last slot) at 01:42:23.",
+      "better": "Fund Biologist (20 MC) as the first gen-8 action. Final Biologist tags: orange 12, black 10, red 7, green 4, yellow 3.",
+      "vpCost": 3,
+      "evidence": "#1169 (01:36:52) 'holds the Biologist award until the last gen'; Analyst G8 '2 of 3 funded, next slot costs 20' and 'Biologist (unfunded): we 5, yellow 3, red 3'; Planner G8 'Fund Biologist (3rd award slot, 20 M€): 5 VP'; log 01:42:23 'green funded Manufacturer award'. +5 gross, minus about 2 VP of displaced cards (Corroder Suits, Microgravity Nutrition). lessons.md checklist 5, read at 00:39, records the same loss in an earlier game. Assumes rivals would not have overtaken 12 tags.",
+      "toolingWish": "ma and the turn header print 'AWARD SLOTS: 1 of 3 left (20 MC). You lead Biologist 5-3-3. Can fund this gen: black 66, yellow 46, green 43'. ma printed '(no description found)' for all six awards (#12); it should print the rule."
+    },
+    {
+      "gen": 7,
+      "category": "colony/trade",
+      "cause": "info-ignored",
+      "what": "Trade fleet idle in gens 7, 8, 9 and 10 with 4 energy in stock each time (Callisto owner bonus). Three trades all game (gens 2, 4, 5) against 11, 8, 8 and 5 for the rivals. Trees for gens 7, 8 and 10 had no trade rule; gen 9 was passed in the same command that printed 'En 4 ... fleet 1 trades 0'.",
+      "better": "Trade Enceladus each generation onto Venusian Insects: 2 + 1 + 1 + 1 microbes takes Insects from 9 to 14.",
+      "vpCost": 3,
+      "evidence": "Energy +3 at 01:28:20, 01:37:17, 01:50:30, 02:01:38, each before Claude's last turn of that generation; #1411 'MC 6(+29) ... En 4(+1) ... fleet 1 trades 0' then pass; #1433 echo \"gen9: passed with 4 energy and an idle trade fleet (missed trade)\"; gen-10 tree ends [\"pass\",\"--force\"]; final state energy unused, 13 heat left. Enceladus value 2, 3, 4 at gens 7, 8, 9 in the briefs; the main agent's head/sed cut the COLONIES block in gens 8-10.",
+      "toolingWish": "STOCK ALERTS carry 'FLEET IDLE: energy 4 >= 3. Enceladus 3 microbes -> Venusian Insects (+1.5 VP); Pluto 2 cards'. pass refuses (NOT PASSED) when the fleet is idle, the fee is affordable and a trade has a host, inside autopilot and under --force. Autopilot re-reads stock when resources arrive mid-generation."
+    },
+    {
+      "gen": 10,
+      "category": "draft pick",
+      "cause": "valuation",
+      "what": "Picked Quantum Communications over Greenhouses 2 s after the pack appeared (01:59:49 to 01:59:51).",
+      "better": "Greenhouses (8 MC all-in): 9 cities in play = 9 plants; with the 8 plants in stock that is a second greenery on turn one at 49 (tile 1 + TR 1 + 2 cities = 4 VP) against 1 VP from Quantum Communications (10 MC all-in).",
+      "vpCost": 3,
+      "evidence": "#1444 pack: 'Greenhouses $5 [plant,building] — Gain 1 plant for each city tile in play'; #1448 pick \"Quantum Communications\"; #1470 'o2 6% ... Pl 8(+4) ... cities 5'. Green received the card: log 02:15:54 'green played Greenhouses', 'green gained 13plants'.",
+      "toolingWish": "Draft view computes the yield at the current board: 'Greenhouses: 9 cities = 9 plants (you hold 8: 2 greeneries)'. In the forecast last generation, rank pack cards by VP this generation."
+    },
+    {
+      "gen": 8,
+      "category": "draft pick",
+      "cause": "valuation",
+      "what": "Picked Corroder Suits over Trees (01:34:21). Green took Trees and played it at 01:43:26, the same generation.",
+      "better": "Trees (16 MC all-in): 1 VP and +3 plant production for two generations, enough with the plants lost or left over for one more greenery.",
+      "vpCost": 2,
+      "evidence": "#1096 pack: Corroder Suits, GHG Factories, Trees (needs -4 C); #1100 pick \"Corroder Suits\"; gen-8 brief temp -12, green heat 13 (+8), black 66 MC. Corroder returned 4 MC and one microbe. Inferred: the plant arithmetic depends on the gen-8 plant loss.",
+      "toolingWish": "Requirement distance and forecast next to the card: 'Trees: needs -4 C, 4 steps away, table can make 8 this gen'."
+    },
+    {
+      "gen": 10,
+      "category": "end-game conversion",
+      "cause": "valuation",
+      "what": "Spent 27 MC buying and playing Symbiotic Fungus, Quantum Communications and Lagrange Observatory for 2 VP. Fungus's single action moved Venusian Insects from 8 to 9 microbes: 0 VP. No standard project after gen 1.",
+      "better": "Greenery SP at 49 for 23 MC: tile 1 + TR 1 + 2 adjacent own cities = 4 VP.",
+      "vpCost": 2,
+      "evidence": "#1467 pick \"Quantum Communications\" \"Lagrange Observatory\" \"Symbiotic Fungus\"; #1479 '49(5,6) land | adj MYcity×2'; autopilot status 02:02:47 'o2 10' and 02:06:16 'o2 10 ... MC 3'; oxygen did not close until after 02:13.",
+      "toolingWish": "An end-game outlet table in the forecast last generation: every outlet with VP and MC per VP at the current board ('greenery SP at 49: 4 VP / 23', 'Lagrange: 1 VP / 11', 'Symbiotic Fungus: 0 VP (Insects 8, odd microbe scores nothing)') and whether the oxygen TR is still open."
+    },
+    {
+      "gen": 8,
+      "category": "play order/tempo",
+      "cause": "no-lookahead",
+      "what": "Played Eos Chasma National Park to reach 7 plants (01:39:03) and left them through rivals' turns; black's replayed Giant Ice Asteroid removed 6 at 01:40:23.",
+      "better": "Hold Eos to the first turn of gen 9 (7 plants + 3, convert in the same turn), at a cost of 2 MC income.",
+      "vpCost": 2,
+      "evidence": "Log 01:39:03 'orange gained 3plants'; 01:35:55 'yellow lost 6plants because of black'; 01:39:45 'black played Astra Mechanica' (passed by Claude in gen 3), 01:39:53 'black returned Giant Ice Asteroid to their hand'; 01:40:23 'orange lost 6plants because of black'. With those 6 plants the end stock is 10 instead of 4: one more greenery at final placement (1 + 1 or 2 adjacent cities).",
+      "toolingWish": "Alert when plants are 5-7 and a rival removed plants this generation: 'plants 7 exposed; black removed 6 from yellow at 01:35'. Suggest placing plant gains in the same turn as a conversion."
+    },
+    {
+      "gen": 3,
+      "category": "draft pick",
+      "cause": "valuation",
+      "what": "Picked Big Asteroid (27 MC, never bought) over Jovian Embassy 5 s after the pack appeared, holding 28 MC with Noctis City (18) queued. Nine of 27 draft picks were never bought.",
+      "better": "Jovian Embassy: 17 MC all-in for 1 VP + 1 TR and the Jovian tag Omnicourt needed, which makes Ganymede Colony unnecessary in gen 10.",
+      "vpCost": 2,
+      "evidence": "#327 pack: Astra Mechanica, Mine, Big Asteroid, Jovian Embassy; #349 pick \"Big Asteroid\"; #387 buy without it. Red played Jovian Embassy (01:14:17); black played the passed Astra Mechanica in gen 8. Overlaps with the Vermin item.",
+      "toolingWish": "Mark each pack card with all-in cost against cash after queued plays ('Big Asteroid 30 > 6 left') and VP or TR per MC; print where the passed cards go (next player and their tags)."
+    },
+    {
+      "gen": 7,
+      "category": "card purchase",
+      "cause": "valuation",
+      "what": "Dead purchases: Peroxide Power drafted first from its pack and bought in gen 7, discarded to a Pluto bonus in gen 8; Small Animals kept in gen 1 (needs oxygen 6%, reached in gen 10), discarded in gen 9; Zeppelins held ten generations and never played.",
+      "better": "Do not buy cards whose requirement is more than a generation of table capacity away; about 6 MC and three picks.",
+      "vpCost": 1,
+      "evidence": "#977 pick \"Peroxide Power\" \"Media Archives\" \"Mining Area\"; #1250 pick \"Peroxide Power\" (discard); #27 initial keeps Small Animals; #1386 discards Small Animals to Mars University; Planner G7 said deny Peroxide Power.",
+      "toolingWish": "Buy prompt shows requirement distance against the clock forecast and flags cards that reduce a stat the plan relies on ('Peroxide Power: -1 MC prod, energy has no sink')."
+    },
+    {
+      "gen": 1,
+      "category": "time/process",
+      "cause": "info-ignored",
+      "what": "Corporation, preludes and starting hand were sent 17 s after the options appeared, before any analysis. All 27 draft picks (2-7 s each) preceded that generation's subagent reports; the Analyst report landed after the research buy in six of seven generations.",
+      "better": "Decide from a rubric that is in the prompt at decision time.",
+      "vpCost": null,
+      "evidence": "#9 options at 00:39:30, #27 initial at 00:39:47, #28 'NEW GAME: do SKILL.md \"Start gate\" steps 1-6 before the first game action' printed after initial was accepted. Subagent report times against buy times: G3 00:53:54 and 00:54:10 vs buy 00:53:30; G6 01:17:01 and 01:17:25 vs 01:16:50; G8 01:35:07 and 01:35:19 vs 01:34:52.",
+      "toolingWish": "Print the start-gate reminder with the corporation prompt and refuse initial until synergy has been run on the offered corporations and preludes; put the draft rubric (requirement distance, budget, synergy) in the pick prompt itself."
+    }
+  ],
+  "winnerDid": [
+    "Cards 44 VP against Claude's 17 (23 before Vermin): 58 cards played against 37, 29 of them scoring; Teractor discount on 13 Earth tags; hand of 8-16 from gen 4 (Olympus Conference, Red Spot Observatory, Research Colony). Extremophiles 5 (17 microbes), Earth Elevator 4, Immigration Shuttles 4, Advanced Ecosystems 3.",
+    "Economy: MC production 6 after gen 1 and 60 at the end (Claude 2 and 36), plus titanium production 5.",
+    "TR 38 against 34: TR 20 until gen 5, then +10 in gen 8 (Giant Ice Asteroid twice, the second time through Astra Mechanica) and +6 more. 16 global steps against Claude's 10 (+4 TR from cards).",
+    "Milestone: Rim Settler in gen 2 (5 VP). All three milestones were claimed by 00:50:53, 12 minutes into the game; none was reachable for Claude.",
+    "Awards 9 against 7: funded Incorporator in gen 6 and won it 24 to 18; second on Landlord and Manufacturer.",
+    "Trades: 8, each paid with a floater, and four colonies (each of which raised Claude's Poseidon production by 1). Claude traded three times.",
+    "Last generation: 13 cards, 6 card actions, a city SP, a greenery SP and a patent sale; Claude played 6 cards, used 3 card actions and passed at 02:09:17 with 3 MC, 8 minutes before the end.",
+    "Vermin cost black 2 VP and Claude 6; black also lost 2 VP to the escape-velocity clock penalty.",
+    "Other rivals scored on accumulators at low income (red MC production 5, green 7): Venusian Animals 13, Physics Complex 12, Jovian Lanterns 9, Asteroid Deflection System 8, Pets 7. Claude had Venusian Insects 4 and Sub-zero Salt Fish 2."
+  ],
+  "process": {
+    "runs": "run-001 6787 s, stopped by the supervisor 15 minutes after the game ended because the last waitturn 1500 never returned and no postmortem was written (rc 143); run-002 39 s wrote the postmortem. One auto-compaction at 01:26:10 (gen 7, 168k to 14k tokens, 32 s).",
+    "costUsd": 7.02,
+    "driverCallsMain": {"approxTotal": 215, "bashCalls": 136, "pick": 50, "dpollLoops": 35, "pending": 27, "brief": 21, "autopilot": 21, "waitturn": 15, "play": 8, "board": 8, "space": 6, "send": 5, "action": 3, "clock": 3, "races": 2, "ma": 2, "turn": 1, "stocks": 0, "synergy": 0, "rivals": 0, "log": 0},
+    "driverCallsSubagents": "at least 71, read-only (brief, clock, rivals, stocks, ma, races, board, synergy, log)",
+    "briefUsage": "every brief was --compact (rival tableaus as counts) and nearly all output was cut with head, tail or sed",
+    "wallMinutesPerGen": [7.1, 6.0, 6.9, 7.4, 8.8, 8.8, 9.7, 13.0, 12.8, 17.8],
+    "gameMinutes": 98.2,
+    "claudeClockSeconds": 597,
+    "humanClockSeconds": [1473, 1485, 1607, 1818],
+    "promptLatency": "draft picks 2-7 s; follow-up prompts 5-13 s; longest found 38 s (Pluto owner-bonus discard, 01:26:08 to 01:26:46, during compaction)",
+    "passedBeforeGenEndMinutes": {"gen8": 3.8, "gen9": 6.6, "gen10": 8.3},
+    "subagents": {"count": 16, "model": "haiku", "type": "general-purpose, background", "analyst": "gens 1-8", "planner": "gens 2-9", "durationSeconds": "21-155", "totalTokens": 757753, "afterGen8": "one Planner (gen 9); none in gen 10", "quality": "recommended 'free' trades with 1 energy in stock (G6), called Merchant3 claimable (G2), called Research Outpost 'not worth it' in the generation it unlocked Interstellar Colony Ship (G9)"},
+    "autopilot": {"launches": 21, "gens": "1-8 and 10; gen 9 by hand", "exits": {"NEW GEN": 5, "FOLLOW-UP": "about 9", "UNKNOWN PROMPT": 4, "BATCH STOPPED": 1}, "unknownPromptCause": "Pluto owner-bonus discard when a rival trades Pluto", "batchStoppedCause": "'Card Dirigibles not found' (stale pick in the tree)"},
+    "driverErrors": ["#1181 'ERROR: Not a valid SelectPlayerResponse' (pick used on a select-player prompt)", "#1366 'ERROR: pending input is <card> \"Pluto colony bonus...\", not the action menu' and 'ERROR: Not a valid SelectCardResponse' (play and space sent into an open discard prompt)", "#1409 'ERROR: no pending input (waiting for others?)' (action when it was not our turn)", "#1183 raw is not a command (usage printed)", "#5 unquoted URL rejected by the shell", "subagents: 'unknown command brief --compact' three times, 'unknown command log gen 3' once"],
+    "notPassed": 0,
+    "forceUses": 1,
+    "forceDetail": "pass rule of the gen-10 tree; the pass went through with 4 energy and an idle fleet",
+    "planUpkeep": "plan file written at 00:42 with 'expected last gen 8' and not changed until the postmortem; analysis.md written once (gen 2); main agent called clock 3 times",
+    "runner": "supervisor.out: 'run-seat.sh: line 149: waitturn: command not found' and a sleep usage error",
+    "postmortemChecks": ["Reports cards 17 vs 38-44 without noticing that 6 of the gap is Vermin; lists 'Vermin 10' among rivals' VP accumulators", "Blames the idle fleet on energy production +1; 4 energy was in stock in each of gens 7-10", "Lists Ganymede Colony + Omnicourt under what worked", "Does not mention Arctic Algae, Greenhouses, Trees or the absence of standard projects after gen 1"]
+  }
+}

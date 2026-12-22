@@ -1,0 +1,306 @@
+#!/usr/bin/env node
+// Runs bot games on the local Terraforming Mars server and records the results.
+//
+//   node arena.mjs --games 200 --players 4 --policies simple,advised,advised,dummy --concurrency 6 \
+//                  --seed-base 1 --out results.jsonl
+//
+// Policies: random, dummy, simple, advised, each optionally `name:label` where --weights label=file.json
+// gives that instance its weights (e.g. --policies advised:a,advised:b --weights a=a.json --weights b=b.json).
+// The token `open` (or --open-seat NAME) leaves a seat for an outside player: its URL is printed, the bots
+// answer instantly and the game waits for that seat however long it takes.
+//
+// Disk. The server writes every save of every game (about 500 files and 60 MB per four-player bot game), so
+// the arena deletes the saves of each game it finished, keeping the server's completed-game summary, the seed
+// templates, stalled games and games with an open seat. --keep-saves leaves everything.
+//
+// Seeds. This server ignores the `seed` of /api/creategame (it draws from the OS), so a seed here names a
+// template game: created once, never played, listed in seeds.json, and cloned for every game played on that
+// seed. A clone has the same board, milestones, awards, colonies, deck order and dealt hands. Policies rotate
+// over the seats by game index, so each policy meets each deal from different seats.
+import {appendFileSync, existsSync, readFileSync, unlinkSync, writeFileSync} from 'node:fs';
+import {homedir} from 'node:os';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {DummyPolicy, Policy, Seat, loadCardDb, title} from './protocol.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const COLORS = ['red', 'green', 'blue', 'yellow', 'black', 'purple', 'orange', 'pink'];
+const BOARDS = ['Tharsis', 'Hellas', 'Elysium'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function parseArgs(argv) {
+  const a = {games: 10, players: 4, policies: 'simple,simple,simple,simple', concurrency: 6, 'seed-base': 1, out: undefined,
+    base: 'http://127.0.0.1:8090', 'stall-ms': 30000, weights: [], 'open-seat': undefined, undo: undefined, 'keep-saves': false,
+    'db-dir': join(homedir(), 'tm-claude-spike/lab/server/db/files'), 'seeds-file': join(HERE, 'seeds.json'), quiet: false,
+    'max-tries': 40, boards: BOARDS.join(','), fresh: false};
+  for (let i = 0; i < argv.length; i++) {
+    const k = argv[i].replace(/^--/, '');
+    if (!(k in a)) throw new Error(`unknown option ${argv[i]}`);
+    if (typeof a[k] === 'boolean' || (a[k] === undefined && k === 'undo')) { a[k] = true; continue; }
+    const v = argv[++i];
+    if (Array.isArray(a[k])) a[k].push(v); else a[k] = typeof a[k] === 'number' ? Number(v) : v;
+  }
+  return a;
+}
+
+/** A small seedable generator (mulberry32) so that a bot's random choices repeat for the same game and seat. */
+export function rngFrom(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+const policyClasses = {random: Policy, dummy: DummyPolicy};
+/** Builds the policy named by `token` (`kind` or `kind:label`); `weightsByLabel` maps a label to its weights. */
+export async function makePolicy(token, {db, rng, weightsByLabel = {}}) {
+  const [kind, label] = token.split(':');
+  if (!policyClasses[kind]) {
+    if (kind === 'simple') policyClasses.simple = (await import('./policy-simple.mjs')).SimplePolicy;
+    else if (kind === 'advised') policyClasses.advised = (await import('./policy-advised.mjs')).AdvisedPolicy;
+    else throw new Error(`unknown policy "${kind}" (random, dummy, simple, advised, open)`);
+  }
+  return new policyClasses[kind]({db, rng, weights: weightsByLabel[label] ?? {}, name: token});
+}
+
+/** The friends' settings: corporate era, promo, venus, colonies, prelude, prelude 2, draft, random milestones and awards. */
+export function gameConfig(names, {board = 'Tharsis', undo = false} = {}) {
+  return {
+    players: names.map((name, i) => ({name, color: COLORS[i], beginner: false, handicap: 0, first: i === 0})),
+    expansions: {corpera: true, promo: true, venus: true, colonies: true, prelude: true, prelude2: true, turmoil: false,
+      community: false, ares: false, moon: false, pathfinders: false, ceo: false, starwars: false, underworld: false, deltaProject: false},
+    boards: [board], seed: 0, randomFirstPlayer: false,
+    undoOption: undo, showTimers: false, fastModeOption: false, showVP: 'all',
+    aresExtremeVariant: false, politicalAgendasExtension: 'Standard', solarPhaseOption: false,
+    removeNegativeGlobalEventsOption: false, modularMA: false,
+    draftVariant: true, initialDraft: false, preludeDraftVariant: false, ceosDraftVariant: false,
+    startingCorporations: 3, shuffleMapOption: false, randomMA: 'Limited synergy', includeFanMA: true, soloTR: false,
+    customCorporationsList: [], bannedCards: [], includedCards: [], customColoniesList: [], customPreludes: [],
+    requiresMoonTrackCompletion: false, requiresVenusTrackCompletion: false,
+    moonStandardProjectVariant: false, moonStandardProjectVariant1: false, altVenusBoard: false,
+    twoCorpsVariant: false, customCeos: [], startingCeos: 3, startingPreludes: 4,
+  };
+}
+
+async function post(base, path, body) {
+  // Game creation is limited to one per millisecond per address, and other programs share this address.
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(base + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const t = await r.text();
+    if (r.status === 429 && attempt < 200) { await sleep(3 + Math.random() * 20); continue; }
+    if (!r.ok) throw new Error(`POST ${path} ${r.status}: ${t.slice(0, 300)}`);
+    return JSON.parse(t);
+  }
+}
+
+/** Seed -> template game id, kept in a file so that later runs replay the same deals. */
+class Seeds {
+  constructor(file, base) { this.file = file; this.base = base; this.map = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; this.pending = new Map(); }
+  key(seed, players, undo, board) { return `${this.base}|${players}p|${board}|undo=${undo}|${seed}`; }
+  /** Creates a game for `names` that is a clone of the seed's template, making the template first if needed. */
+  async create(seed, names, {undo, board}) {
+    const key = this.key(seed, names.length, undo, board);
+    const config = gameConfig(names, {board, undo});
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!this.map[key]) {
+        if (!this.pending.has(key)) {
+          this.pending.set(key, post(this.base, '/api/creategame', gameConfig(names.map((_, i) => `T${i}`), {board, undo})).then((g) => {
+            this.map[key] = g.id; writeFileSync(this.file, JSON.stringify(this.map, null, 1)); this.pending.delete(key);
+          }));
+        }
+        await this.pending.get(key);
+      }
+      try {
+        return await post(this.base, '/api/creategame', {...config, clonedGamedId: this.map[key]});
+      } catch (e) {
+        if (attempt === 1) throw e;
+        delete this.map[key]; // the template is gone from the server's disk: make a new one (the deal changes)
+        console.error(`seed ${seed}: template missing on the server, creating a new one (${String(e.message).slice(0, 100)})`);
+      }
+    }
+    throw new Error('unreachable');
+  }
+  templates() { return new Set(Object.values(this.map)); }
+}
+
+const compact = (wf) => {
+  const s = JSON.stringify(wf, (k, v) => (k === 'cards' && Array.isArray(v) ? v.map((c) => c.name + (c.isDisabled ? ' (disabled)' : '')) : v));
+  return s.length > 1500 ? s.slice(0, 1500) + '…' : s;
+};
+
+/**
+ * Plays one game to the end. `seats` are Seat objects carrying `policy` (undefined for an open seat),
+ * `color` and `label`. Returns the result record.
+ */
+export async function playGame({base, game, seats, stallMs = 30000, maxTries = 40, maxMoves = 6000, log = () => {}}) {
+  const started = Date.now();
+  const bots = seats.filter((s) => s.policy), byColor = new Map(seats.map((s) => [s.color, s]));
+  const rejections = [];
+  let lastProgress = Date.now(), stalled, last, toCheck = bots, gameAge = 0, undoCount = 0;
+  const stall = (seat, why, v) => ({seat: seat?.label, policy: seat?.policy?.name, why, generation: v?.game?.generation, phase: v?.game?.phase,
+    promptType: v?.waitingFor?.type, promptTitle: v?.waitingFor ? title(v.waitingFor) : undefined, prompt: v?.waitingFor ? compact(v.waitingFor) : undefined});
+
+  outer: for (;;) {
+    for (const seat of toCheck) {
+      let v = await seat.fetchView(), tries = [];
+      // An optional prompt ("you can change your selection until all players have picked") is not a request:
+      // answering it again and again never ends and makes the server save the game each time.
+      while (v.waitingFor && !v.waitingFor.optional && v.game.phase !== 'end') {
+        if (seat.moves >= maxMoves) { stalled = stall(seat, `runaway: ${seat.moves} accepted answers from one seat`, v); break outer; }
+        let response;
+        try { response = seat.policy.respond(v, tries); } catch (e) {
+          // A policy that throws is treated like a rejected answer: the fallbacks in `respond` take over.
+          seat.errors = (seat.errors ?? 0) + 1;
+          rejections.push({seat: seat.label, policy: seat.policy.name, threw: String(e.stack ?? e).slice(0, 400), promptTitle: title(v.waitingFor), promptType: v.waitingFor.type});
+          tries.push({response: null, error: String(e), key: seat.policy.lastMove?.key});
+          if (tries.length < 2) tries.push(tries[0]);
+          if (tries.length > maxTries) { stalled = stall(seat, `policy threw: ${e}`, v); break outer; }
+          continue;
+        }
+        if (response === undefined) { stalled = stall(seat, `no answer left after ${tries.length} rejections; last: ${tries.at(-1)?.error}`, v); break outer; }
+        const r = await seat.send(response);
+        if (r.ok) { seat.moves++; tries = []; v = r.view; lastProgress = Date.now(); continue; }
+        if (r.stale) { seat.stale = (seat.stale ?? 0) + 1; v = await seat.fetchView(); tries = []; if (seat.stale > 500) { stalled = stall(seat, 'request id stale 500 times', v); break outer; } continue; }
+        seat.rejected++;
+        const rec = {seat: seat.label, policy: seat.policy.name, error: r.error, generation: v.game.generation, promptType: v.waitingFor.type, promptTitle: title(v.waitingFor),
+          move: seat.policy.lastMove?.key, response: JSON.stringify(response).slice(0, 400), attempt: tries.length};
+        rejections.push(rec); log('rejected', rec);
+        tries.push({response, error: r.error, key: seat.policy.lastMove?.key});
+        if (tries.length > maxTries) { stalled = stall(seat, `${tries.length} answers rejected; last: ${r.error}`, v); break outer; }
+      }
+      last = v; gameAge = v.game.gameAge; undoCount = v.game.undoCount;
+      if (v.game.phase === 'end') break outer;
+    }
+    // Who has a prompt now? The spectator's waitingfor lists the colours without building any views.
+    for (;;) {
+      const r = await fetch(`${base}/api/waitingfor?id=${game.spectatorId}&gameAge=${gameAge}&undoCount=${undoCount}`);
+      const w = r.ok ? await r.json() : {waitingFor: []};
+      const waiting = (w.waitingFor ?? []).map((c) => byColor.get(c)).filter(Boolean);
+      toCheck = waiting.filter((s) => s.policy);
+      if (toCheck.length) break;
+      if (waiting.length) { lastProgress = Date.now(); await sleep(400); continue; } // only the open seat: wait for it
+      last = await (bots[0] ?? seats[0]).fetchView();
+      if (last.game.phase === 'end') break outer;
+      if (last.waitingFor && !last.waitingFor.optional && bots.length) { toCheck = [bots[0]]; break; }
+      if (Date.now() - lastProgress > stallMs) { stalled = stall(undefined, 'nobody has a prompt and the game is not over', last); break outer; }
+      await sleep(200);
+    }
+    if (Date.now() - lastProgress > stallMs) { stalled = stall(toCheck[0], 'no progress', toCheck[0].view); break; }
+  }
+
+  const final = last ?? await seats[0].fetchView();
+  const pub = new Map(final.players.map((p) => [p.color, p]));
+  const players = seats.map((s, i) => {
+    const p = pub.get(s.color), b = p?.victoryPointsBreakdown ?? {};
+    return {seat: i, color: s.color, policy: s.policy?.name ?? `open:${s.label}`, vp: b.total ?? 0, mc: p?.megacredits ?? 0, rank: 0,
+      breakdown: {tr: b.terraformRating, milestones: b.milestones, awards: b.awards, greenery: b.greenery, city: b.city, cards: b.victoryPoints},
+      moves: s.moves, rejected: s.rejected, cardsPlayed: p?.tableau?.length, counts: s.policy?.counts};
+  });
+  // Ties are broken by megacredits, as the game does; full ties share the mean rank.
+  const better = (a, b) => a.vp > b.vp || (a.vp === b.vp && a.mc > b.mc);
+  for (const p of players) {
+    const above = players.filter((q) => better(q, p)).length, same = players.filter((q) => q.vp === p.vp && q.mc === p.mc).length;
+    p.rank = above + (same + 1) / 2;
+  }
+  return {gameId: game.id, generations: final.game.generation, phase: final.game.phase, board: final.game.gameOptions.boardName,
+    ms: Date.now() - started, stalled, players, rejections,
+    globals: {temperature: final.game.temperature, oxygen: final.game.oxygenLevel, oceans: final.game.oceans, venus: final.game.venusScaleLevel}};
+}
+
+const mean = (x) => x.reduce((a, b) => a + b, 0) / (x.length || 1);
+const se = (x) => { if (x.length < 2) return NaN; const m = mean(x); return Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / (x.length - 1) / x.length); };
+
+/** The per-policy table: seat-games, mean rank, mean VP, win rate, each with its standard error. */
+export function summarize(results) {
+  const by = new Map();
+  const done = results.filter((r) => !r.stalled && r.phase === 'end');
+  for (const r of done) for (const p of r.players) {
+    if (!by.has(p.policy)) by.set(p.policy, {rank: [], vp: [], win: [], rejected: 0, moves: 0});
+    const b = by.get(p.policy);
+    b.rank.push(p.rank); b.vp.push(p.vp); b.win.push(p.rank === 1 ? 1 : 0); b.rejected += p.rejected; b.moves += p.moves;
+  }
+  const f = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '-');
+  const rows = [['policy', 'seat-games', 'mean rank', 'mean VP', 'win rate', 'rejected/moves']];
+  for (const [name, b] of by) {
+    rows.push([name, String(b.rank.length), `${f(mean(b.rank))} ± ${f(se(b.rank))}`, `${f(mean(b.vp), 1)} ± ${f(se(b.vp), 1)}`,
+      `${f(mean(b.win))} ± ${f(se(b.win))}`, `${b.rejected}/${b.moves}`]);
+  }
+  const w = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
+  const gens = done.map((r) => r.generations);
+  const lines = rows.map((r) => r.map((c, i) => c.padEnd(w[i])).join('  '));
+  lines.push('', `${done.length} finished, ${results.length - done.length} stalled or failed; generations mean ${f(mean(gens), 1)} (min ${Math.min(...gens)}, max ${Math.max(...gens)}); ` +
+    `time per game mean ${f(mean(done.map((r) => r.ms)) / 1000, 1)} s`);
+  lines.push('(± is one standard error over seat-games; seats of one policy in the same game are not independent, so it is a little too small when a policy fills several seats.)');
+  return lines.join('\n');
+}
+
+/** Deletes the server's saves of a finished game, keeping its completed-game summary. Seed templates are never deleted. */
+function purge(dbDir, gameId, keep) {
+  if (keep.has(gameId)) return;
+  // Saves are numbered from 0 without gaps worth mentioning; stop after a run of missing numbers.
+  for (let i = 0, missing = 0; missing < 50; i++) {
+    const f = join(dbDir, 'history', `${gameId}-${String(i).padStart(5, '0')}.json`);
+    if (existsSync(f)) { unlinkSync(f); missing = 0; } else missing++;
+  }
+  const f = join(dbDir, `${gameId}.json`);
+  if (existsSync(f)) unlinkSync(f);
+}
+
+async function main() {
+  const a = parseArgs(process.argv.slice(2));
+  let tokens = a.policies.split(',').map((s) => s.trim()).filter(Boolean);
+  if (a['open-seat'] && !tokens.includes('open')) tokens[0] = 'open';
+  while (tokens.length < a.players) tokens.push(tokens[tokens.length % Math.max(1, tokens.length)]);
+  tokens = tokens.slice(0, a.players);
+  const openName = a['open-seat'] ?? 'Open';
+  const hasOpen = tokens.includes('open');
+  const undo = a.undo ?? hasOpen;
+  const concurrency = hasOpen && !process.argv.includes('--concurrency') ? 1 : a.concurrency;
+  const weightsByLabel = Object.fromEntries(a.weights.map((w) => { const [label, file] = w.split('='); return [label, JSON.parse(readFileSync(file, 'utf8'))]; }));
+  const boards = a.boards.split(',');
+  const db = loadCardDb();
+  const seeds = new Seeds(a['seeds-file'], a.base);
+  const results = [];
+  const t0 = Date.now();
+  let next = 0, finished = 0;
+
+  const one = async (k) => {
+    const seed = a['seed-base'] + k;
+    const order = tokens.map((_, i) => tokens[(i + k) % tokens.length]);
+    const names = order.map((t, i) => (t === 'open' ? openName : `${t.replace(/[^\w]/g, '-').slice(0, 14)}-${i}`));
+    const board = boards[seed % boards.length];
+    const rec = {seed, k, policies: order};
+    try {
+      const game = a.fresh ? await post(a.base, '/api/creategame', gameConfig(names, {board, undo})) : await seeds.create(seed, names, {undo, board});
+      const seats = [];
+      for (const [i, p] of game.players.entries()) {
+        const policy = order[i] === 'open' ? undefined : await makePolicy(order[i], {db, rng: rngFrom(seed * 131 + i * 7 + 1), weightsByLabel});
+        seats.push(new Seat(a.base, p.id, {color: p.color, label: names[i], policy, moves: 0, rejected: 0}));
+        if (!policy) console.log(`OPEN SEAT  game ${game.id}  seed ${seed}  ${names[i]} (${p.color}): ${a.base}/player?id=${p.id}`);
+      }
+      Object.assign(rec, await playGame({base: a.base, game, seats, stallMs: a['stall-ms'], maxTries: a['max-tries']}));
+    } catch (e) {
+      rec.error = String(e.stack ?? e).slice(0, 600);
+    }
+    results.push(rec);
+    finished++;
+    if (a.out) appendFileSync(a.out, JSON.stringify(rec) + '\n');
+    if (!a.quiet) {
+      const what = rec.error ? `ERROR ${rec.error.split('\n')[0]}` : rec.stalled ? `STALLED (${rec.stalled.policy ?? '-'}: ${rec.stalled.why}) on <${rec.stalled.promptType}> "${rec.stalled.promptTitle}"` :
+        `gen ${rec.generations}  ` + rec.players.map((p) => `${p.policy} ${p.vp}`).join(', ') + (rec.rejections.length ? `  [${rec.rejections.length} rejected]` : '');
+      console.log(`${String(finished).padStart(4)}/${a.games}  seed ${seed}  ${(rec.ms / 1000 || 0).toFixed(1)}s  ${what}`);
+    }
+    if (!a['keep-saves'] && !hasOpen && rec.gameId && !rec.stalled) purge(a['db-dir'], rec.gameId, seeds.templates());
+  };
+  const worker = async () => { while (next < a.games) await one(next++); };
+  await Promise.all(Array.from({length: Math.min(concurrency, a.games)}, worker));
+
+  const wall = (Date.now() - t0) / 1000;
+  console.log('\n' + summarize(results));
+  console.log(`${results.length} games in ${wall.toFixed(1)} s = ${(results.length / wall * 60).toFixed(1)} games/minute at concurrency ${concurrency}`);
+  const rej = new Map();
+  for (const r of results) for (const x of r.rejections ?? []) { const key = `${x.policy} | <${x.promptType}> ${x.promptTitle} | ${x.error ?? x.threw?.split('\n')[0]}`; rej.set(key, (rej.get(key) ?? 0) + 1); }
+  if (rej.size) { console.log('\nrejected responses:'); for (const [k, n] of [...rej].sort((x, y) => y[1] - x[1]).slice(0, 40)) console.log(`${String(n).padStart(5)}  ${k}`); }
+  const bad = results.filter((r) => r.stalled || r.error);
+  if (bad.length) { console.log('\nstalled or failed games:'); for (const r of bad.slice(0, 20)) console.log(`  seed ${r.seed} game ${r.gameId}: ${r.error ?? JSON.stringify(r.stalled).slice(0, 700)}`); }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

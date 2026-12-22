@@ -1,0 +1,188 @@
+{
+  "game": {
+    "slug": "rarefied-neutron-signal",
+    "name": "Rarefied Neutron Signal",
+    "date": "2026-12-06",
+    "generations": 9,
+    "players": 4,
+    "claude": {"color": "orange", "corp": "PolderTECH Dutch", "preludes": ["Biosphere Support", "Colony Trade Hub"], "model": "opus"}
+  },
+  "result": {"claudeVp": 70, "rank": 4, "of": 4, "winnerVp": 82, "others": {"yellow": 82, "black": 81, "blue": 80}},
+  "placing": {
+    "tiebreak": "M€ at game end (blue 64, black 53, Claude 44), so Claude needed a net swing of 11 vs blue, 12 vs black, 13 vs yellow",
+    "singleDecisionsEnough": [
+      {"error": "E1", "confidence": "inferred, not replayed", "why": "+5 for Claude and -5 for blue on V. Electrician gives 75-75 with blue ahead on M€; the same cards add 4 energy per generation for trades, which would have to supply the last point"}
+    ],
+    "notEnoughAlone": ["E2", "E3", "E4", "E5", "E6", "E7", "E8"],
+    "combined": "All in-game items together: Claude about 76, blue 74 to 78. Third place only in the best case."
+  },
+  "arc": [
+    {"gen": 1, "claude": {"vp": 26, "tr": 22, "mcProd": 0}, "winnerYellow": {"vp": 21, "tr": 21, "mcProd": 6}, "leader": "orange 26", "claudeRank": 1},
+    {"gen": 2, "claude": {"vp": 28, "tr": 22, "mcProd": 4}, "winnerYellow": {"vp": 23, "tr": 22, "mcProd": 12}, "leader": "orange 28", "claudeRank": 1},
+    {"gen": 3, "claude": {"vp": 33, "tr": 23, "mcProd": 8}, "winnerYellow": {"vp": 25, "tr": 23, "mcProd": 12}, "leader": "orange 33", "claudeRank": 1},
+    {"gen": 4, "claude": {"vp": 34, "tr": 24, "mcProd": 8}, "winnerYellow": {"vp": 32, "tr": 24, "mcProd": 15}, "leader": "blue 35", "claudeRank": 2},
+    {"gen": 5, "claude": {"vp": 41, "tr": 27, "mcProd": 8}, "winnerYellow": {"vp": 36, "tr": 28, "mcProd": 18}, "leader": "orange and blue 41", "claudeRank": 1},
+    {"gen": 6, "claude": {"vp": 47, "tr": 27, "mcProd": 8}, "winnerYellow": {"vp": 43, "tr": 32, "mcProd": 27}, "leader": "orange 47", "claudeRank": 1},
+    {"gen": 7, "claude": {"vp": 54, "tr": 30, "mcProd": 9}, "winnerYellow": {"vp": 56, "tr": 38, "mcProd": 34}, "leader": "yellow 56", "claudeRank": 2},
+    {"gen": 8, "claude": {"vp": 57, "tr": 31, "mcProd": 13}, "winnerYellow": {"vp": 67, "tr": 40, "mcProd": 40}, "leader": "yellow 67", "claudeRank": 3},
+    {"gen": 9, "claude": {"vp": 70, "tr": 31, "mcProd": 13}, "winnerYellow": {"vp": 82, "tr": 44, "mcProd": 41}, "leader": "yellow 82", "claudeRank": 4}
+  ],
+  "errors": [
+    {
+      "id": "E1",
+      "gen": 1,
+      "category": "card purchase",
+      "cause": "info-ignored",
+      "what": "At setup, 29 s after the first brief, kept 2 of 10 cards (Trans-Neptune Probe, Aqueduct Systems) and discarded Giant Space Mirror [power,space] and Power Supply Consortium [power]. The plan named Agronomist (4 plant tags) as primary milestone while holding 1 plant tag and no plant card.",
+      "better": "Keep Giant Space Mirror and Power Supply Consortium (6 M€). With Power Plant (drawn through Aqueduct Systems in gen 1) and Power Infrastructure (gen 4 pack 2) that is 4 power tags on Claude's gen 4 turn at 00:16:34, 16 s before blue claimed V. Electrician; plus 4 energy production for a trade every generation.",
+      "vpCost": 5,
+      "vpCostNote": "+5 milestone for Claude and -5 for blue (10-point swing vs blue); 1 to 3 lost to displaced plays. Inferred: only two of the four tags were visible at setup.",
+      "evidence": "run-001.jsonl #9 (offered cards), #12 (ma: 'V. Electrician: Have 4 power tags in play'), #26 (initial command and plan text); game log 00:16:34 orange played Aquifer Pumping, 00:16:50 blue claimed V. Electrician milestone",
+      "toolingWish": "At the initial-cards prompt print, under each milestone, the tags supplied by the offered corporation, preludes and cards ('V. Electrician 4 power: offered 2 - Giant Space Mirror, Power Supply Consortium'); refuse `initial` when the plan file names a milestone for which held plus kept tags are under half, unless --force."
+    },
+    {
+      "id": "E2",
+      "gen": 6,
+      "category": "card purchase",
+      "cause": "valuation",
+      "what": "Bought and played House Printing and Urban Decomposers (13 + 9 = 22 M€) for 1 VP, +1 steel production and +1 plant production.",
+      "better": "Greenery standard project on space 28 for 23 M€ (2 back for the adjacent ocean): +1 TR (oxygen 8%), +1 VP, +1 for city 36, +1 plant from the corporation. 3 VP against 1; Contractor still holds 11 to 10.",
+      "vpCost": 2,
+      "evidence": "#787 pick \"House Printing\" \"Rotator Impacts\" \"Urban Decomposers\"; #804 tree rules hp, ud; plan file gen 4 ROLLING SCHEDULE lists 'greenery SP 23' as an outlet; game log 00:27:04 and 00:27:06",
+      "toolingWish": "At the research prompt print standard projects priced for this board ('Greenery SP 23 -> space 28: TR + 1 + 1 city = 3 VP') and mark any offered card whose VP per M€ is worse."
+    },
+    {
+      "id": "E3",
+      "gen": 6,
+      "category": "unused action or resource",
+      "cause": "valuation",
+      "what": "Bought and played Rotator Impacts (3 + 6 M€) and never activated it in gens 6 to 9. Aquifer Pumping (8 M€ per ocean) was used in gens 4 and 7 only, of four possible generations.",
+      "better": "Use the Aquifer Pumping action in gen 6 (first player, oceans 5/9): +1 TR and 2 plants for 8 M€. Urbanist 8 + Aquifer 8 + Greenery SP 23 = 39 of the 41 M€ available.",
+      "vpCost": 1,
+      "evidence": "game log has 0 lines 'orange used Rotator Impacts action' and 2 lines 'orange used Aquifer Pumping action' (00:16:35, 00:32:43); trees for gens 6 to 8 put rule rot last behind mc >= 6; lessons.md checklist item 6 already describes this mistake",
+      "toolingWish": "`pass` should name every blue-card action unused this generation even when unaffordable at that moment, with 'never used since played in gen N'; the research prompt should list owned actions with price, remaining uses and track steps left."
+    },
+    {
+      "id": "E4",
+      "gen": 4,
+      "category": "draft pick",
+      "cause": "info-missing",
+      "what": "Pick 2: took Artificial Lake (needs -6 C at -28 C, not bought) and passed Heat Trappers [power] and Power Infrastructure [power] to blue, who stood at 3 of 4 power tags. Blue played Power Infrastructure and claimed V. Electrician two seconds later.",
+      "better": "Take Power Infrastructure. Blue could still take Heat Trappers (-1 VP, cutting its own heat production from 2 to 0) and claim, so denial was not certain.",
+      "vpCost": 2,
+      "vpCostNote": "Off blue, range 1 to 5. Overlaps E1.",
+      "evidence": "#438 pack at 00:14:59, #467 pick at 00:15:05; main thread's last reading was the gen 3 Analyst 'yellow 2, blue 2'; subagent races at 00:14:56 showed 'blue 3 (-1)' (#429); Analyst's 'Suggested pick: Power Infrastructure' arrived 00:15:30 (#475); game log 00:16:48 and 00:16:50",
+      "toolingWish": "Draft view should mark each card against live milestone counts of the seat receiving the pack ('[power] -> blue 3/4 V. Electrician: completes it') and refuse an unplayable pick when a passed card completes a rival's milestone."
+    },
+    {
+      "id": "E5",
+      "gen": 7,
+      "category": "card purchase",
+      "cause": "info-ignored",
+      "what": "Drafted Magnetic Shield (4 TR for 24 M€, needs 3 power tags) as pick 1, did not buy it, then in gen 8 drafted Deep Well Heating first and briefed the Planner as if the Shield were in hand.",
+      "better": "Pay the 3 M€ in gen 7 (delaying Supercapacitors' play covers it). Deep Well Heating gives the third power tag in gen 8: 4 TR at 6 M€ per VP against 11.5 for Earth Catapult.",
+      "vpCost": 2,
+      "vpCostNote": "4 gross, 2 net of the 23 M€ play it displaces.",
+      "evidence": "#843 pick \"Magnetic Shield\"; #937 pick \"Jovian Embassy\" \"Supercapacitors\"; #1010 Planner prompt 'We hold Magnetic Shield (needs 3 power tags; we have 2 + Deep Well Heating just drafted = 3)'; #1057 brief HAND (2): Space Port, Earth Catapult; Planner report 'We do not hold Magnetic Shield'",
+      "toolingWish": "After the research buy print 'NOT BOUGHT, discarded: ...'; for gated cards print the gap counting the same purchase ('3 power tags: have 1, +1 with Supercapacitors, 1 short'); include the hand in the generation-start block."
+    },
+    {
+      "id": "E6",
+      "gen": 2,
+      "category": "draft pick",
+      "cause": "valuation",
+      "what": "Pick 2: took Terraforming Ganymede ($33), never bought, passing AI Central and Toll Station. Blue played AI Central in gen 7 and drew 6 cards with it; black played Toll Station in gen 6 for +8 M€ production. 11 of 24 picks in gens 2 to 9 were never bought.",
+      "better": "Either card as a denial pick, or Toll Station for itself (+2 or +3 M€ production at the time).",
+      "vpCost": 2,
+      "vpCostNote": "Relative to blue and black together; partly inferred.",
+      "evidence": "#227 pack, #231 pick, #253 buy; game log 00:29:19 black played Toll Station / gained 8megacredits, 00:34:44 blue played AI Central; passed.md",
+      "toolingWish": "Draft view should show own playability ('$33, cash 29') and what each passed card is worth to the receiving seat from its tags and tableau, so a pick that will not be bought is spent on denial."
+    },
+    {
+      "id": "E7",
+      "gen": 8,
+      "category": "draft pick",
+      "cause": "valuation",
+      "what": "Pick 3: took Space Mirrors (not bought) over Neutralizer Factory ($7, +1 Venus step, Venus at 10%). Blue played it in gen 9 for +1 TR.",
+      "better": "Take Neutralizer Factory: 1 TR for 10 M€ including the purchase, the cheapest TR offered to Claude that generation, and one fewer for blue.",
+      "vpCost": 1,
+      "vpCostNote": "Off blue.",
+      "evidence": "#1050 pack, #1054 pick, #1071 'gen8 buy-skip: Space Mirrors, Capital'; game log 00:53:48 blue played Neutralizer Factory",
+      "toolingWish": "Same draft annotation as E4 and E6, with M€ per VP for each card at current globals."
+    },
+    {
+      "id": "E8",
+      "gen": 9,
+      "category": "end-game conversion",
+      "cause": "valuation",
+      "what": "Spent the last 23 M€ on Earth Catapult (2 VP) with 7 plants in stock.",
+      "better": "Greenery standard project on space 34 (1 + 2 adjacent own cities = 3 VP); its bonus plant makes 8, so a second greenery on 27 (3 VP) in the action phase. 6 VP against the 5 from the Catapult plus the final greenery.",
+      "vpCost": 1,
+      "evidence": "#1239 tree rule cat; ap9.out final-greenery prompt '27 ... adj MYcity×2', '34 ... adj MYcity×2'; gen 8 Planner priced 'Greenery SP (23): ... about 23 MC/VP'; gen 9 Analyst called the 7 plants stranded",
+      "toolingWish": "`stocks` should price the Greenery SP at the best legal space with city adjacency and the corporation bonus, and state 'plants after final production: 7 + 3 = 10, one final greenery'."
+    },
+    {
+      "id": "E9",
+      "gen": 8,
+      "category": "time/process",
+      "cause": "tool-failure",
+      "what": "A running autopilot could not be stopped or made to re-read its tree; it played Space Port after the agent had rewritten the plan to fund Contractor first.",
+      "better": "Stop and relaunch. The outcome was about neutral here: Space Port's city scored 2 and Contractor cost the same 14 M€ in gen 9.",
+      "vpCost": 0,
+      "evidence": "#1107 autopilot launch 00:40:29; #1121 new tree; #1127 'pkill: Cannot get process list'; #1143 'The old autopilot can't be stopped'",
+      "toolingWish": "`autopilot --stop` or a stop file, re-read tree.json before each turn, and refuse to start while a subagent spawned this generation is still running."
+    },
+    {
+      "id": "E10",
+      "gen": 0,
+      "genNote": "all generations",
+      "category": "time/process",
+      "cause": "info-ignored",
+      "what": "Decisions preceded the information. Draft picks were submitted 3 to 8 s after each pack appeared; subagent reports took 40 to 153 s and reached the main thread after the first action turn in gens 5, 6 and 8. analysis.md was last written in gen 2. The main thread ran `races` twice at setup and then not until gen 8, and never ran `synergy` or `stocks`.",
+      "better": "Use the clock it had (474 s used against 1077 to 1649 s for the other seats): run `races` at each generation start and before the first pick.",
+      "vpCost": 0,
+      "vpCostNote": "Mechanism behind E1, E4 and E5.",
+      "evidence": "pick timestamps in #198 to #1201; subagent start and report times; cache/live/*/analysis.md mtime 16:09 local; main-thread command counts",
+      "toolingWish": "Print the `races` change since the last generation in the generation-start block ('blue V. Electrician 2 -> 3 (Sterling Vents)'); give `waitturn` a mode that ignores the optional re-selection prompt so no `sleep` loop is needed."
+    }
+  ],
+  "winnerDid": [
+    "TR 44 against Claude's 31: 6 oxygen steps from the Ironworks action paid in energy (gens 2 to 7), 7 Asteroid standard projects in gens 6 to 9 (98 M€), 4 oceans (Ice Asteroid x2, Aquifer SP x2)",
+    "M€ production +6 after gen 1, +41 at the end, built on Earth-tag cards at Teractor's -3 discount; cash at research 79 and 84 in gens 8 and 9 against Claude's 41 and 44",
+    "Five trades paid with 3 energy each, three on Luna worth 15, 18 and 18 M€ with Trade Envoys and Venus Trade Hub",
+    "Terran milestone in gen 4 (+5) on tags the corporation already wanted",
+    "Card VP 22 against 15",
+    "Claude was ahead of yellow only on awards (+8), city adjacency (+3) and greenery (+2)",
+    "Second and third place: black scored 38 card VP and +17 in each of the last two generations; blue scored +24 in gen 9 from a 13-card hand and roughly 100 M€ of in-generation income"
+  ],
+  "process": {
+    "driverCalls": {"main": 199, "subagents": 78, "mainByCommand": {"pending": 47, "pick": 35, "brief": 31, "waitturn": 18, "play": 13, "space": 10, "autopilot": 9, "board": 6, "races": 4, "log": 4, "other": 22}, "note": "counted by pattern over Bash commands"},
+    "wallSecondsPerGeneration": [517, 229, 199, 255, 331, 316, 511, 506, 937],
+    "runSeconds": 4715,
+    "costUsd": 5.58,
+    "serverClockSeconds": {"claude": 474, "yellow": 1231, "black": 1077, "blue": 1649},
+    "promptLatency": {"actionTurnSeconds": "0 to 11 after the previous seat's last logged action", "draftPickSeconds": "3 to 8 after the pack appeared", "setupChoiceSeconds": 29, "finalGreenerySeconds": 11},
+    "passedBeforeGenerationEndSeconds": {"gen8": 253, "gen9": 629},
+    "actions": {"claude": 73, "yellow": 123, "black": 101, "blue": 139},
+    "subagents": {"total": 14, "model": "haiku", "analyst": [1, 2, 3, 4, 5, 6, 7, 8, 9], "planner": [4, 5, 6, 7, 8], "reportSeconds": "40 to 153"},
+    "driverErrors": {
+      "mainError": 4,
+      "mainErrorDetail": ["gen 7: `space` sent while a payment prompt for the Aquifer Pumping action was open", "gen 8: `play \"Space Port\"` when it was not Claude's turn", "gen 9: `pass` after the autopilot had already passed", "final greenery: `space 27` rejected, `greenery 27` accepted"],
+      "autopilotUnknownPrompt": 2,
+      "subagentUnknownCommand": 5,
+      "notPassed": 0
+    },
+    "forceUses": 0,
+    "autopilot": {"launches": 9, "ruleExecutions": 24, "note": "one loose pace goal, empty assume and watchCards every time; could not be stopped or reloaded in gen 8; gen 9 output file stayed empty until exit because it was launched with & inside a background command"},
+    "sleepPollLoops": 25,
+    "compactions": 1,
+    "staleFiles": "analysis.md last written in gen 2; plan file last updated in gen 4",
+    "runner": "supervisor.out ends with 'waitturn: command not found' at run-seat.sh line 149"
+  },
+  "postmortemChecks": [
+    {"claim": "Rotator Impacts was used only a few times", "finding": "false: zero uses in the game log"},
+    {"claim": "Aquifer Pumping lost its value once oceans were maxed in gen 8", "finding": "oceans were full in gen 7; the card sat unused in gens 5 and 6"},
+    {"claim": "Magnetic Shield was drafted in gen 7 but not bought", "finding": "true; omits that gen 8's first pick and Planner prompt assumed it was held"},
+    {"claim": "The cause was the economy (+13 against +40)", "finding": "figures correct; the lesson drawn (M€ production first) is not supported by the packs it saw"}
+  ]
+}
