@@ -1,0 +1,490 @@
+{
+ "game": "volatile-matter-stream",
+ "result": {
+  "claudeVp": 89,
+  "rank": 4,
+  "of": 4,
+  "winnerVp": 122
+ },
+ "errors": [
+  {
+   "gen": 2,
+   "category": "milestone/award",
+   "cause": "no-lookahead",
+   "what": "Spent its first G2 turn on Moss + Artificial Photosynthesis, then queued claim C. Forester, Titan Shuttles action, claim Hoverlord. Blue went from 2 to 7 floaters and claimed Hoverlord between the Titan action (22:29:51) and the queued claim.",
+   "better": "First G2 turn: Titan Shuttles action (5 -> 7 floaters) + claim Hoverlord, both free for Nirgal; then the plant cards and C. Forester (no rival reached 3 plant production that generation). 15 milestone VP instead of 10, and blue loses 5.",
+   "vpCost": 5,
+   "evidence": "races 22:28:17 'Hoverlord: us 5, blue 2'; Analyst: 'Titan action (+2) gets us to 7, then claim (2 actions)'; log 22:30:19 'blue claimed Hoverlord milestone'; autopilot 'rule hover: ERROR at claim: option not available'. Postmortem misstates its own count ('floaters sat at 2').",
+   "toolingWish": "races: print actions-to-claim per milestone for us and each rival; autopilot refuses a tree where a claim reachable this turn is not in the first two actions, and re-reads races before each queued turn."
+  },
+  {
+   "gen": 5,
+   "category": "play order/tempo",
+   "cause": "valuation",
+   "what": "Cloud Tourism (1 VP per 3 floaters, action: add a floater) drawn G5 22:48:08, played G9 23:20:32. No rule for it in the G6 tree; ranked after production and draw cards in G7 and G8. Titan Shuttles and Floater Technology were in play.",
+   "better": "Play it in G6 (or G7). 11 floaters that existed in G6-G9 went to Local Shading, were never generated (Floater Technology unused G7-G8) or stranded on Titan Shuttles: 24 + 11 = 35 floaters = 11 VP against 8.",
+   "vpCost": 3,
+   "evidence": "Main agent's hand lines at 22:56:28, 23:03:51, 23:12:37: 'Cloud Tourism $11 (active) [jovian,venus] 1VP/3res — ... 1 VP ...' (--compact cut the action clause; first full text shown 23:21:52, after it was played); trees of 22:50:40, 22:56:46, 23:04:11; final card resources Cloud Tourism 24, Titan Shuttles 4, Local Shading 11.",
+   "toolingWish": "Hand view: for a VP-per-resource card print the resources per generation the tableau already supplies and the VP if played now, plus generations held in hand; --compact must not cut the action clause."
+  },
+  {
+   "gen": 11,
+   "category": "end-game conversion",
+   "cause": "no-lookahead",
+   "what": "23:43:57 sold Market Manipulation, Great Escarpment Consortium, Physics Complex, Research Colony, Research Outpost, Capital for 6 M€ and passed in the same command, treating G11 as the last generation (oxygen 12%, two steps short). G12 was played with 68 M€. It had been 2nd in Physicist at G9 (12 vs blue 10, black 6) and ended 4th (12 vs 14, 14).",
+   "better": "Keep the cards (free). In G12 play Research Colony [space,science], mostly with titanium: 14 tags = three-way tie for 2nd in Physicist (2 VP), a second Titan colony = 3 floaters = +1 VP on Cloud Tourism, 2 cards. With Physics Complex (15 tags) sole 2nd, and blue and black lose 2 each.",
+   "vpCost": 3,
+   "evidence": "Command at 23:43:57; narration 'Gen 11 draft, which is likely the last gen'; races 23:21:56 'Physicist [FUNDED yellow]: yellow 19, orange* 12, blue 10, black 6 | us rank 2'; races never run again; final Physicist 26/14/14/12; tie rule in src/server/game/calculateVictoryPoints.ts. Rival response is inferred.",
+   "toolingWish": "sell refuses while the game is not over and a sold card is playable, naming what it would score; pass prints whether the game can end this generation."
+  },
+  {
+   "gen": 5,
+   "category": "draft pick",
+   "cause": "valuation",
+   "what": "Pack 22:43:27: Mohole Lake $31, Shipment to Earth $17 (lose 3 plants and 3 steel, +3 TR, 2 M€ per Earth tag), Dusk Laser Mining. Picked Mohole Lake in 5 s, did not buy it. Black played Shipment to Earth in G7.",
+   "better": "Take and buy Shipment to Earth: playable by G8 with 5 Ti + 2 M€; +3 TR for four generations (3 VP + ~12 M€ gross, ~2 VP net of displaced spending) and a sink for steel flagged NO SINK every turn. Denying it to black was free.",
+   "vpCost": 2,
+   "evidence": "Pack and pick in transcript 22:43:27-22:43:32; buy prompt 22:43:46 lists Mohole Lake, not bought; log G7 22:57:12 'black played Shipment to Earth'; STOCK ALERTS 'steel NO SINK'.",
+   "toolingWish": "Draft view: for TR cards print cost against our idle stock; warn on a pick the buy step cannot afford; mark what the receiving player gains."
+  },
+  {
+   "gen": 9,
+   "category": "draft pick",
+   "cause": "valuation",
+   "what": "Pack 23:11:30: Cyberia Systems, Venus Governor $4, Fish $9 (1 VP per animal, needs +2 C), Sulphur-Eating Bacteria. Picked Venus Governor in 7 s; the rest went to black (Arklight, A. Zoologist funded). Black played Fish in G10: 4 VP plus an animal tag.",
+   "better": "Take Fish: playable from G10/G11, 2 VP for 12 M€ against +6 M€ from Venus Governor, and 4+ VP denied to the winner. Partly hindsight: temperature was -16 C at the pick.",
+   "vpCost": 2,
+   "evidence": "Pack text and 'pass the rest to black' at 23:11:30; pick 23:11:37; black's final Fish = 4 animals; clock forecast end in 11-12 implied the temperature would max.",
+   "toolingWish": "Draft view: mark cards that fit the receiving player's corporation and funded awards ('Fish: animal; next is black, Arklight')."
+  },
+  {
+   "gen": 12,
+   "category": "milestone/award",
+   "cause": "info-ignored",
+   "what": "G12 tree rule catact (guard st >= 1) spent 1 steel on Electro Catapult at 23:52:15 for 7 M€ that were never needed (9 M€ left at pass); then the last greenery went to space 24 with 16 (steel+heat bonus) on offer. Industrialist final: yellow 19, blue 4, orange 3.",
+   "better": "Skip the Catapult action or place the greenery on 16: 3 steel + 1 energy = 4, a tie with blue for 2nd = 2 VP. Paying Public Baths in M€ in G11 would have made it sole 2nd.",
+   "vpCost": 2,
+   "evidence": "ME line 23:49:22 'aw 2 ... St 2', 23:53:18 'aw 0 ... St 1'; same drop 23:38:10 -> 23:39:19 when Public Baths took 2 steel; greenery prompt 23:53:18 lists '16(4,2) land bonus:steel+heat' and '24(4,3) land bonus:plant'.",
+   "toolingWish": "Print a line whenever an action changes award standing and require --force for it in the last two generations; mark tile spaces that keep a rank."
+  },
+  {
+   "gen": 8,
+   "category": "colony/trade",
+   "cause": "info-ignored",
+   "what": "Trade fleet unused G1-G10 (rivals traded 6-7 times each). Narration named the Ganymede trade in G7 ('6 plants for 9 M€ gets considered next gen') and G8 ('paid with 3 Ti looks worthwhile; I'll look at it once this autopilot run finishes'); the G8 tree had no trade rule and passed at 23:08:02. Blue took the 6 plants at 23:10:13.",
+   "better": "Trade Ganymede in G6-G8 (Ti 5, M€ 45 at G8): 6 plants = 3/4 of a greenery beside its city, about 2 VP. Titan in G10 was worth 5 floaters onto Cloud Tourism (inferred from track rules).",
+   "vpCost": 2,
+   "evidence": "Narration 22:56:48 and 23:04:19; log G8 23:10:13 'blue gained 6plants'; plan file 'trade fleet every gen when net >= 4'; only trades: G11 23:38:05 and G12 23:49:06.",
+   "toolingWish": "A TRADE line in every turn view (best colony, value, fee, generations idle); include the fleet in the pass refusal; an implicit autopilot trade rule."
+  },
+  {
+   "gen": 4,
+   "category": "unused action or resource",
+   "cause": "valuation",
+   "what": "Water Import From Europa played G4 for 25 M€; its 12 M€ ocean action used once (G6) in six generations with 5-6 ocean slots open. The ocean rule was the last rule before pass in the G5-G8 trees and absent from the G9 tree; rivals placed the last five oceans in G9-G10.",
+   "better": "An ocean in G5, G7, G8, G9 (the G9 Planner asked for one paid with 4 Ti). At 12 M€ per TR it is near the rate of the cards bought instead, so the net gain is income (19 M€), placement bonuses, and 4 TR that went to rivals.",
+   "vpCost": 2,
+   "evidence": "Log: orange oceans G1 (2) and G6 only; black 23:14:35, yellow 23:16:22, blue 23:17:07 and 23:17:23, yellow 23:25:22; trees of 22:44:03-23:12:55; M€ at pass 3, 0, 6, 8, 4.",
+   "toolingWish": "Paid-action budget at generation start ('Water Import 12 M€, 5 slots left: reserve'); at pass list actions skipped this generation including those now unaffordable."
+  },
+  {
+   "gen": 5,
+   "category": "unused action or resource",
+   "cause": "valuation",
+   "what": "Local Shading activated 7 times (G5-G11), always option 1 'Add 1 floater', never option 0 'Remove 1 floater to increase M€ production 1 step'. A colony-bonus floater and a Floater Technology floater were also sent there. Ended with 11 floaters worth nothing.",
+   "better": "From G6 spend one floater a generation: +1 M€ production each, 21 M€ by the end; send free floaters to Titan Shuttles (1 Ti each) or Cloud Tourism.",
+   "vpCost": 1.5,
+   "evidence": "Every tree has [\"action\",\"Local Shading\"],[\"if-pending\",\"Select one option\",\"or\",\"1\"]; prompts show res:5 (22:55:03), res:10 (23:33:14), res:11 (23:42:40); option order from src/server/cards/venusNext/LocalShading.ts. Motive inferred.",
+   "toolingWish": "Resource-target prompts show what a resource is worth on each card; stocks lists card resources with no VP; autopilot prints the title of an option chosen by index."
+  },
+  {
+   "gen": 9,
+   "category": "play order/tempo",
+   "cause": "no-lookahead",
+   "what": "Paid Asteroid Hollowing with all 4 titanium (+4 M€), so its action (1 Ti) could not run in G9. The card ended with 3 asteroids, 1 VP.",
+   "better": "Pay 3 Ti + 7 M€ and act the same turn: 4 asteroids = 2 VP.",
+   "vpCost": 1,
+   "evidence": "Log G9 23:18:11 'played Asteroid Hollowing [ -4:r:titanium: -4:r:mc: ]'; rule hollact 'done(hollow) && ti >= 1' did not fire; final resources Asteroid Hollowing 3.",
+   "toolingWish": "Payment prompt warns when a payment empties a resource that an action in play needs."
+  },
+  {
+   "gen": 11,
+   "category": "play order/tempo",
+   "cause": "no-lookahead",
+   "what": "Livestock (bought G3, playable since oxygen 9% in G10) stayed in hand in G11 while 13 M€ went on Air-Scrapping Expedition; Livestock was played in G12 and scored 1 animal.",
+   "better": "Livestock in G11 and the Expedition in G12: same M€, 2 animals.",
+   "vpCost": 1,
+   "evidence": "Log G11 23:42:40 'played Air-Scrapping Expedition [ -13 ]', G12 23:49:27 'played Livestock [ -13 ]'; brief 23:29:44 'o2 9%'.",
+   "toolingWish": "pass/turn view prints whether the game can end this generation, so that 'last generation' is a reading, not an assumption."
+  },
+  {
+   "gen": 9,
+   "category": "time/process",
+   "cause": "info-missing",
+   "what": "Planner (23:13:50) said to fund Tourist now; the agent deferred 'when the autopilot hands back control'; yellow funded the third award at 23:15:12. With free funding it funded nothing all game.",
+   "better": "In hindsight nothing gained: Tourist would have ended blue 9, black 9, yellow 5, orange 3 and A. Manufacturer 17/17/13/12 (computed from the end state). The award points really lost are the two second places (G11 and G12 entries).",
+   "vpCost": 0,
+   "evidence": "ma printed '(no description found)' for all six awards; races printed 'next costs 20 M€' although Nirgal pays 0; narration 23:14:02; log 23:15:12 'yellow funded Industrialist award'.",
+   "toolingWish": "ma/races with real award descriptions, our own funding cost and '+k to rank 2'; a way to queue one action into a running autopilot."
+  },
+  {
+   "gen": 3,
+   "category": "unused action or resource",
+   "cause": "no-lookahead",
+   "what": "Small skips: Electro Catapult action in G3 (tree guard tested steel only; 3 plants in stock), Floater Technology in G7 and G8 (rule gated on Cloud Tourism being played), Colonizer Training Camp bought in G9 at 4% oxygen with two rivals holding 8+ plants ahead in turn order.",
+   "better": "Use the actions (7 M€, 2 Ti); do not buy a card whose requirement the players ahead will break before our first turn.",
+   "vpCost": 1,
+   "evidence": "Trees of 22:34:32, 22:56:46, 23:04:11; log shows no Catapult action in G3 and no Floater Technology action in G7-G8; G9 log: blue and black greeneries at 23:13:00 and 23:14:17 before orange's first action.",
+   "toolingWish": "Autopilot lint: flag an action rule gated on another rule firing, and a guard that tests one of two alternative costs."
+  }
+ ],
+ "winnerDid": [
+  "Black (Arklight) scored 69 card VP against 32: six resource cards made 46 (Ants 14, Arklight 13, Refugee Camps 7, Venusian Animals 6, Fish 4, Birds 2), each activated every generation it was in play (48 of 55 card actions used; 5 of the 7 misses were Forced Precipitation after Venus maxed).",
+  "Five of its six trades (Miranda, Enceladus) fed those cards; Claude traded twice, in G11 and G12.",
+  "TR 41 against 35 on M€ production that never exceeded +7 (Claude +35): its TR was 37 at the end of G8 when Claude's was 24, for the same total income (about 410 M€ each over G1-G11; inferred).",
+  "Awards 7 (funded A. Zoologist itself for 14 M€, 2nd in Physicist) against 0 for the seat whose funding was free.",
+  "At least 10 of its points came from cards Claude passed in the draft: Shipment to Earth (3 TR), Fish (4), Farming (2), Ecology Research (1), plus Arklight animals from their tags.",
+  "It had no milestones and no city; greenery VP were equal (7 each)."
+ ],
+ "process": {
+  "runs": 1,
+  "model": "opus (subagents haiku)",
+  "runSeconds": 6670,
+  "modelActiveSeconds": 3135,
+  "costUsd": 6.9,
+  "contextCompactions": 1,
+  "bashCallsMain": 166,
+  "driverCallsMain": 250,
+  "driverCallsSubagents": 71,
+  "driverCommandsMain": {
+   "pick": 56,
+   "nextpack.sh": 42,
+   "brief": 35,
+   "pending": 34,
+   "waitturn": 16,
+   "autopilot": 16,
+   "play": 15,
+   "or": 9,
+   "pass": 9,
+   "races": 8,
+   "action": 8,
+   "space": 7,
+   "log": 7,
+   "board": 7,
+   "turn": 4,
+   "sell": 3,
+   "clock": 2
+  },
+  "neverCalledByMain": [
+   "synergy",
+   "stocks",
+   "rivals",
+   "trade"
+  ],
+  "lastRacesCall": "23:21:55 (G9)",
+  "clockForecast": "G9: earliest 10, likely 11, slowest 11; actual 12",
+  "autopilotLaunches": 16,
+  "autopilotBatchStops": 5,
+  "unknownPrompts": 3,
+  "subagents": [
+   {
+    "type": "Analyst",
+    "model": "haiku",
+    "when": [
+     "G1 22:14",
+     "G2 22:26",
+     "G3 22:32",
+     "G4 22:37",
+     "G5 22:43",
+     "G6 22:49",
+     "G7 22:55",
+     "G8 23:02",
+     "G10 23:23"
+    ]
+   },
+   {
+    "type": "Planner",
+    "model": "haiku",
+    "when": [
+     "G9 23:11"
+    ]
+   }
+  ],
+  "driverErrors": [
+   "G1 Not a valid SelectProjectCardToPlayResponse",
+   "G2 autopilot claim Hoverlord: option not available",
+   "G3 Amount provided too high (max 6)",
+   "G4 Immigrant City is disabled",
+   "G4 Not waiting for anything",
+   "G4 no pending input",
+   "G5 greenery: Space not available",
+   "G10 no pending input",
+   "G11 pay: Not a valid OrOptionsResponse",
+   "G12 greenery: Space not available"
+  ],
+  "notPassed": 1,
+  "notPassedDetail": "G11 23:42:37, for Water Import with 9/9 oceans; read through tail -1",
+  "forceUses": 5,
+  "forceDetail": "pass --force in G4, G5, G9, G11, G12; no live affordable action at any of them",
+  "passes": {
+   "autopilot": 5,
+   "plain": 2,
+   "force": 5
+  },
+  "wallMinutesPerGeneration": [
+   12.7,
+   6.4,
+   4.8,
+   5.6,
+   6.3,
+   6.5,
+   7,
+   8.7,
+   12.2,
+   11.3,
+   10.3,
+   11.1
+  ],
+  "serverClockMinutes": {
+   "orange": 12.3,
+   "blue": 35.2,
+   "yellow": 35.2,
+   "black": 32.2
+  },
+  "longestActionPhaseResponseSeconds": 16,
+  "researchDoneSecondsAfterGenStart": "44-80",
+  "draftPickSeconds": "3-7",
+  "actionUse": {
+   "note": "From the public log. Per card: generation played, generations used, generations in play and not used.",
+   "cards": [
+    {
+     "card": "Titan Shuttles",
+     "played": 1,
+     "used": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "skipped": []
+    },
+    {
+     "card": "Electro Catapult",
+     "played": 3,
+     "used": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "skipped": [
+      3
+     ]
+    },
+    {
+     "card": "Water Import From Europa",
+     "played": 4,
+     "used": [
+      6
+     ],
+     "skipped": [
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "moot": [
+      10,
+      11,
+      12
+     ]
+    },
+    {
+     "card": "Local Shading",
+     "played": 5,
+     "used": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     "skipped": [
+      12
+     ],
+     "moot": [
+      12
+     ],
+     "note": "all 7 uses added a floater; none spent; 11 floaters at end"
+    },
+    {
+     "card": "Floater Technology",
+     "played": 6,
+     "used": [
+      6,
+      9,
+      10,
+      11,
+      12
+     ],
+     "skipped": [
+      7,
+      8
+     ]
+    },
+    {
+     "card": "Asteroid Hollowing",
+     "played": 9,
+     "used": [
+      10,
+      11,
+      12
+     ],
+     "skipped": [
+      9
+     ]
+    },
+    {
+     "card": "Cloud Tourism",
+     "played": 9,
+     "used": [
+      9,
+      10,
+      11,
+      12
+     ],
+     "skipped": [],
+     "note": "in hand unplayed G5-G8"
+    },
+    {
+     "card": "Titan Air-scrapping",
+     "played": 10,
+     "used": [
+      10,
+      11,
+      12
+     ],
+     "skipped": []
+    },
+    {
+     "card": "Livestock",
+     "played": 12,
+     "used": [
+      12
+     ],
+     "skipped": [],
+     "note": "in hand since G3, playable from G10"
+    }
+   ],
+   "perGeneration": {
+    "used": [
+     1,
+     1,
+     1,
+     2,
+     3,
+     5,
+     3,
+     3,
+     5,
+     7,
+     7,
+     7
+    ],
+    "inPlay": [
+     1,
+     1,
+     2,
+     3,
+     4,
+     5,
+     5,
+     5,
+     7,
+     8,
+     8,
+     9
+    ]
+   },
+   "total": {
+    "used": 45,
+    "inPlay": 58,
+    "liveSkips": 9,
+    "mootSkips": 4
+   },
+   "tradeFleet": {
+    "used": [
+     11,
+     12
+    ],
+    "idle": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "table": {
+    "blue": {
+     "used": 54,
+     "inPlay": 68,
+     "liveSkips": 5,
+     "trades": 7
+    },
+    "yellow": {
+     "used": 38,
+     "inPlay": 39,
+     "liveSkips": 1,
+     "trades": 6
+    },
+    "black": {
+     "used": 48,
+     "inPlay": 55,
+     "liveSkips": 2,
+     "trades": 6
+    },
+    "orange": {
+     "used": 45,
+     "inPlay": 58,
+     "liveSkips": 9,
+     "trades": 2
+    }
+   },
+   "liveSkipsNote": "live = the action could still have an effect; classification is the auditor's (inferred)"
+  },
+  "leftAtEnd": {
+   "megacredits": 9,
+   "titanium": 4,
+   "steel": 2,
+   "heat": 8,
+   "floatersTitanShuttles": 4,
+   "floatersLocalShading": 11,
+   "megacreditProduction": 35
+  }
+ }
+}
