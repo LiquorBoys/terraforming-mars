@@ -43,8 +43,9 @@ linearly to 755k, so game 3 paid ~3× per call for games 1-2's leftovers.
 3. **Every wake-up is a full context re-read: budget ~3 wakes per gen.** The default loop is `autopilot` on a
    decision tree (next section): drafting, buying and routine turns run with no model call. Game 4 (2026-10-11) cost
    $33 at 390k average context because each draft pick, each turn and each finished watcher woke the model
-   (~15-30 wakes per gen). Never `wait` during a draft (it returns at once while our pick is open); `waitturn`
-   returns on ANY pending input. One background watcher at a time; no "check again" calls.
+   (~15-30 wakes per gen). `wait` and `waitturn` return GO only when the server requires an answer from this seat,
+   so they hold through a draft while the others pick (the open "change your selection" prompt does not count).
+   One background watcher at a time; no "check again" calls, and no polling `pending` in a loop.
    **Never `sleep` to wait for the table.** People are waiting on us, and with a game clock (Escape Velocity)
    our clock runs the whole time a prompt of ours sits open. After every draft pick and every purchase, chain
    `waitturn 120` in the same command (`tm.sh P pick "X" | tail -3; tm.sh P waitturn 120 | tail -2; tm.sh P
@@ -308,7 +309,7 @@ draft pack), `plan` (game plan file path/contents), `seats`, `wait [sec]`, `use 
 `--compact` (any command: ~25% shorter brief, card text cut to 90 chars, opp tableaus as counts, one-line colonies;
 default output is unchanged for scripts that grep it), `turn [n]` (turn.sh STATE/LOG/PENDING in one process).
 Watchers (one long-lived process each; poll the tiny `/api/waitingfor` endpoint, full state only on change):
-`waitturn [maxSec] [ms]` (GO when any input pending), `prewatch <color> [maxSec] [ms]` (used by prewatch.sh),
+`waitturn [maxSec] [ms]` (GO when the server requires our answer, GAME END, or TIMEOUT), `prewatch <color> [maxSec] [ms]` (used by prewatch.sh),
 `watch [maxSec] [ms]` (EVENT + new log lines on any change, or GO), `watch-go <go.json> [maxSec] [ms] [--decline-offers]`
 (waits for "Take your first/next action", then runs the batch steps in go.json in-process; other prompts -> UNKNOWN
 PROMPT -> manual; exit 3 = no go.json). `batch` steps: `[cmd,args…]`, `["if-pending","re",cmd,…]`, `["guard","js expr"]`

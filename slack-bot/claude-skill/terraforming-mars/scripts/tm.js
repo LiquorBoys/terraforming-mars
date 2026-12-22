@@ -85,11 +85,14 @@
       } catch { /* transient network error: try again next tick */ }
     }
   };
-  // Poll until this seat has an input (or the game ended). Like the old loop (where the server's GO short-circuited
-  // the optional check), an optional input counts as GO too.
+  // True when the server requires an answer from this seat. An optional prompt (the offer to change a draft pick
+  // while the others are still choosing) is open but requires nothing; counting it made every wait return at once
+  // during a draft, and the seat fell back to polling by hand.
+  T.mustAct = (v = T.v) => Boolean(v.waitingFor && !v.waitingFor.optional);
+  // Poll until this seat must act (or the game ended).
   T.wait = async (maxSec = 25, ms = 3000) => {
     await T.state();
-    return await T.poll(maxSec, ms, (v) => (v.waitingFor ? 'GO' : v.game.phase === 'end' ? 'END' : null)) ??
+    return await T.poll(maxSec, ms, (v) => (T.mustAct(v) ? 'GO' : v.game.phase === 'end' ? 'END' : null)) ??
       `WAIT (still waiting on: ${T.lastW?.waitingFor?.join(',') || '?'}; phase ${T.v.game.phase})`;
   };
 
@@ -590,7 +593,7 @@ State:
   --compact                     (any command) shorter card text, opp tableau as a count, one-line colonies
   turn [n]                      STATE (4 lines) + LOG n + PENDING (25 lines) in one call (used by turn.sh)
 Watchers (one long-lived process, polls the tiny /api/waitingfor endpoint):
-  waitturn [maxSec] [ms]        GO as soon as any input is pending, else TIMEOUT (autogo.sh)
+  waitturn [maxSec] [ms]        GO as soon as the server requires an answer from this seat (works in drafts), GAME END, else TIMEOUT
   prewatch <color> [maxSec] [ms]  PRE-TURN: <color> active | GO | PHASE: a -> b | TIMEOUT (prewatch.sh)
   watch [maxSec] [ms]           exits on any game change (EVENT + new log lines) or GO
   watch-go <file.json> [maxSec] [ms] [--decline-offers]  wait for our action menu, run the batch steps in file
@@ -671,7 +674,10 @@ Follow-ups (pending input is itself the prompt):
       const g = v.game, p = v.thisPlayer;
       return {v, g, p, gen: g.generation, phase: g.phase, temp: g.temperature, o2: g.oxygenLevel, oceans: g.oceans,
         venus: g.venusScaleLevel, tr: p.terraformRating, mc: p.megacredits, st: p.steel, ti: p.titanium, pl: p.plants,
-        en: p.energy, he: p.heat, mcp: p.megacreditProduction, hand: (v.cardsInHand || []).map((c) => c.name),
+        en: p.energy, he: p.heat, mcp: p.megacreditProduction,
+        // A list of names that also compares as its length: guards get written both as hand.includes("X") and as hand > 0,
+        // and a plain array makes the second one silently false.
+        hand: Object.assign((v.cardsInHand || []).map((c) => c.name), {valueOf() { return this.length; }}),
         pending: v.waitingFor ? T.render(v.waitingFor) : ''};
     };
     const dispatch = async (cmd, a) => {
@@ -721,16 +727,16 @@ Follow-ups (pending input is itself the prompt):
         out = `=== STATE ===\n${b.split('\n').slice(0, 4).join('\n')}\n=== LOG ===\n${lg}\n=== PENDING ===\n${pendingText().split('\n').slice(0, 25).join('\n')}`;
         break;
       }
-      case 'waitturn': { // block until this seat has ANY pending input (what autogo's `pending | grep ^root` tested)
+      case 'waitturn': { // block until the server requires an answer from this seat, or the game is over
         await T.state();
-        out = await T.poll(Number(a[0] || 3000), Number(a[1] || 1000), (v) => (v.waitingFor ? 'GO' : null)) ?? 'TIMEOUT';
+        out = await T.poll(Number(a[0] || 3000), Number(a[1] || 1000), (v) => (T.mustAct(v) ? 'GO' : v.game.phase === 'end' ? 'GAME END' : null)) ?? 'TIMEOUT';
         break;
       }
       case 'prewatch': { // same outputs as the old prewatch.sh loop, in one process
         const prev = a[0]; const v0 = await T.state(); const phase0 = v0.game.phase;
         out = await T.poll(Number(a[1] || 3000), Number(a[2] || 3000), (v) => {
           if (v.players.some((o) => o.color === prev && o.color !== v.thisPlayer.color && o.isActive)) return `PRE-TURN: ${prev} active`;
-          if (v.waitingFor) return 'GO';
+          if (T.mustAct(v)) return 'GO';
           if (v.game.phase !== phase0) return `PHASE: ${phase0} -> ${v.game.phase}`;
           return null;
         }) ?? 'TIMEOUT';
@@ -739,7 +745,7 @@ Follow-ups (pending input is itself the prompt):
       case 'watch': { // exit on any game change (new log lines) or when we must act
         const [v0, logs0] = await Promise.all([T.state(), T.get(`/api/game/logs?id=${T.pid}`)]);
         const age0 = v0.game.gameAge;
-        const r = await T.poll(Number(a[0] || 3000), Number(a[1] || 2000), (v) => (v.waitingFor ? 'GO' : v.game.gameAge !== age0 ? 'EVENT' : null));
+        const r = await T.poll(Number(a[0] || 3000), Number(a[1] || 2000), (v) => (T.mustAct(v) ? 'GO' : v.game.gameAge !== age0 ? 'EVENT' : null));
         if (!r) { out = 'TIMEOUT'; break; }
         const logs = await T.get(`/api/game/logs?id=${T.pid}`);
         const g = T.v.game;
@@ -810,9 +816,14 @@ Follow-ups (pending input is itself the prompt):
         await T.state();
         let age = T.v.game.gameAge;
         let nlog = (await T.get(`/api/game/logs?id=${T.pid}`)).length;
+        // Rules marked done belong to one generation. This runs before a rule is looked up: when the reset lived only
+        // inside the guard test, a rule done last generation was skipped before any guard ran, and the first rule of
+        // every new generation was lost.
+        const newGen = () => { const g = T.v.game; if (st.gen !== g.generation) { st = {gen: g.generation, done: []}; save(); } };
+        newGen();
         const env = () => {
           const e = guardEnv(T.v), g = T.v.game;
-          if (st.gen !== g.generation) { st = {gen: g.generation, done: []}; save(); }
+          newGen();
           e.steps = Math.max(0, (8 - g.temperature) / 2) + Math.max(0, 14 - g.oxygenLevel) + Math.max(0, 9 - g.oceans);
           e.vp = T.v.thisPlayer.victoryPointsBreakdown?.total;
           e.acts = T.v.thisPlayer.actionsThisGeneration?.length ?? 0;
@@ -874,6 +885,7 @@ Follow-ups (pending input is itself the prompt):
             await dispatch('pick', buy); acted.push(`buy: ${buy.join(', ') || 'none'} (offered ${names.join(', ')})`); return null;
           }
           if (/Take your (first|next) action/.test(pend)) {
+            newGen();
             const rule = (tree.rules || []).find((ru) => (ru.repeat || !st.done.includes(ru.id)) && test(ru.when || 'true'));
             if (!rule) return `NEEDS DECISION (no rule matches)\n${pend.split('\n').slice(0, 12).join('\n')}`;
             if (!rule.repeat) { st.done.push(rule.id); save(); }
