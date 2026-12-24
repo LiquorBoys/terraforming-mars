@@ -30,17 +30,22 @@ const HISTORY = [
 ];
 const stepsLeft = (s) => Math.max(0, (8 - s.temperature) / 2) + Math.max(0, 14 - (s.oxygen ?? s.oxygenLevel)) + Math.max(0, 9 - s.oceans);
 /**
- * Generations left in the game, the current one included, as this table's history has it. Uses the steps left
- * when the current generation started (the server keeps the globals at the end of each generation), because that
- * is what the history is keyed on; steps closed during the generation do not bring the end nearer by this measure.
+ * Generations left in the game, the current one included, as this table's history has it. The history is keyed
+ * on the steps left when a generation STARTED; steps closed during it do not bring the end nearer by this measure.
+ *
+ * The server reports the globals at each generation's end only once the game is over, so during a game the caller
+ * must supply `game.stepsAtGenerationStart` (the driver records it the first time it sees a generation). Without
+ * it the steps left right now are used, which reads too close to the end as a generation goes on; `exact` is
+ * false then.
  */
 function tableForecast(game) {
   const per = game.globalsPerGeneration || [];
-  const atStart = game.generation > 1 && per[game.generation - 2] ? stepsLeft(per[game.generation - 2]) : game.generation === 1 ? 42 : stepsLeft(game);
+  const known = game.stepsAtGenerationStart ?? (game.generation > 1 && per[game.generation - 2] ? stepsLeft(per[game.generation - 2]) : game.generation === 1 ? 42 : undefined);
+  const atStart = known ?? stepsLeft(game);
   const row = HISTORY.find((h) => atStart <= h.upTo);
   // Above 28 steps the history is too spread for a table; a line fitted to the same games (error about one generation).
   const left = row ? row.left : Math.max(4, 3.57 + 0.116 * atStart - 0.382 * game.generation);
-  return {stepsAtStart: atStart, left, lastGen: Math.round(game.generation + left - 1),
+  return {stepsAtStart: atStart, exact: known !== undefined, left, lastGen: Math.round(game.generation + left - 1),
     text: row ? `with ${atStart} steps left at the start of a generation, ${row.text}` : `about ${left.toFixed(1)} generations left, this one included (fitted, give or take one)`};
 }
 

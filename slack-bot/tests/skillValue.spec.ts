@@ -20,7 +20,8 @@ const V = require_('../claude-skill/terraforming-mars/scripts/value.js') as {
   contextFor: (view: unknown, color?: string) => Ctx & Record<string, any>;
   gensLeftOf: (view: unknown) => {gensLeft: number; lastGen: number; source: string};
   draftLines: (view: unknown, cards: ReadonlyArray<string>, receiver?: string) => Array<Line & {us: Valuation; them?: Valuation; reasons: Array<string>}>;
-  handLines: (view: unknown, opts?: {heldSince?: Record<string, number>}) => Array<Line & {value: Valuation}>;
+  handLines: (view: unknown, opts?: {heldSince?: Record<string, number>}) => Array<Line & {value: Valuation; verdict: string}>;
+  playGaps: (name: string, ctx: Ctx) => Array<string>;
   contextFromView: (view: unknown) => Ctx & Record<string, any>;
   setOverrides: (o: unknown) => void;
   FRIENDS_MODULES: Array<string>;
@@ -76,8 +77,9 @@ function gen3View(patch: Record<string, unknown> = {}) {
   const scores = (score: number) => players.map((p) => ({color: p.color, score, claimable: false}));
   return {
     thisPlayer: players.find((p) => p.color === 'orange'), players, cardsInHand: [{name: 'Trees'}, {name: 'Sponsors'}],
+    // The server reports no history during a game; the driver records the steps left when each generation starts.
     game: {generation: 3, phase: 'drafting', temperature: -28, oxygenLevel: 2, oceans: 3, venusScaleLevel: 6,
-      globalsPerGeneration: [{temperature: -28, oxygen: 2, oceans: 3, venus: 2}, {temperature: -28, oxygen: 2, oceans: 3, venus: 6}],
+      stepsAtGenerationStart: 36, globalsPerGeneration: [],
       milestones: [{name: 'Tactician', scores: scores(0)}, {name: 'Architect', scores: scores(0)}],
       awards: [{name: 'Physicist', scores: scores(0)}, {name: 'Industrialist', scores: scores(0)}],
       spaces: [], colonies: [], gameOptions: {expansions: {venus: true, colonies: true, turmoil: false}}, passedPlayers: [], ...patch},
@@ -278,16 +280,81 @@ describe('value', () => {
     expect(V.valueCard('Mars University', early())).toMatchObject({confidence: 'low', note: 'not modelled: custom effects'});
   });
 
-  it('takes generations left from the table history, and falls back to the capacity forecast without it', () => {
+  it('takes generations left from the table history, keyed on the steps the driver recorded at the generation start', () => {
     // 36 steps left at the start of generation 3 (18 + 12 + 6): clock.js fits 3.57 + 0.116 x 36 - 0.382 x 3 = 6.6
     // generations left with this one, so 5.6 production phases.
     const ctx = V.contextFromView(gen3View());
     expect(ctx.gensLeft).toBeCloseTo(5.6, 5);
     expect(ctx).toMatchObject({generation: 3, players: 5, color: 'orange', gensLeftSource: 'table', hand: ['Trees', 'Sponsors'], handSize: 2});
-    // Generation 1: 42 steps, 3.57 + 4.872 - 0.382 = 8.06 with this one.
-    expect(V.gensLeftOf(gen3View({generation: 1, globalsPerGeneration: undefined})).gensLeft).toBeCloseTo(7.06, 5);
-    expect(V.gensLeftOf(gen3View({globalsPerGeneration: undefined})).source).toBe('capacity');
+    // 40 at the start, whatever the board shows now: 3.57 + 4.64 - 1.146 = 7.064 with this one.
+    expect(V.gensLeftOf(gen3View({stepsAtGenerationStart: 40}))).toMatchObject({source: 'table'});
+    expect(V.gensLeftOf(gen3View({stepsAtGenerationStart: 40})).gensLeft).toBeCloseTo(6.064, 5);
+    // Not recorded: the steps left now stand in (36 here) and the source says so. Nothing reads globalsPerGeneration,
+    // which the server leaves empty until the game is over.
+    const now = V.gensLeftOf(gen3View({stepsAtGenerationStart: undefined}));
+    expect(now.source).toBe('table-now');
+    expect(now.gensLeft).toBeCloseTo(5.6, 5);
+    // Generation 1 is always 42 steps: 3.57 + 4.872 - 0.382 = 8.06 with this one.
+    expect(V.gensLeftOf(gen3View({generation: 1, stepsAtGenerationStart: undefined})).gensLeft).toBeCloseTo(7.06, 5);
     expect(V.gensLeftOf(gen3View({phase: 'end'}))).toMatchObject({gensLeft: 0, source: 'end'});
+  });
+
+  it('shares wild tags between tag requirements the way the engine does', () => {
+    // Engine: one requirement counts the tag plus every wild tag (TagCardRequirement); with several tag
+    // requirements each tag must be showing or have a wild tag of its own (Tags.playerHas).
+    const gaps = (name: string, tags: Record<string, number>) => V.playGaps(name, V.makeContext({gensLeft: 5, tags, stock: {megacredits: 50}}));
+    // Luxury Foods needs a Venus, an Earth and a Jovian tag. Earth + 1 wild: two missing, one wild.
+    expect(gaps('Luxury Foods', {earth: 1, wild: 1})).toEqual(['needs 1 more of venus, jovian (1 wild covers only 1)']);
+    expect(gaps('Luxury Foods', {earth: 1, wild: 2})).toEqual([]);
+    expect(gaps('Luxury Foods', {earth: 1, venus: 1, jovian: 1})).toEqual([]);
+    expect(gaps('Luxury Foods', {wild: 3})).toEqual([]);
+    expect(gaps('Luxury Foods', {})).toEqual(['needs 1 venus, have 0', 'needs 1 earth, have 0', 'needs 1 jovian, have 0']);
+    // Venus Trade Hub needs 2 Venus tags: a wild tag is one of them, and the line shows which part is wild.
+    expect(gaps('Venus Trade Hub', {earth: 1, wild: 1})).toEqual(['needs 2 venus, have 0 + 1 wild']);
+    expect(gaps('Venus Trade Hub', {venus: 1, wild: 1})).toEqual([]);
+    // The value follows: one tag away is a delay, not "playable now".
+    const ctx = V.makeContext({gensLeft: 5, tags: {earth: 1, wild: 1}});
+    expect(V.valueCard('Luxury Foods', ctx).note).toBe('playable in ~1 gen: needs 1 more of venus, jovian (1 wild covers only 1)');
+    expect(V.valueCard('Luxury Foods', {...ctx, tags: {...(ctx.tags as object), wild: 2}}).note).toBe('');
+    // Other counted requirements read naturally.
+    expect(gaps('Martian Zoo', {})).toEqual(['needs 2 cities on the board, have 0']);
+    expect(gaps('Space Port', {})).toEqual(['needs 1 colony, have 0', 'needs 1 energy production to give up, have 0']);
+  });
+
+  it('takes the server\'s word for what can be played and what it costs, when the view carries it', () => {
+    // Our turn in the action phase: the menu's "Play project card" lists exactly the playable cards, with costs.
+    // Here the server offers Trees (which the model would hold back: it needs -4 C) and Sponsors at 3 M€ (the
+    // model knows no discount), and does not offer Research (which the model sees nothing against).
+    const view = gen3View({phase: 'action'}) as ReturnType<typeof gen3View> & {waitingFor?: unknown};
+    view.cardsInHand = [{name: 'Trees', calculatedCost: 13}, {name: 'Sponsors', calculatedCost: 3}, {name: 'Research', calculatedCost: 11}] as never;
+    view.waitingFor = {type: 'or', title: 'Take your first action', options: [
+      {type: 'projectCard', title: 'Play project card', cards: [{name: 'Trees', calculatedCost: 13}, {name: 'Sponsors', calculatedCost: 3}]},
+      {type: 'option', title: 'Pass for this generation'}]};
+    const [trees, sponsors, research] = V.handLines(view);
+    expect(trees).toMatchObject({playable: true, gaps: [], verdict: 'server'});
+    expect(trees!.line).toMatch(/^Trees: worth ~\d+ now \(.*\) vs cost 13: \+\d+ \| conf \w+ \| playable$/);
+    // +2 M€ production at 5.6 phases left (M = 5.4725 + 0.6 x 1.520875 = 6.385, m = 1.15^3.6 = 1.6539: 3.861 each)
+    // + Earth tag 1 = 8.72, against the server's 3.
+    expect(sponsors!.value.costParts).toEqual({play: 3, buy: 0});
+    near(sponsors!.value.net, 8.72 - 3);
+    expect(sponsors!.line).toBe('Sponsors: worth ~9 now (prod 8, tags 1) vs cost 3: +6 | conf high | playable');
+    expect(research).toMatchObject({playable: false, verdict: 'server'});
+    expect(research!.gaps).toEqual(['not playable now (the server does not offer it; reason not known to the model)']);
+    // A disabled entry is not playable either.
+    view.waitingFor = {type: 'or', title: 'Take your first action', options: [
+      {type: 'projectCard', title: 'Play project card', cards: [{name: 'Sponsors', calculatedCost: 3, isDisabled: true}]},
+      {type: 'option', title: 'Pass for this generation'}]};
+    expect(V.handLines(view)[1]).toMatchObject({playable: false, verdict: 'server'});
+    // An action menu with no "Play project card" at all: nothing is playable. Trees keeps the model's reason.
+    view.waitingFor = {type: 'or', title: 'Take your next action', options: [{type: 'option', title: 'Pass for this generation'}]};
+    expect(V.handLines(view).map((r) => r.playable)).toEqual([false, false, false]);
+    expect(V.handLines(view)[0]!.gaps).toEqual(['needs temperature -4, now -28']);
+    // No menu (draft, research, someone else's turn): the model's own reading, marked as one.
+    delete view.waitingFor;
+    const estimate = V.handLines(view);
+    expect(estimate.map((r) => r.verdict)).toEqual(['estimate', 'estimate', 'estimate']);
+    expect(estimate[0]).toMatchObject({playable: false, gaps: ['needs temperature -4, now -28']});
+    expect(estimate[2]!.line).toMatch(/\| playable \(estimate\)$/);
   });
 
   it('builds any player\'s context from the public part of the view', () => {
@@ -310,7 +377,9 @@ describe('value', () => {
     expect(stratopolis!.them!.net).toBeGreaterThan(stratopolis!.us.net + 10);
     expect(stratopolis!.reasons).toEqual(['hosts their floaters (Dirigibles)']);
     expect(stratopolis!.line).toMatch(/^Stratopolis: us \+\d+ \(worth ~\d+ vs 22\+3\), needs 2 science, have 1 \| black \+\d+: hosts their floaters \(Dirigibles\) !!$/);
-    expect(bushes!.line).toMatch(/^Bushes: us \+\d+ \(worth ~\d+ vs 10\+3\), needs temperature -10, now -28 \| black [+-]\d+$/);
+    // The receiver is named only when the card matters to them; the number is in the entry either way.
+    expect(bushes!.line).toMatch(/^Bushes: us \+\d+ \(worth ~\d+ vs 10\+3\), needs temperature -10, now -28$/);
+    expect(bushes!.them!.net).toBeLessThan(8);
     const [expedition] = V.draftLines(gen3View(), ['Stratospheric Expedition'], 'black');
     expect(expedition!.line).toContain('!!');
     // No receiver: our side only.
@@ -320,8 +389,8 @@ describe('value', () => {
   it('lists the hand with what each card is worth now and what stops it being played', () => {
     const [trees, sponsors] = V.handLines(gen3View(), {heldSince: {Trees: 1}});
     expect(trees).toMatchObject({name: 'Trees', playable: false, gaps: ['needs temperature -4, now -28']});
-    expect(trees!.line).toMatch(/^Trees: worth ~\d+ in ~\d gen \(.*\) vs cost 13: [+-]\d+ \| conf med \| needs temperature -4, now -28 \| held 2 gen$/);
-    expect(sponsors!.line).toBe('Sponsors: worth ~9 now (prod 8, tags 1) vs cost 6: +3 | conf high | playable');
+    expect(trees!.line).toMatch(/^Trees: worth ~\d+ in ~\d gen \(.*\) vs cost 13: [+-]\d+ \| conf med \| needs temperature -4, now -28 \(estimate\) \| held 2 gen$/);
+    expect(sponsors!.line).toBe('Sponsors: worth ~9 now (prod 8, tags 1) vs cost 6: +3 | conf high | playable (estimate)');
     // Cash: 30 M€ and 2 titanium (3 each) pay for a 36 M€ space card; without the titanium it is 3 short.
     const poor = gen3View();
     poor.cardsInHand = [{name: 'Giant Ice Asteroid'}];

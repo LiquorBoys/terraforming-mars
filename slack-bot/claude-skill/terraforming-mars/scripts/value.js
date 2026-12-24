@@ -386,15 +386,17 @@ function makeContext(partial = {}) {
 // Production phases still to come and the last generation: {gensLeft, lastGen, source}.
 //
 // From the table's own history (clock.js `tableForecast`, generations left with the current one included), which
-// every module shares. The capacity forecast blended with the prior is only the fallback for a view after
-// generation 1 that lacks `globalsPerGeneration`, which the history is keyed on.
+// every module shares. `source` is 'table' when the forecast had the steps left at the start of the generation
+// (`game.stepsAtGenerationStart`, which the driver records; the server reports nothing of the kind during a
+// game), 'table-now' when it had to use the steps left right now and so reads a little too close to the end.
+// The capacity forecast blended with the prior is used only if clock.js has no `tableForecast`.
 function gensLeftOf(view) {
   const g = view.game;
   if (g.phase === 'end') return {gensLeft: 0, lastGen: g.generation, source: 'end'};
   const clock = require('./clock.js');
-  if (typeof clock.tableForecast === 'function' && (g.generation === 1 || Array.isArray(g.globalsPerGeneration))) {
+  if (typeof clock.tableForecast === 'function') {
     const f = clock.tableForecast(g);
-    return {gensLeft: Math.max(0, f.left - 1), lastGen: g.generation + Math.max(0, f.left - 1), source: 'table'};
+    return {gensLeft: Math.max(0, f.left - 1), lastGen: g.generation + Math.max(0, f.left - 1), source: f.exact === false ? 'table-now' : 'table'};
   }
   const lastGen = estimateLastGen(view);
   return {gensLeft: Math.max(0, lastGen - g.generation), lastGen, source: 'capacity'};
@@ -528,12 +530,33 @@ function contextFor(view, color) {
     colonies: ex.colonies ?? g.gameOptions?.coloniesExtension ?? (g.colonies || []).length > 0,
     turmoil: ex.turmoil ?? g.gameOptions?.turmoilExtension ?? false,
   });
+  if (color === me) {
+    // The server's own figures for the viewer: the cost of each hand card after every discount, and, when the
+    // pending menu offers "Play project card", exactly the cards that can be played right now.
+    const menu = playMenu(view);
+    ctx.costs = {};
+    for (const c of view.cardsInHand || []) if (typeof c.calculatedCost === 'number') ctx.costs[c.name] = c.calculatedCost;
+    for (const c of menu || []) if (typeof c.calculatedCost === 'number') ctx.costs[c.name] = c.calculatedCost;
+    if (menu) ctx.playableNow = menu.filter((c) => !c.isDisabled).map((c) => c.name);
+  }
   ctx.color = color;
   ctx.name = p.name;
   ctx.gensLeftSource = end.source;
   ctx.handSize = color === me ? ctx.hand.length : p.cardsInHandNbr ?? 0;
   ctx.ma = standing(view, color);
   return ctx;
+}
+
+// The cards of the pending "Play project card" option (the server lists only what can be played now), or
+// undefined when the view has no such menu: not our turn, or the research and draft phases.
+function playMenu(view) {
+  const wf = view.waitingFor;
+  if (!wf) return undefined;
+  const title = (o) => (typeof o.title === 'string' ? o.title : o.title?.message ?? '');
+  const option = [wf, ...(wf.options || [])].find((o) => o && o.type === 'projectCard' && /^Play project card/i.test(title(o)));
+  // An action-phase menu without the option means nothing in hand can be played.
+  if (!option) return wf.type === 'or' && (wf.options || []).some((o) => /^(Pass for this generation|Standard projects)/i.test(title(o))) ? [] : undefined;
+  return option.cards || [];
 }
 
 /** The valuation context for the player whose view this is: `contextFor(view)`. */
@@ -1125,7 +1148,7 @@ function expectedVp(card, ctx, j, flags) {
 // How long until the card's requirements hold: {delay (generations), prob, closed (reason), notes}.
 function requirementStatus(card, ctx) {
   const W = WEIGHTS;
-  let delay = 0, prob = 1, closed;
+  let delay = 0, prob = 1, closed, tagNotes = 0;
   const notes = [];
   const g = Math.max(ctx.gensLeft, 0.5);
   for (const r of card.requirements) {
@@ -1149,7 +1172,10 @@ function requirementStatus(card, ctx) {
       continue;
     }
     if (r.type === 'tag') {
-      const have = (ctx.tags[r.tag] || 0) + (r.tag === 'wild' ? 0 : ctx.tags.wild || 0);
+      // As the engine counts (TagCardRequirement): a "max" requirement sees only the tag itself; any other sees
+      // every wild tag as well. Wild tags shared between several requirements are settled after the loop.
+      const own = ctx.tags[r.tag] || 0, wild = r.tag === 'wild' || r.max ? 0 : ctx.tags.wild || 0;
+      const have = own + wild;
       if (r.max) { if (have > r.count) closed = `more than ${r.count} ${r.tag} tags`; continue; }
       if (r.all) continue;
       const missing = r.count - have;
@@ -1158,7 +1184,8 @@ function requirementStatus(card, ctx) {
       const fromHand = Math.min(missing, inHand), found = missing - fromHand;
       delay = Math.max(delay, fromHand * W.gensPerHandTag + found * W.gensPerMissingTag);
       prob *= Math.pow(W.missingTagProb, found);
-      notes.push(`needs ${r.count} ${r.tag} (have ${have})`);
+      notes.push(`needs ${r.count} ${r.tag} (have ${wild ? `${own} + ${wild} wild` : have})`);
+      tagNotes++;
       continue;
     }
     let have;
@@ -1174,7 +1201,22 @@ function requirementStatus(card, ctx) {
     if (r.max) { closed = `more than ${r.count} ${r.type}`; continue; }
     delay = Math.max(delay, W.otherReqDelay * (r.count - have));
     prob *= Math.pow(W.otherReqProb, r.count - have);
-    notes.push(`needs ${r.count} ${r.production ? r.production + ' production' : r.type} (have ${have})`);
+    notes.push(`needs ${r.count} ${r.production ? r.production + ' production' : requirementNoun(r)} (have ${have})`);
+  }
+  // Several tag requirements on one card: each tag must be showing or covered by its own wild tag, so a wild tag
+  // fills one missing tag in total (the engine's CardRequirements.satisfies -> Tags.playerHas).
+  const wanted = card.requirements.filter((r) => r.type === 'tag' && !r.max && !r.all).map((r) => r.tag);
+  if (wanted.length > 1) {
+    const absent = wanted.filter((t) => !(ctx.tags[t] > 0));
+    const wild = ctx.tags.wild || 0;
+    const short = absent.length - wild;
+    if (short > 0 && tagNotes === 0) { // a requirement that fails on its own has already said what is missing
+      const inHand = absent.filter((t) => ctx.hand.some((n) => n !== card.name && db()[n]?.type !== 'event' && (db()[n]?.tags || []).includes(t))).length;
+      const fromHand = Math.min(short, inHand), found = short - fromHand;
+      delay = Math.max(delay, fromHand * W.gensPerHandTag + found * W.gensPerMissingTag);
+      prob *= Math.pow(W.missingTagProb, found);
+      notes.push(`needs ${short} more of ${absent.join(', ')}${wild ? ` (${wild} wild covers only ${wild})` : ' (have none)'}`);
+    }
   }
   // A production the card lowers must be there to lower (M€ production can go to -5).
   for (const [r, c] of Object.entries(card.onPlay?.production || {})) {
@@ -1188,9 +1230,17 @@ function requirementStatus(card, ctx) {
   return {delay, prob, closed, notes};
 }
 
-// M€ to play the card from hand, after the player's discounts.
+// "city", "colonies on the board", ...: what a counted requirement asks for, in words.
+function requirementNoun(r) {
+  const [one, many] = {cities: ['city', 'cities'], greeneries: ['greenery', 'greeneries'], colonies: ['colony', 'colonies'],
+    floaters: ['floater', 'floaters'], tr: ['TR', 'TR']}[r.type] || [r.type, r.type];
+  return (r.count === 1 ? one : many) + (r.all ? ' on the board' : '');
+}
+
+// M€ to play the card from hand, after the player's discounts. The server's own figure when the view gave one.
 function playCost(card, ctx) {
   if (!PROJECT.has(card.type)) return 0;
+  if (ctx.costs?.[card.name] !== undefined) return ctx.costs[card.name];
   let cost = card.cost - ctx.discounts.all;
   for (const t of new Set(card.tags)) cost -= ctx.discounts.byTag[t] || 0;
   if (card.requirements.length > 0) cost -= ctx.discounts.requirement || 0;
@@ -1272,7 +1322,8 @@ function valueCard(name, ctx, opts = {}) {
   const out = (value, parts, confidence, note, reasons = []) => ({value: round1(value), cost, net: round1(value - cost), parts, confidence, note,
     costParts: {play, buy}, reasons});
 
-  const req = opts.ignoreRequirements ? {delay: 0, prob: 1, notes: []} : requirementStatus(card, ctx);
+  const serverSaysPlayable = ctx.playableNow?.includes(name) === true;
+  const req = opts.ignoreRequirements || serverSaysPlayable ? {delay: 0, prob: 1, notes: []} : requirementStatus(card, ctx);
   if (req.closed) return out(0, [], 'high', `unplayable: ${req.closed}`);
   if (req.delay > g + 0.5) return out(0, [], 'med', `unplayable before the end: ${req.notes.join(', ')}`);
   const delay = Math.min(req.delay, g);
@@ -1368,9 +1419,10 @@ const signed = (x) => (x >= 0 ? '+' : '') + Math.round(x);
  * to the player the rest of the pack goes to.
  *
  * Returns `[{name, line, us, them, playable, gaps, reasons}]` in the order given. `line` reads
- * `Card: us +12 (worth ~24 vs 9+3), playable | black +14: completes V. Electrician 4/4`. The receiver's reason is
- * given when their net is at least `draftHighNet`, or beats ours by `draftGapNet`, or a milestone or award is in it.
- * `receiverColor` may be omitted when the receiver is not known.
+ * `Card: us +12 (worth ~24 vs 9+3), playable | black +14: completes V. Electrician 4/4`. The receiver's part is
+ * printed only when their net is at least `draftHighNet`, or beats ours by `draftGapNet`, or a milestone or award
+ * is in it; `them` is in the entry either way. "playable" and the gaps are this module's own reading (the server
+ * gives no verdict on cards not in hand). `receiverColor` may be omitted when the receiver is not known.
  */
 function draftLines(view, cardNames, receiverColor) {
   const W = WEIGHTS;
@@ -1395,9 +1447,10 @@ function draftLines(view, cardNames, receiverColor) {
         const top = them.parts.find((p) => LABEL[p.what] && p.value > 0);
         if (top) reasons.push(`${LABEL[top.what]} ${Math.round(top.value)}`);
       }
-      line += ` | ${receiverColor} ${signed(them.net)}`;
-      if (high) line += `: ${reasons.join('; ')}${theirGaps.length ? ` (${theirGaps.join('; ')})` : ''}`;
-      if (beatsUs) line += ' !!';
+      if (high || beatsUs) {
+        line += ` | ${receiverColor} ${signed(them.net)}: ${reasons.join('; ')}${theirGaps.length ? ` (${theirGaps.join('; ')})` : ''}`;
+        if (beatsUs) line += ' !!';
+      }
     }
     return {name, line, us, them, playable: gaps.length === 0, gaps, reasons};
   });
@@ -1407,19 +1460,30 @@ function draftLines(view, cardNames, receiverColor) {
  * One entry per card in our hand: what it is worth now against its play cost, and whether it can be played or
  * what is missing.
  *
- * Returns `[{name, line, value, playable, gaps}]`. `opts.heldSince` may map card name to the generation it
- * was first held (the view does not say); the line then ends with how long it has been in hand.
+ * Returns `[{name, line, value, playable, gaps, verdict}]`. When the pending menu offers "Play project card",
+ * `playable` is the server's answer (`verdict: 'server'`): a card it lists is playable whatever this module
+ * thinks, a card it leaves out is not, with this module's gaps as the likely reason. Without that menu (research,
+ * draft, not our turn) both are this module's own reading, and the line says "(estimate)".
+ * `opts.heldSince` may map card name to the generation it was first held (the view does not say); the line then
+ * ends with how long it has been in hand.
  */
 function handLines(view, opts = {}) {
   const ctx = contextFor(view);
+  const server = ctx.playableNow !== undefined;
   return ctx.hand.map((name) => {
     const card = cardOf(name);
     const value = valueCard(name, ctx, {buy: false});
-    const gaps = card ? playGaps(card, ctx) : ['unknown card'];
-    let line = `${name}: ${valueLine(name, ctx, {buy: false})} | ${gaps.length ? gaps.join('; ') : 'playable'}`;
+    let gaps = card ? playGaps(card, ctx) : ['unknown card'];
+    let playable = gaps.length === 0;
+    if (server) {
+      playable = ctx.playableNow.includes(name);
+      if (playable) gaps = [];
+      else if (gaps.length === 0) gaps = ['not playable now (the server does not offer it; reason not known to the model)'];
+    }
+    let line = `${name}: ${valueLine(name, ctx, {buy: false})} | ${playable ? 'playable' : gaps.join('; ')}${server ? '' : ' (estimate)'}`;
     const since = opts.heldSince?.[name];
     if (since !== undefined && ctx.generation > since) line += ` | held ${ctx.generation - since} gen`;
-    return {name, line, value, playable: gaps.length === 0, gaps};
+    return {name, line, value, playable, gaps, verdict: server ? 'server' : 'estimate'};
   });
 }
 

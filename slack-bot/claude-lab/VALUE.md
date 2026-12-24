@@ -12,7 +12,7 @@ V.valueCard('Advanced Alloys', ctx)                  // {value, cost, net, parts
 V.valueLine('Advanced Alloys', ctx)                  // 'worth ~22 now (metal 20, tags 2) vs cost 9+3: +10 | conf med'
 V.valueAction('Underground Detonations', ctx)        // one use now: {value, cost, net, usable, worth, ...}
 V.draftLines(view, packNames, receiverColor)         // [{name, line, us, them, playable, gaps, reasons}]
-V.handLines(view, {heldSince: {Trees: 1}})           // [{name, line, value, playable, gaps}]
+V.handLines(view, {heldSince: {Trees: 1}})           // [{name, line, value, playable, gaps, verdict}]
 V.neutralContext({generation: 2})                    // a typical player, for rankings and tests
 ```
 
@@ -21,13 +21,21 @@ V.neutralContext({generation: 2})                    // a typical player, for ra
 - `confidence`: `high` (declarative card, nothing estimated), `med` (something estimated, a requirement to
   wait for, or a hand-rated card), `low` (effects the data and ratings do not cover; four project cards remain, all of which place Turmoil delegates).
 - `valueAction(...).worth` is the flag for a pass guard: usable now and netting at least 1 M€.
+- `handLines` takes the server's word when the pending menu has "Play project card": a card listed there is
+  playable and is valued as playable now, one left out is not (`verdict: 'server'`). Hand costs are the view's
+  `calculatedCost`. Without that menu the line ends "(estimate)". Draft cards are always the module's own reading.
+- Tag requirements count wild tags as the engine does: all of them toward a single requirement, one per
+  missing tag when a card has several.
 - A draft line reads `Stratopolis: us +6 (worth ~31 vs 22+3), needs 2 science, have 1 | black +28: hosts their
-  floaters (Dirigibles) !!`. `!!` means the receiver nets at least 4 more than we do.
+  floaters (Dirigibles) !!`. `!!` means the receiver nets at least 4 more than we do. The receiver's part is printed only when the card
+  matters to them; `them` is in the entry either way.
 
 ## The model
 
 Everything is priced in megacredits held now, with `g` = production phases still to come (0 in the last
-generation). `g` comes from `clock.js` `tableForecast(view.game).left - 1`.
+generation). `g` comes from `clock.js` `tableForecast(view.game).left - 1`, which needs
+`view.game.stepsAtGenerationStart` from the driver (the server reports no history during a game); without it
+the steps left now are used and `ctx.gensLeftSource` is `table-now`.
 
 - **Money has a time value.** 1 M€ held with `j` phases left is worth `m(j) = 1.15^max(0, j-2)` M€ of the final
   generation: it can be reinvested at 15% a generation until two generations from the end.
