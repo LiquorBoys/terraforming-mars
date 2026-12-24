@@ -51,6 +51,7 @@ export function renderMarkdown(p) {
     ['Jovian cards dealt to a five-player table in one generation', f(S.dealtToTablePerGeneration[5]), 'rule'],
     ['Jovian cards one seat is shown in one generation, if nobody upstream took any', `${f(S.shownPerGenerationIfUndepleted)}; at least one with probability ${pct(S.pAtLeastOneShown)}`, 'rule'],
     ['Jovian cards the Claude seat was actually shown per generation', cell(p.funnel.shownPerGenerationByTag.jovian), 'measured'],
+    ['Jovian cards a seat should expect to be shown per generation (first pack at the deck rate, the other six at the shrunk ratio below)', f(S.shownPerGenerationExpected.value), 'derived'],
     ['share of cards that are Jovian, first pack of 4', pctCell(D.positions[0].tagShare.jovian), 'measured'],
     ['... pack of 3 (one player picked before)', pctCell(D.positions[1].tagShare.jovian), 'measured'],
     ['... pack of 2 (two picked before)', pctCell(D.positions[2].tagShare.jovian), 'measured'],
@@ -62,6 +63,8 @@ export function renderMarkdown(p) {
   say(`Read together: a player who holds a Jovian payoff ends with about ${f(J.all.payoff.value, 1)} Jovian tags against ${f(J.all.none.value, 1)} for one who does not, and only about ` +
     `${f(J.all.addedAfterPayoff.value, 1)} of those arrive after the payoff is on the table (it comes down around generation ${f(J.all.firstPayoffGeneration.value, 1)}). At the ${f(p.funnel.shownPerGenerationByTag.jovian.value)} Jovian cards a generation the Claude seat was shown, ` +
     `the ${f(p.table.gameLength[5].value - 1, 1)} drafts of a typical five-player game show a seat about ${f(p.funnel.shownPerGenerationByTag.jovian.value * (p.table.gameLength[5].value - 1), 1)} in all, plus ${f(S.inOpeningTen)} in the opening ten (${f(S.shownPerGenerationIfUndepleted * (p.table.gameLength[5].value - 1), 1)} and ${f(S.inOpeningTen)} if nothing were taken upstream). ` +
+    `Not all of that gap is other players: the seat's first packs, which nobody had touched, held ${D.positions[0].tagShare.jovian.k} Jovian cards where the deck rate gives ${f(D.positions[0].tagShare.jovian.n * S.cards / m.deckSize, 1)}. ` +
+    `A defensible figure to plan with (first pack at the deck rate, the other six cards at the shrunk ratio) is ${f(S.shownPerGenerationExpected.value)} a generation, about ${f(S.shownPerGenerationExpected.value * (p.table.gameLength[5].value - 1), 1)} over those drafts. ` +
     `What passes through other hands carries Jovian cards at ${f(D.laterPicksTagShare.jovian.ratio)} of the deck rate (the interval reaches 1, so "others take them" is likely but not shown). ` +
     `Whether a player who already scores Jovian tags strips them harder than one who does not cannot be told yet: ${jv.exposed.hits} Jovian cards seen in packs that passed through such a player ` +
     `(${f(jv.exposed.expected, 1)} expected) against ${jv.unexposed.hits} (${f(jv.unexposed.expected, 1)} expected) in packs that did not.`);
@@ -74,6 +77,7 @@ export function renderMarkdown(p) {
     '*Prior* is the count a player would have if the project cards they played were a random draw from the deck, plus a random corporation and two preludes. ' +
     '*Affinity* is holders over prior. Holding a payoff is not the same as trying (a payoff card is often played last, because the tags were already there): ' +
     '*added after* counts only the tags that arrived once the first payoff was in play, and *first payoff* is the generation it came down.');
+  say('![Tags at game end for players holding a payoff for the tag and players holding none](tags-at-end.svg)');
   say(table(['tag', 'prior', 'all players', 'holds a payoff', 'holds a scaling payoff', 'holds none', 'affinity', 'added after', 'first payoff, generation'],
     TAGS.map((t) => { const o = p.tagsAtEnd[t].all; return [t, f(o.all.prior.value), cell(o.all), cell(o.payoff), cell(o.scaling), cell(o.none),
       o.payoff.n ? f(o.payoff.value / o.all.prior.value) : '-', short(o.addedAfterPayoff), short(o.firstPayoffGeneration, 1)]; })));
@@ -88,10 +92,10 @@ export function renderMarkdown(p) {
     `In the draft (\`src/server/Draft.ts\`) every player is dealt ${m.draft.dealt}, keeps one and passes the rest, so a seat is shown packs of 4, 3 and 2 and then receives a fourth card it did not choose: ` +
     `${m.draft.seenPerGeneration} cards seen and ${m.draft.draftedPerGeneration} drafted a generation, of which it buys what it likes at 3 M€ each. Generation 1 has no draft: ${m.draft.initialDeal} cards are dealt. ` +
     'Passing goes to the next player in even generations and the previous one in odd generations. ' +
-    '*Shown, undepleted* is 10 x the deck share; *seat, measured* is what the Claude seat was in fact shown. ' +
+    '*Shown, undepleted* is 10 x the deck share; *expected* takes the first pack at the deck share and the other six cards at the shrunk depletion ratio of section 3; *seat, measured* is what the Claude seat was in fact shown. ' +
     '*Played / deck* is the tag\'s share among all project cards this table has played over its share of the deck: above 1 the table plays the tag more than a random draw would.');
-  say(table(['tag', 'cards in deck', 'share', 'stay in play', 'in a first pack of 4', 'shown per generation, undepleted', 'P(at least one shown)', 'dealt to the table per generation, 4p / 5p', 'seat, measured per generation', 'played / deck'],
-    TAGS.map((t) => { const s = p.supply.perTag[t], r = p.supply.representation[t]; return [t, s.cards, pct(s.value), s.permanentCards, f(s.firstPackPerGeneration), f(s.shownPerGenerationIfUndepleted), pct(s.pAtLeastOneShown),
+  say(table(['tag', 'cards in deck', 'share', 'stay in play', 'in a first pack of 4', 'shown per generation, undepleted', 'shown per generation, expected', 'P(at least one shown), undepleted', 'dealt to the table per generation, 4p / 5p', 'seat, measured per generation', 'played / deck'],
+    TAGS.map((t) => { const s = p.supply.perTag[t], r = p.supply.representation[t]; return [t, s.cards, pct(s.value), s.permanentCards, f(s.firstPackPerGeneration), f(s.shownPerGenerationIfUndepleted), f(s.shownPerGenerationExpected.value), pct(s.pAtLeastOneShown),
       `${f(s.dealtToTablePerGeneration[4])} / ${f(s.dealtToTablePerGeneration[5])}`, cell(p.funnel.shownPerGenerationByTag[t]), `${f(r.ratio)} ${rg(r.ratioInterval)}`]; })));
 
   // ---- 3
@@ -109,12 +113,13 @@ export function renderMarkdown(p) {
   say(`The first pack is a check on the method: it should look like the deck, and does (${f(pos[0].net.value)} against ${f(pos[0].reference.deckMean)}; ${pct(pos[0].highShare.value)} high against 25%). ` +
     `After that the share of high cards falls from ${pct(pos[0].highShare.value)} to ${pct(pos[3].highShare.value)} over three picks (the intervals overlap), against 25% to ${pct(pos[3].highShare.ifUpstreamTakesModelBest)} if upstream players took what the model likes: by the model's measure these players strip a pack lightly. ` +
     `The mean net is too noisy at this n to say more (the intervals on the index span most of 0 to 1 at pick 2 and include 0 at picks 3 and 4).`);
+  say('![Share of cards with each tag in packs at picks 2 to 4, over the deck share](depletion-by-tag.svg)');
   say('By tag, the share of cards carrying it at each pick, and picks 2 to 4 together against the deck share (ratio under 1: upstream players take that tag):');
   say(table(['tag', 'deck share', 'pick 1', 'pick 2', 'pick 3', 'pick 4', 'picks 2 to 4: seen / expected', 'ratio to deck share', 'shrunk toward 1'],
     TAGS.map((t) => { const l = D.laterPicksTagShare[t]; return [t, pct(l.deckShare), ...pos.map((q) => `${pct(q.tagShare[t].value)} (${q.tagShare[t].k}/${q.tagShare[t].n})`),
       `${l.k} / ${f(l.expected, 1)}`, `${f(l.ratio)} ${rg(l.ratioInterval)}`, f(l.shrunkRatio)]; })));
   say('*Shrunk toward 1* is (seen + 10) / (expected + 10): the ratio a tool should use while the counts are this small. The 10 is a choice. ' +
-    'Science, earth and space leave packs faster than the deck rate with intervals that exclude or touch 1; building and plant cards are what is left.');
+    'Science and space leave packs faster than the deck rate (intervals under 1), earth and Jovian probably do (intervals reaching 1); nothing is shown to be left behind more than the deck rate.');
   const up = D.upstreamPayoff.pooled;
   say(`**Does a player who already scores a tag strip it harder?** Pooled over all twelve tags, packs at picks 2 to 4 that had passed through a player holding a payoff for the tag carried it at ` +
     `${f(up.exposed.ratio)} of the deck rate (${up.exposed.hits} cards against ${f(up.exposed.expected, 1)} expected); packs that had not, at ${f(up.unexposed.ratio)} (${up.unexposed.hits} against ${f(up.unexposed.expected, 1)}). ` +

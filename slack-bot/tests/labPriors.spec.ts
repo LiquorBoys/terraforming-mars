@@ -6,6 +6,8 @@ import {describe, expect, it} from 'vitest';
 import * as P from '../claude-lab/priors/build-priors.mjs';
 // @ts-expect-error plain ES module with no types
 import {renderMarkdown} from '../claude-lab/priors/render.mjs';
+// @ts-expect-error plain ES module with no types
+import {depletionChart, tagsChart} from '../claude-lab/priors/charts.mjs';
 
 // Expected values were worked out by hand from the raw record of "Active Carbon Cloud" (g11dbaf8204c4: 7 generations,
 // 5 players; the fixture the ledger tests keep) by reading its log lines and end state, and from the engine's rules.
@@ -261,6 +263,13 @@ describe('priors: the whole build on the one record', async () => {
     const md = renderMarkdown(priors);
     expect(md).toContain('# Priors');
     expect(md).not.toMatch(/NaN|undefined|Infinity/);
+    for (const svg of [tagsChart(priors), depletionChart(priors)]) {
+      expect(svg.startsWith('<svg')).toBe(true);
+      expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+    }
+    // Jovian in this game: holders 3 and non-holders 0.5 on a 0 to 10 axis from x = 110 to x = 730.
+    expect(tagsChart(priors)).toContain('cx="296"');
+    expect(tagsChart(priors)).toContain('cx="141"');
   });
 });
 

@@ -18,6 +18,7 @@ Three kinds of number appear. **Measured**: read from a record. **Derived**: com
 | Jovian cards dealt to a five-player table in one generation | 1.21 | rule |
 | Jovian cards one seat is shown in one generation, if nobody upstream took any | 0.61; at least one with probability 47% | rule |
 | Jovian cards the Claude seat was actually shown per generation | 0.39 [0.21, 0.57] (49) | measured |
+| Jovian cards a seat should expect to be shown per generation (first pack at the deck rate, the other six at the shrunk ratio below) | 0.52 | derived |
 | share of cards that are Jovian, first pack of 4 | 4% [2%, 8%] (8/196) | measured |
 | ... pack of 3 (one player picked before) | 5% [3%, 10%] (8/147) | measured |
 | ... pack of 2 (two picked before) | 3% [1%, 9%] (3/98) | measured |
@@ -25,10 +26,12 @@ Three kinds of number appear. **Measured**: read from a record. **Derived**: com
 | picks 2 to 4 together, against the deck share | 0.62 of the deck share [0.35, 1.09] (11 seen, 17.8 expected); shrunk toward 1: 0.75 | measured |
 | M€ paid per Jovian tag played (card cost only, metal at face value) | 16.54 [15.13, 17.95] (125) | measured |
 
-Read together: a player who holds a Jovian payoff ends with about 3.3 Jovian tags against 1.3 for one who does not, and only about 1.8 of those arrive after the payoff is on the table (it comes down around generation 5.7). At the 0.39 Jovian cards a generation the Claude seat was shown, the 7.4 drafts of a typical five-player game show a seat about 2.9 in all, plus 0.61 in the opening ten (4.5 and 0.61 if nothing were taken upstream). What passes through other hands carries Jovian cards at 0.62 of the deck rate (the interval reaches 1, so "others take them" is likely but not shown). Whether a player who already scores Jovian tags strips them harder than one who does not cannot be told yet: 7 Jovian cards seen in packs that passed through such a player (8.2 expected) against 4 (9.6 expected) in packs that did not.
+Read together: a player who holds a Jovian payoff ends with about 3.3 Jovian tags against 1.3 for one who does not, and only about 1.8 of those arrive after the payoff is on the table (it comes down around generation 5.7). At the 0.39 Jovian cards a generation the Claude seat was shown, the 7.4 drafts of a typical five-player game show a seat about 2.9 in all, plus 0.61 in the opening ten (4.5 and 0.61 if nothing were taken upstream). Not all of that gap is other players: the seat's first packs, which nobody had touched, held 8 Jovian cards where the deck rate gives 11.9. A defensible figure to plan with (first pack at the deck rate, the other six cards at the shrunk ratio) is 0.52 a generation, about 3.8 over those drafts. What passes through other hands carries Jovian cards at 0.62 of the deck rate (the interval reaches 1, so "others take them" is likely but not shown). Whether a player who already scores Jovian tags strips them harder than one who does not cannot be told yet: 7 Jovian cards seen in packs that passed through such a player (8.2 expected) against 4 (9.6 expected) in packs that did not.
 
 ## 1. Tags at game end: trying against not trying
 One value per player per game, the count the server reports in the end state (the tags of played events are not counted, as in the engine; `event` is the number of events played). *Holds a payoff* means the player's tableau at the end has a card or corporation that scores or pays per that tag: VP, production, TR or resources per tag (*scaling*), a trigger when the tag is played, or a discount on it. The lists are at the end of this file, found mechanically from the card data. *Prior* is the count a player would have if the project cards they played were a random draw from the deck, plus a random corporation and two preludes. *Affinity* is holders over prior. Holding a payoff is not the same as trying (a payoff card is often played last, because the tags were already there): *added after* counts only the tags that arrived once the first payoff was in play, and *first payoff* is the generation it came down.
+
+![Tags at game end for players holding a payoff for the tag and players holding none](tags-at-end.svg)
 
 | tag | prior | all players | holds a payoff | holds a scaling payoff | holds none | affinity | added after | first payoff, generation |
 |---|---|---|---|---|---|---|---|---|
@@ -65,22 +68,22 @@ By number of players (mean (n)):
 Distribution for Jovian, all games (tags:players): holders 0:1 1:4 2:3 3:7 4:4 5:3 6:1 7:1 8:1; non-holders 0:13 1:15 2:7 3:4 4:1 8:1. Every tag's histogram is in `priors.json` (`tagsAtEnd.<tag>.<4|5|all>.<group>.hist`).
 
 ## 2. Supply: what the deck holds and what a seat is shown
-The deck for these expansions (corpera, promo, venus, colonies, prelude, prelude2; the same in every recorded game: yes) has 396 project cards. In the draft (`src/server/Draft.ts`) every player is dealt 4, keeps one and passes the rest, so a seat is shown packs of 4, 3 and 2 and then receives a fourth card it did not choose: 10 cards seen and 4 drafted a generation, of which it buys what it likes at 3 M€ each. Generation 1 has no draft: 10 cards are dealt. Passing goes to the next player in even generations and the previous one in odd generations. *Shown, undepleted* is 10 x the deck share; *seat, measured* is what the Claude seat was in fact shown. *Played / deck* is the tag's share among all project cards this table has played over its share of the deck: above 1 the table plays the tag more than a random draw would.
+The deck for these expansions (corpera, promo, venus, colonies, prelude, prelude2; the same in every recorded game: yes) has 396 project cards. In the draft (`src/server/Draft.ts`) every player is dealt 4, keeps one and passes the rest, so a seat is shown packs of 4, 3 and 2 and then receives a fourth card it did not choose: 10 cards seen and 4 drafted a generation, of which it buys what it likes at 3 M€ each. Generation 1 has no draft: 10 cards are dealt. Passing goes to the next player in even generations and the previous one in odd generations. *Shown, undepleted* is 10 x the deck share; *expected* takes the first pack at the deck share and the other six cards at the shrunk depletion ratio of section 3; *seat, measured* is what the Claude seat was in fact shown. *Played / deck* is the tag's share among all project cards this table has played over its share of the deck: above 1 the table plays the tag more than a random draw would.
 
-| tag | cards in deck | share | stay in play | in a first pack of 4 | shown per generation, undepleted | P(at least one shown) | dealt to the table per generation, 4p / 5p | seat, measured per generation | played / deck |
-|---|---|---|---|---|---|---|---|---|---|
-| jovian | 24 | 6% | 24 | 0.24 | 0.61 | 47% | 0.97 / 1.21 | 0.39 [0.21, 0.57] (49) | 1.11 [0.94, 1.32] |
-| science | 55 | 14% | 49 | 0.56 | 1.39 | 78% | 2.22 / 2.78 | 1.08 [0.82, 1.34] (49) | 1.38 [1.25, 1.5] |
-| venus | 41 | 10% | 36 | 0.41 | 1.04 | 67% | 1.66 / 2.07 | 0.98 [0.69, 1.27] (49) | 1.08 [0.96, 1.23] |
-| earth | 47 | 12% | 33 | 0.47 | 1.19 | 72% | 1.9 / 2.37 | 1.12 [0.85, 1.39] (49) | 1.31 [1.17, 1.45] |
-| space | 99 | 25% | 70 | 1 | 2.5 | 95% | 4 / 5 | 2.18 [1.83, 2.54] (49) | 1.12 [1.04, 1.2] |
-| building | 96 | 24% | 96 | 0.97 | 2.42 | 94% | 3.88 / 4.85 | 2.69 [2.32, 3.07] (49) | 0.95 [0.87, 1.03] |
-| power | 36 | 9% | 36 | 0.36 | 0.91 | 62% | 1.45 / 1.82 | 0.92 [0.68, 1.15] (49) | 0.92 [0.79, 1.08] |
-| plant | 35 | 9% | 31 | 0.35 | 0.88 | 61% | 1.41 / 1.77 | 1.02 [0.8, 1.24] (49) | 0.79 [0.67, 0.93] |
-| microbe | 29 | 7% | 26 | 0.29 | 0.73 | 54% | 1.17 / 1.46 | 0.76 [0.52, 0.99] (49) | 0.79 [0.66, 0.96] |
-| animal | 16 | 4% | 16 | 0.16 | 0.4 | 34% | 0.65 / 0.81 | 0.39 [0.22, 0.56] (49) | 0.94 [0.74, 1.19] |
-| city | 22 | 6% | 22 | 0.22 | 0.56 | 44% | 0.89 / 1.11 | 0.45 [0.26, 0.64] (49) | 0.97 [0.81, 1.17] |
-| event | 67 | 17% | 67 | 0.68 | 1.69 | 85% | 2.71 / 3.38 | 1.71 [1.36, 2.07] (49) | 0.91 [0.82, 1.01] |
+| tag | cards in deck | share | stay in play | in a first pack of 4 | shown per generation, undepleted | shown per generation, expected | P(at least one shown), undepleted | dealt to the table per generation, 4p / 5p | seat, measured per generation | played / deck |
+|---|---|---|---|---|---|---|---|---|---|---|
+| jovian | 24 | 6% | 24 | 0.24 | 0.61 | 0.52 | 47% | 0.97 / 1.21 | 0.39 [0.21, 0.57] (49) | 1.11 [0.94, 1.32] |
+| science | 55 | 14% | 49 | 0.56 | 1.39 | 1.15 | 78% | 2.22 / 2.78 | 1.08 [0.82, 1.34] (49) | 1.38 [1.25, 1.5] |
+| venus | 41 | 10% | 36 | 0.41 | 1.04 | 1.03 | 67% | 1.66 / 2.07 | 0.98 [0.69, 1.27] (49) | 1.08 [0.96, 1.23] |
+| earth | 47 | 12% | 33 | 0.47 | 1.19 | 1.02 | 72% | 1.9 / 2.37 | 1.12 [0.85, 1.39] (49) | 1.31 [1.17, 1.45] |
+| space | 99 | 25% | 70 | 1 | 2.5 | 2.22 | 95% | 4 / 5 | 2.18 [1.83, 2.54] (49) | 1.12 [1.04, 1.2] |
+| building | 96 | 24% | 96 | 0.97 | 2.42 | 2.6 | 94% | 3.88 / 4.85 | 2.69 [2.32, 3.07] (49) | 0.95 [0.87, 1.03] |
+| power | 36 | 9% | 36 | 0.36 | 0.91 | 0.88 | 62% | 1.45 / 1.82 | 0.92 [0.68, 1.15] (49) | 0.92 [0.79, 1.08] |
+| plant | 35 | 9% | 31 | 0.35 | 0.88 | 0.94 | 61% | 1.41 / 1.77 | 1.02 [0.8, 1.24] (49) | 0.79 [0.67, 0.93] |
+| microbe | 29 | 7% | 26 | 0.29 | 0.73 | 0.72 | 54% | 1.17 / 1.46 | 0.76 [0.52, 0.99] (49) | 0.79 [0.66, 0.96] |
+| animal | 16 | 4% | 16 | 0.16 | 0.4 | 0.37 | 34% | 0.65 / 0.81 | 0.39 [0.22, 0.56] (49) | 0.94 [0.74, 1.19] |
+| city | 22 | 6% | 22 | 0.22 | 0.56 | 0.55 | 44% | 0.89 / 1.11 | 0.45 [0.26, 0.64] (49) | 0.97 [0.81, 1.17] |
+| event | 67 | 17% | 67 | 0.68 | 1.69 | 1.69 | 85% | 2.71 / 3.38 | 1.71 [1.36, 2.07] (49) | 0.91 [0.82, 1.01] |
 
 ## 3. Depletion in the draft: what upstream players strip out
 From the 49 drafts of the Claude seat whose three packs and purchase prompt are all in its transcripts (50 drafts in six games; 1 left out as incomplete). Nobody else's packs are recorded. *Model net* is `value.js` `valueCard(...).net` for a typical player in that generation (`neutralContext`), so it knows nothing of any tableau. *High* is a net in the top quarter of the deck for the generation. Two references bracket each row: the deck itself (what a pack holds if upstream picks have nothing to do with the model) and what is left of four random cards after the best by the model are taken (if every upstream player took the model's favourite). The *index* is where the observed mean sits between them: 0 as rich as the deck, 1 as poor as the greedy case.
@@ -93,6 +96,8 @@ From the 49 drafts of the Claude seat whose three packs and purchase prompt are 
 | 4 | 1 | 49 | 0.88 [-1.86, 3.61] (49) | 0.54 | -7.36 | -0.04 [-0.39, 0.3] | 16% [9%, 29%] (8/49) | 0% |
 
 The first pack is a check on the method: it should look like the deck, and does (0.42 against 0.54; 24% high against 25%). After that the share of high cards falls from 24% to 16% over three picks (the intervals overlap), against 25% to 0% if upstream players took what the model likes: by the model's measure these players strip a pack lightly. The mean net is too noisy at this n to say more (the intervals on the index span most of 0 to 1 at pick 2 and include 0 at picks 3 and 4).
+
+![Share of cards with each tag in packs at picks 2 to 4, over the deck share](depletion-by-tag.svg)
 
 By tag, the share of cards carrying it at each pick, and picks 2 to 4 together against the deck share (ratio under 1: upstream players take that tag):
 
@@ -111,7 +116,7 @@ By tag, the share of cards carrying it at each pick, and picks 2 to 4 together a
 | city | 6% | 3% (6/196) | 6% (9/147) | 3% (3/98) | 8% (4/49) | 16 / 16.3 | 0.98 [0.61, 1.57] | 0.99 |
 | event | 17% | 17% (34/196) | 15% (22/147) | 17% (17/98) | 22% (11/49) | 50 / 49.7 | 1.01 [0.77, 1.28] | 1 |
 
-*Shrunk toward 1* is (seen + 10) / (expected + 10): the ratio a tool should use while the counts are this small. The 10 is a choice. Science, earth and space leave packs faster than the deck rate with intervals that exclude or touch 1; building and plant cards are what is left.
+*Shrunk toward 1* is (seen + 10) / (expected + 10): the ratio a tool should use while the counts are this small. The 10 is a choice. Science and space leave packs faster than the deck rate (intervals under 1), earth and Jovian probably do (intervals reaching 1); nothing is shown to be left behind more than the deck rate.
 
 **Does a player who already scores a tag strip it harder?** Pooled over all twelve tags, packs at picks 2 to 4 that had passed through a player holding a payoff for the tag carried it at 0.87 of the deck rate (129 cards against 147.9 expected); packs that had not, at 0.92 (252 against 273). Ratio of the two: 0.94 [0.76, 1.17] (a Poisson interval that treats every card-tag pair as independent, which overstates the precision). No difference is visible. This is the "once the others see what I am doing" number and it is thin: six games, one seat, and the upstream player's holdings are read from what they had already played, not from their hand.
 

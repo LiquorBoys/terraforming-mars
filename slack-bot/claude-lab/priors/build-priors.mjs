@@ -1051,6 +1051,14 @@ export async function buildPriors({league = path.join(LAB, 'league-copy'), games
     const tableau = sum(r.final.players.map((p) => p.tableau.filter((c) => DB[c.name] && PROJECT.has(DB[c.name].type)).length));
     return {game: r.summary.id, date: r.summary.createdAt.slice(0, 10), accountedFor: r.final.game.deckSize + r.final.game.discardPileSize + tableau + sum(r.final.players.map((p) => p.cardsInHandNbr))};
   });
+  // What a seat should expect to be shown: the first pack at the deck rate, the other 6 cards at the shrunk depletion ratio.
+  const perTag = supply(deck);
+  const dep = depletion(sd.drafts, deck, payoff);
+  for (const t of TAGS) {
+    const share = perTag[t].cards / deck.length;
+    perTag[t].shownPerGenerationExpected = {value: r2(DRAFT.dealt * share + (DRAFT.seenPerGeneration - DRAFT.dealt) * share * dep.laterPicksTagShare[t].shrunkRatio), n: dep.laterPicksTagShare[t].n,
+      how: 'derived: 4 cards at the deck share plus 6 cards at the deck share times the shrunk depletion ratio of picks 2 to 4', source: 'card data; the Claude seat\'s packs for the ratio'};
+  }
   return {
     meta: {
       asOf: recs.map((r) => r.summary.endedAt).sort().pop(),
@@ -1070,8 +1078,8 @@ export async function buildPriors({league = path.join(LAB, 'league-copy'), games
     },
     payoffCards: payoff,
     tagsAtEnd: tagsAtEnd(recs, rows, payoff, deck),
-    supply: {perTag: supply(deck), representation: representation(recs, deck)},
-    depletion: depletion(sd.drafts, deck, payoff),
+    supply: {perTag, representation: representation(recs, deck)},
+    depletion: dep,
     funnel: funnel(seats, sd.drafts),
     timing: {tracks: trackTiming(recs, deck), claims: claimTiming(recs)},
     par: {vp: par(recs), winnerTrAndProduction: await winnerTrack(recs)},
@@ -1104,6 +1112,9 @@ if (isMain) {
   fs.writeFileSync(path.join(out, 'priors.json'), stringifyCompact(priors) + '\n');
   const {renderMarkdown} = await import('./render.mjs');
   fs.writeFileSync(path.join(out, 'PRIORS.md'), renderMarkdown(priors));
-  console.log(`priors.json and PRIORS.md written to ${out}: ${priors.meta.games} games, ${priors.meta.playerGames} player-games, ` +
+  const {tagsChart, depletionChart} = await import('./charts.mjs');
+  fs.writeFileSync(path.join(out, 'tags-at-end.svg'), tagsChart(priors));
+  fs.writeFileSync(path.join(out, 'depletion-by-tag.svg'), depletionChart(priors));
+  console.log(`priors.json, PRIORS.md and two figures written to ${out}: ${priors.meta.games} games, ${priors.meta.playerGames} player-games, ` +
     `${priors.meta.checks.seatDrafts.complete}/${priors.meta.checks.seatDrafts.drafts} seat drafts complete, ${Date.now() - started} ms`);
 }
