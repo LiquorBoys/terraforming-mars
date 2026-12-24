@@ -306,7 +306,8 @@ repeat until output says "no input pending" -> `wait` (blocks until GO/END; defa
 
 State: `brief [--nohand] [--noopp]`, `pending`, `map`, `board [id ...]`, `log [n] | log gen <N> | log all`, `cards "A" "B"`,
 `brief` also lists RIVAL CARDS THAT REACT TO WHAT ANYONE DOES (count them before a city, greenery, ocean or tag play) and marks
-hand cards held two or more generations. `stocks` (every stockpile + its VP sink, NO SINK / 8+ plants flags), `races` (all corps with forced first actions,
+hand cards held two or more generations. `endgame` (most VP buyable now, in order; last two generations), `awards` (fund / wait / never per award),
+`stocks` (every stockpile + its VP sink, NO SINK / 8+ plants flags), `races` (all corps with forced first actions,
 open milestones as distance-to-threshold, awards with our rank/margin and the next funding price), `ma` (milestones/awards with
 descriptions + scores), `clock` (capacity-based game-end forecast: earliest/likely/slowest last gen, per-player capacity), `synergy` (payoffs for our tags, tag-req unlocks, resource links, steel/Ti sinks, hunt.md status
 with unseen/passed/in-play) and `synergy "A" "B" …` (what in the remaining pool links to those cards: one call per
@@ -330,7 +331,7 @@ Main menu:
 | `claim "Milestone"` / `fund "Award"` | Milestone / award (fund may be followed by a `pay` prompt). `fund` refuses an award you do not currently lead and shows the standings; if you can overtake and hold it, say how and run `fund "Award" --force` as its own command. `races` says when a milestone is claimable now (claim it as the FIRST action if a rival can too), when it is simply buyable (Gambler), and which awards you lead with a slot left. |
 | `heat` / `greenery <spaceId>` | 8 heat → temperature / 8 plants → greenery |
 | `trade "Colony" [feeText]` | Trade; feeText matches the fee option ("M€", "energy", "titanium"); default first |
-| `sell "A" "B"` / `pass` / `endturn` / `undo` | `pass` refuses while a card action, a trade, a plant or heat conversion or a claimable milestone is still on offer, and names them; do them, or run `pass --force` as its own command. A `["pass"]` step in a batch or tree stops the batch the same way (BATCH STOPPED), and `--force` is ignored there |
+| `sell "A" "B"` / `pass` / `endturn` / `undo` | `sell` refuses a card that can be played right now for VP (`--force` as its own command to sell anyway). `pass` refuses while a card action, a trade, a plant or heat conversion or a claimable milestone is still on offer, and names them; do them, or run `pass --force` as its own command. A `["pass"]` step in a batch or tree stops the batch the same way (BATCH STOPPED), and `--force` is ignored there |
 | `menu <titleRegex> ['<innerJson>']` | Any other menu option (Turmoil delegate, CEO action…) |
 
 Follow-ups (pending input is itself the prompt): `space <id>`, `pick "A" "B"` (card choice, draft, research buy,
@@ -353,6 +354,30 @@ already filtered legality, so just pick the best.
   the move so it doesn't run the game clock, and keep heavy analysis off-clock (Analyst runs while opponents act).
 - **Models / cost:** main thread on Sonnet (session model), every subagent on Haiku 5.5 (`model: "haiku"`), one
   game per session (see Cost rules). Analyst for games against humans; none for test games against ourselves.
+
+## The numbers in the prompts (read these before deciding)
+
+Six audited games showed where the points went: cards mispriced in drafts and purchases, milestones and awards
+not priced, and the end of the game arriving sooner than planned. The driver now prints the arithmetic at the
+moment of choosing. Use it first; overrule it when you can name what it cannot see.
+
+- **Draft packs and purchases** carry a `MODEL` summary and a `»` line under each card: its net worth to us in M€
+  (worth minus the cost to buy and play), whether we can play it now and what is missing if not, and in a draft
+  what it nets the player who receives the rest of the pack, with the reason when it is high (`!!` when they gain
+  clearly more than we do). A card we will not buy is still a good pick if it is the one that seat wants. The
+  model is an estimate: hand-rated for cards with unusual text, blind to combinations in hand and to the board.
+- **The hand** in `brief` carries the same `»` line per card, plus `IN HAND SINCE GEN n` for cards held two
+  generations or more.
+- **Tile prompts** open with `RANKED`: the legal spaces scored, best first.
+- **`clock`** ends with THIS TABLE'S HISTORY. These players finish in 7 to 12 generations, usually 8 or 9, and close
+  nine or more steps in the last one. When the driver prints `!! LAST GENERATION` or `!! ONE MORE GENERATION`, run
+  `endgame`: it lists, in order, the most VP that what we hold can buy now, and in the generation before last it
+  compares spending with banking. Nothing that only raises production is worth buying from there.
+- **`awards`** gives fund, wait or never per award with what it pays us and each rival; `races` says when a
+  milestone can be claimed now (claim first if a rival can too) or simply bought.
+- **Refusals** (`NOT PASSED`, `NOT FUNDED`, `NOT SOLD`) name what is being left on the table. Do it, or decide
+  against it and repeat the command with `--force` as a command of its own; `--force` inside a batch or an
+  autopilot tree is ignored.
 
 ## Decision guidance (summary — details in strategy.md)
 

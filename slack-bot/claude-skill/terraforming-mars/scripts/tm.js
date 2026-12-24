@@ -318,7 +318,30 @@
         const title = T.msg(wf.title);
         L.push(`${head} pick ${wf.min}-${wf.max}${wf.selectBlueCardAction ? ' (blue card action)' : ''}`);
         if (depth > 0 && /sell patents/i.test(title)) { L.push(`${pad}  (any cards from hand)`); break; }
-        wf.cards.forEach((c) => L.push(`${pad}  - ${T.cardLine(c)}`));
+        // Draft packs and purchases get a model line under each card: what it nets us, whether we can play it, and
+        // in a draft what it is worth to the player the rest of the pack goes to. Valuation was the largest cause
+        // of lost points in the audited games (cards drafted and never bought, cards passed to the one rival they
+        // completed), and the Analyst's opinion arrived after the pick.
+        let model = new Map();
+        if (T.v && isNode && (/keep and pass|to buy|cards? to keep/i.test(title))) {
+          try {
+            const V = require('./value.js');
+            const to = (/pass(?:ing)? (?:the rest )?to (\w+)/i.exec(title) || [])[1];
+            const rows = V.draftLines(T.v, wf.cards.map((c) => c.name), T.v.players.some((o) => o.color === to) ? to : undefined);
+            model = new Map(rows.map((r) => [r.name, r]));
+            const sg = (n) => `${n >= 0 ? '+' : ''}${Math.round(n)}`;
+            const best = [...rows].sort((a, b) => b.us.net - a.us.net)[0], threat = [...rows].filter((r) => r.them).sort((a, b) => b.them.net - a.them.net)[0];
+            L.push(`${pad}  MODEL (M€ net of cost, an estimate: a prior to argue with, not an order): best for us ${best.name} ${sg(best.us.net)}` +
+              (threat ? `; worth most to ${to}: ${threat.name} ${sg(threat.them.net)}` : ''));
+            // Before a corporation is chosen the seat has no money yet; "cash 0" on every card is noise.
+            if (T.v.thisPlayer.megacredits === 0 && T.v.game.generation === 1) for (const r of rows) r.line = r.line.replace(/(?:[;,] )?costs \d+, cash 0/, '').replace(/\), *$/, '), playable once paid for').replace(/\), \[/, ') [');
+          } catch (e) { L.push(`${pad}  (no model lines: ${e.message})`); }
+        }
+        wf.cards.forEach((c) => {
+          L.push(`${pad}  - ${T.cardLine(c)}`);
+          const m = model.get(c.name);
+          if (m) L.push(`${pad}      » ${m.line.startsWith(c.name + ': ') ? m.line.slice(c.name.length + 2) : m.line}`);
+        });
         break;
       }
       case 'projectCard': {
@@ -386,7 +409,13 @@
     L.push(`  tableau: ${tableau(p)}`);
     if (hand) {
       L.push(`HAND (${v.cardsInHand.length}):`);
-      v.cardsInHand.forEach((c) => L.push('  - ' + T.cardLine(c) + (T.heldNote?.(c.name) ?? '')));
+      let worth = new Map();
+      if (isNode) { try { worth = new Map(require('./value.js').handLines(v).map((r) => [r.name, r])); } catch { /* no model lines */ } }
+      v.cardsInHand.forEach((c) => {
+        L.push('  - ' + T.cardLine(c) + (T.heldNote?.(c.name) ?? ''));
+        const m = worth.get(c.name);
+        if (m) L.push(`      » ${m.line.startsWith(c.name + ': ') ? m.line.slice(c.name.length + 2) : m.line}`);
+      });
       if (v.preludeCardsInHand?.length) L.push('PRELUDES IN HAND: ' + v.preludeCardsInHand.map((c) => c.name).join(', '));
       if (v.draftedCards?.length) L.push('DRAFTED SO FAR: ' + v.draftedCards.map((c) => c.name).join(', '));
     }
@@ -529,7 +558,14 @@
     if (wf.type !== 'or') return [];
     const out = [], has = (f) => wf.options.find(f);
     const acts = T.unusedActions();
-    if (acts.length) out.push(`card actions: ${acts.join(', ')}`);
+    if (acts.length) {
+      let note = () => '';
+      try {
+        const V = require('./value.js'), ctx = V.contextFromView(T.v);
+        note = (n) => { try { const r = V.valueAction(n, ctx); return r.worth === false ? ` (model: not worth it now, net ${Math.round(r.net)} M€)` : ''; } catch { return ''; } };
+      } catch { /* no model */ }
+      out.push(`card actions: ${acts.map((n) => n + note(n)).join(', ')}`);
+    }
     if (has((o) => /trade with a colony/i.test(t(o)))) {
       // Flagged when the fee is nearly free (energy left over only turns into heat) or money is plentiful; a trade
       // that would take the last megacredits is a judgment call and is left alone.
@@ -656,6 +692,8 @@ Actions (main menu):
   action "Card"                 blue card action     claim "Milestone"   fund "Award"
   heat                          8 heat -> temp       greenery <spaceId>  8 plants -> greenery
   trade "Colony" [feeMatch]     trade (fee option matched by text, e.g. "M€", "energy", "titanium")
+  endgame [--force]             the most VP what we hold can buy this generation, in order (last two generations)
+  awards                        each fundable award: fund, wait or never, with what it pays us and each rival
   sell "Card" ...               sell patents         pass | endturn | undo
   menu <titleRegex> [innerJson] any other menu option
 Follow-ups (pending input is itself the prompt):
@@ -679,6 +717,21 @@ Follow-ups (pending input is itself the prompt):
       for (const n of Object.keys(held)) if (!now.has(n)) { delete held[n]; changed = true; }
       T.held = held;
       if (changed) fs.writeFileSync(heldFile(), JSON.stringify(held));
+    } catch { /* a read-only cache must not break the command */ }
+  };
+  // Steps left when each generation started, recorded the first time this seat sees the generation (normally in
+  // the draft, when nothing has moved yet). The server only reports it after the game, and the table-history
+  // forecast is keyed on it.
+  T.trackGen = () => {
+    try {
+      const g = T.v?.game; if (!g || !T.pid) return;
+      const file = path.join(CACHE, `genstart-${T.pid}.json`);
+      let rec = {}; try { rec = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first look */ }
+      if (rec[g.generation] === undefined) {
+        rec[g.generation] = Math.max(0, (8 - g.temperature) / 2) + Math.max(0, 14 - g.oxygenLevel) + Math.max(0, 9 - g.oceans);
+        fs.writeFileSync(file, JSON.stringify(rec));
+      }
+      g.stepsAtGenerationStart = rec[g.generation];
     } catch { /* a read-only cache must not break the command */ }
   };
   T.heldNote = (name) => {
@@ -735,7 +788,7 @@ Follow-ups (pending input is itself the prompt):
     // The card db (~700 KB JSON) is only needed to render cards; skip it for commands that never do.
     if (!['log', 'wait', 'waitturn', 'prewatch', 'watch', 'map', 'board', 'seats', 'plan'].includes(cmd)) await T.loadDb();
     if (needState) await T.state();
-    { const state0 = T.state; T.state = async (...x) => { const v = await state0(...x); T.trackHand(); return v; }; if (T.v) T.trackHand(); }
+    { const state0 = T.state; T.state = async (...x) => { const v = await state0(...x); T.trackHand(); T.trackGen(); return v; }; if (T.v) { T.trackHand(); T.trackGen(); } }
     const pendingText = () => (T.v.waitingFor ? T.render(T.v.waitingFor) : 'no pending input (waiting for others)');
     // Variables for ["guard","<js expr>"] batch steps, e.g. 'gen==7 && phase=="action" && mc>=14 && hand.includes("Bushes")'
     const guardEnv = (v) => {
@@ -1040,7 +1093,17 @@ ${fs.readFileSync(f, 'utf8')}` :
       case 'heat': out = await T.heat(); break;
       case 'greenery': out = await T.greenery(a[0]); break;
       case 'trade': out = await T.trade(a[0], a[1]); break;
-      case 'sell': out = await T.sell(a); break;
+      case 'endgame': out = require('./endgame.js').endgame(T, {force: a.includes('--force')}); break; // best VP for what we hold, this generation
+      case 'awards': out = require('./endgame.js').awardText(T.v); break; // fund, wait or never, per award
+      case 'sell': {
+        // Selling a card that could be played right now for points is refused once (Research Colony and Physics
+        // Complex were sold a generation before the end, 2026-12-06). --force only as a command of its own.
+        const names = a.filter((x) => x !== '--force');
+        let warn = [];
+        if (!(a.includes('--force') && !T.inBatch)) { try { if (!T.v) await T.state(); warn = require('./endgame.js').sellWarnings(T.v, names, T.db); } catch { /* never block a sale on a broken check */ } }
+        out = warn.length ? `${T.inBatch ? 'ERROR: ' : ''}NOT SOLD: ${warn.join(' | ')}. To sell anyway run sell ... --force as its own command` : await T.sell(names);
+        break;
+      }
       case 'pass': {
         // A pass that would waste an available card action is refused, and says which cards. A card
         // bought and played and then never used was a real loss in the 2026-11-22 game (Ants).
@@ -1055,6 +1118,18 @@ ${fs.readFileSync(f, 'utf8')}` :
         const force = a.includes('--force') && !T.inBatch;
         if (!T.v) await T.state();
         const undone = force ? [] : T.leftUndone();
+        // In the generation this table's history says is the last, a pass with VP still on the shelf is refused too.
+        // The seat spent its money in every audited game, but at 9 to 12 M€ a point where a greenery beside its own
+        // city cost 6 to 8; and once it sold two cards and passed a generation early.
+        if (!force) {
+          try {
+            const E = require('./endgame.js');
+            if (E.stage(T.v).stage === 'last') {
+              const buy = E.stillBuyable(T.v, T.db);
+              if (buy.length) undone.push(`LAST GENERATION, VP you can still buy with what you hold: ${buy.join(' | ')} (run endgame for the best order)`);
+            }
+          } catch { /* the guard must never break a pass */ }
+        }
         out = undone.length > 0 ?
           `${T.inBatch ? 'ERROR: ' : ''}NOT PASSED: still on offer this generation: ${undone.join('; ')}. Do each one that is worth it, then pass; to skip them deliberately run pass --force as its own command${T.inBatch && a.includes('--force') ? ' (--force inside a batch or tree is ignored)' : ''}` :
           await T.pass();
@@ -1128,6 +1203,9 @@ ${fs.readFileSync(f, 'utf8')}` :
         if (wf && ['pending', 'turn', 'waitturn', 'brief'].includes(cmd) && /Take your (first|next) action/.test(t(wf))) {
           const flags = require('./report.js').stocks(T).split('\n').filter((l) => l.includes('!!'));
           if (flags.length) L.push('STOCK ALERTS (act on these first, see "Main agent per turn"):', ...flags.map((l) => '  ' + l.trim()));
+          const st = require('./endgame.js').stage(T.v);
+          if (st.stage === 'last') L.push(`!! LAST GENERATION by this table's history (${st.text}). Run \`endgame\` now and follow its order; production and engine cards are worth nothing from here.`);
+          else if (st.stage === 'penultimate') L.push(`!! ONE MORE GENERATION after this by this table's history (${st.text}). Run \`endgame\`: it compares spending now with banking for the last generation.`);
         }
       } catch { /* no card db, or nothing to report */ }
       return L.length ? L.join('\n') + '\n\n' : '';

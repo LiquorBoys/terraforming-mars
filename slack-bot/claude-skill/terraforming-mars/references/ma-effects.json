@@ -1,0 +1,637 @@
+{
+ "milestones": {
+  "Terraformer": {
+   "description": "Have a terraform rating of 35 (or 26 with Turmoil.)",
+   "threshold": null,
+   "tags": null
+  },
+  "Mayor": {
+   "description": "Own 3 city tiles",
+   "threshold": 3,
+   "tags": null
+  },
+  "Gardener": {
+   "description": "Own 3 greenery tiles",
+   "threshold": 3,
+   "tags": null
+  },
+  "Planner": {
+   "description": "Have 16 cards in your hand",
+   "threshold": 16,
+   "tags": null
+  },
+  "Builder": {
+   "description": "Have 8 building tags in play",
+   "threshold": 8,
+   "tags": [
+    "building"
+   ]
+  },
+  "Generalist": {
+   "description": "Have increased all 6 productions by 1 step",
+   "threshold": 6,
+   "tags": null
+  },
+  "Specialist": {
+   "description": "Have 10 in production of any resource",
+   "threshold": 10,
+   "tags": null
+  },
+  "Ecologist": {
+   "description": "Have 4 bio tags in play (plant, microbe and animal tags count as bio tags)",
+   "threshold": 4,
+   "tags": [
+    "plant",
+    "animal",
+    "microbe"
+   ]
+  },
+  "Tycoon": {
+   "description": "Have 15 project cards in play (not events.)",
+   "threshold": 15,
+   "tags": null
+  },
+  "Legend": {
+   "description": "Have 5 cards in your event pile",
+   "threshold": 5,
+   "tags": null
+  },
+  "Diversifier": {
+   "description": "Have 8 different tags in play",
+   "threshold": 8,
+   "tags": null
+  },
+  "Tactician": {
+   "description": "Have 5 cards with requirements in play",
+   "threshold": 5,
+   "tags": null
+  },
+  "Polar Explorer": {
+   "description": "Own 3 tiles on the two bottom rows",
+   "threshold": 3,
+   "tags": null
+  },
+  "Energizer": {
+   "description": "Have 6 energy production",
+   "threshold": 6,
+   "tags": null
+  },
+  "Rim Settler": {
+   "description": "Have 3 Jovian tags in play",
+   "threshold": 3,
+   "tags": [
+    "jovian"
+   ]
+  },
+  "Hoverlord": {
+   "description": "Have 7 floater resources on your cards",
+   "threshold": 7,
+   "tags": null
+  },
+  "Networker": {
+   "description": "Have placed 3 tiles adjacent to tiles that grant adjacency bonuses",
+   "threshold": 3,
+   "tags": null
+  },
+  "One Giant Step": {
+   "description": "Have 6 moon tags",
+   "threshold": 6,
+   "tags": null
+  },
+  "Lunarchitect": {
+   "description": "Own 6 Moon tiles",
+   "threshold": 6,
+   "tags": null
+  },
+  "Minimalist": {
+   "description": "Have no more than 2 cards in hand",
+   "threshold": null,
+   "tags": null
+  },
+  "Terran": {
+   "description": "Have 5 Earth tags in play",
+   "threshold": 5,
+   "tags": [
+    "earth"
+   ]
+  },
+  "Tropicalist": {
+   "description": "Own 3 tiles in the middle 3 equatorial rows",
+   "threshold": 3,
+   "tags": null
+  },
+  "Economizer": {
+   "description": "Have 5 heat production",
+   "threshold": 5,
+   "tags": null
+  },
+  "Land Specialist": {
+   "description": "Own 3 special (normally, brown) tiles",
+   "threshold": 3,
+   "tags": null
+  },
+  "Martian": {
+   "description": "Have 4 Mars tags in play",
+   "threshold": 4,
+   "tags": [
+    "mars"
+   ]
+  },
+  "T. Collector": {
+   "description": "Have 3 sets of automated (green), active (blue) and event (red) project cards in play",
+   "threshold": 3,
+   "tags": null
+  },
+  "Firestarter": {
+   "description": "Have 20 heat",
+   "threshold": 20,
+   "tags": null
+  },
+  "Terra Pioneer": {
+   "description": "Own 5 tiles on Mars",
+   "threshold": 5,
+   "tags": null
+  },
+  "T. Spacefarer": {
+   "description": "Have 6 space tags in play",
+   "threshold": 6,
+   "tags": [
+    "space"
+   ]
+  },
+  "Gambler": {
+   "description": "Fund 2 awards",
+   "threshold": 2,
+   "tags": null
+  },
+  "Architect": {
+   "description": "Have 3 city tags in play",
+   "threshold": 3,
+   "tags": [
+    "city"
+   ]
+  },
+  "Coastguard": {
+   "description": "Own 3 tiles adjacent to oceans",
+   "threshold": 3,
+   "tags": null
+  },
+  "C. Forester": {
+   "description": "Have 3 plant production",
+   "threshold": 3,
+   "tags": null
+  },
+  "V. Electrician": {
+   "description": "Have 4 power tags in play",
+   "threshold": 4,
+   "tags": [
+    "power"
+   ]
+  },
+  "Smith": {
+   "description": "Have a total of 6 steel and titanium production",
+   "threshold": 6,
+   "tags": null
+  },
+  "Irrigator": {
+   "description": "Own 4 tiles adjacent to oceans",
+   "threshold": 4,
+   "tags": null
+  },
+  "Capitalist": {
+   "description": "Have 64 M€",
+   "threshold": 64,
+   "tags": null
+  },
+  "Agronomist": {
+   "description": "Have 4 plant tags in play",
+   "threshold": 4,
+   "tags": [
+    "plant"
+   ]
+  },
+  "Engineer": {
+   "description": "Have a total of 10 energy and heat production",
+   "threshold": 10,
+   "tags": null
+  },
+  "V. Spacefarer": {
+   "description": "Have 4 space tags in play",
+   "threshold": 4,
+   "tags": [
+    "space"
+   ]
+  },
+  "Geologist": {
+   "description": "Own 3 tiles ON or ADJACENT to volcanic areas",
+   "threshold": 3,
+   "tags": null
+  },
+  "Farmer": {
+   "description": "Have 5 animal and microbe resources on your cards",
+   "threshold": 5,
+   "tags": null
+  },
+  "Tunneler": {
+   "description": "Have at least 7 underground tokens",
+   "threshold": 7,
+   "tags": null
+  },
+  "Risktaker": {
+   "description": "Have at least 3 NEGATIVE VPs among your cards. (Event cards count.)",
+   "threshold": 3,
+   "tags": null
+  },
+  "Purifier": {
+   "description": "Have removed at least 3 hazard tiles (excluding WGT)",
+   "threshold": 3,
+   "tags": null
+  },
+  "Briber": {
+   "description": "Pay 12 M€ to receive this milestone, in addition to the normal claim cost",
+   "threshold": null,
+   "tags": null
+  },
+  "Builder7": {
+   "description": "Have 7 building tags in play",
+   "threshold": 7,
+   "tags": [
+    "building"
+   ]
+  },
+  "Forester": {
+   "description": "Have 4 plant production",
+   "threshold": 4,
+   "tags": null
+  },
+  "Fundraiser": {
+   "description": "Have 12 M€ production",
+   "threshold": 12,
+   "tags": null
+  },
+  "Hydrologist": {
+   "description": "Have placed 4 oceans.",
+   "threshold": 4,
+   "tags": null
+  },
+  "Landshaper": {
+   "description": "Have 1 city tile, 1 greenery and 1 special tile",
+   "threshold": 3,
+   "tags": null
+  },
+  "Legend4": {
+   "description": "Have 4 cards in your event pile",
+   "threshold": 4,
+   "tags": null
+  },
+  "Lobbyist": {
+   "description": "Having all 7 delegates in parties (Party Leaders and Chairman also count)",
+   "threshold": 7,
+   "tags": null
+  },
+  "Merchant": {
+   "description": "2 of each standard resource (after paying the claim cost)",
+   "threshold": null,
+   "tags": null
+  },
+  "Merchant3": {
+   "description": "3 of each standard resource (after paying the claim cost)",
+   "threshold": null,
+   "tags": null
+  },
+  "Metallurgist": {
+   "description": "Have a total of 6 steel and titanium production",
+   "threshold": 6,
+   "tags": null
+  },
+  "Philantropist": {
+   "description": "Have 5 cards with non-negative VP",
+   "threshold": 5,
+   "tags": null
+  },
+  "Pioneer": {
+   "description": "Have 4 colonies",
+   "threshold": 4,
+   "tags": null
+  },
+  "Planetologist": {
+   "description": "Have 2 Earth tags, 2 Venus tags, and 2 Jovian tags",
+   "threshold": 2,
+   "tags": [
+    "earth",
+    "venus",
+    "jovian",
+    "wild"
+   ]
+  },
+  "Producer": {
+   "description": "Have a combined total production of at least 16",
+   "threshold": 16,
+   "tags": null
+  },
+  "Researcher": {
+   "description": "Have 4 science tags in play",
+   "threshold": 4,
+   "tags": [
+    "science"
+   ]
+  },
+  "Spacefarer": {
+   "description": "Have 4 space tags in play",
+   "threshold": 4,
+   "tags": [
+    "space"
+   ]
+  },
+  "Sponsor": {
+   "description": "Have 3 cards that have cost of 20 M€ or more",
+   "threshold": 3,
+   "tags": null
+  },
+  "Tactician4": {
+   "description": "Have 4 cards with requirements in play",
+   "threshold": 4,
+   "tags": null
+  },
+  "Terraformer29": {
+   "description": "Have a terraform rating of 29",
+   "threshold": 29,
+   "tags": null
+  },
+  "Thawer": {
+   "description": "Have raised the temperature 5 steps.",
+   "threshold": 5,
+   "tags": null
+  },
+  "Trader": {
+   "description": "Have 3 different types of resources on cards",
+   "threshold": 3,
+   "tags": null
+  },
+  "Tycoon10": {
+   "description": "Have 10 blue and green cards in play.",
+   "threshold": 10,
+   "tags": null
+  }
+ },
+ "awards": {
+  "Landlord": {
+   "description": "Own the most tiles",
+   "tags": null
+  },
+  "Scientist": {
+   "description": "Have the most science tags in play",
+   "tags": [
+    "science"
+   ]
+  },
+  "Banker": {
+   "description": "Have the most M€ production",
+   "tags": null
+  },
+  "Thermalist": {
+   "description": "Have the most heat",
+   "tags": null
+  },
+  "Miner": {
+   "description": "Have the most steel and titanium",
+   "tags": null
+  },
+  "Celebrity": {
+   "description": "Have the most project cards in play with a base cost of at least 20 M€ (not events.)",
+   "tags": null
+  },
+  "Industrialist": {
+   "description": "Have most steel and energy",
+   "tags": null
+  },
+  "Desert Settler": {
+   "description": "Own the most tiles south of the equator (the rows below the middle row)",
+   "tags": null
+  },
+  "Estate Dealer": {
+   "description": "Own the most tiles adjacent to ocean tiles",
+   "tags": null
+  },
+  "Benefactor": {
+   "description": "Have the highest terraform rating",
+   "tags": null
+  },
+  "Contractor": {
+   "description": "Have the most building tags in play",
+   "tags": [
+    "building"
+   ]
+  },
+  "Cultivator": {
+   "description": "Own the most greenery tiles",
+   "tags": null
+  },
+  "Excentric": {
+   "description": "Have the most resources on cards in play",
+   "tags": null
+  },
+  "Magnate": {
+   "description": "Have the most automated (green) project cards in play",
+   "tags": null
+  },
+  "Space Baron": {
+   "description": "Have the most space tags in play",
+   "tags": [
+    "space"
+   ]
+  },
+  "Venuphile": {
+   "description": "Have the most Venus tags in play",
+   "tags": [
+    "venus"
+   ]
+  },
+  "Entrepreneur": {
+   "description": "Own the most tiles that grant adjacency bonuses",
+   "tags": null
+  },
+  "Full Moon": {
+   "description": "Have the most Moon tags in play",
+   "tags": null
+  },
+  "Lunar Magnate": {
+   "description": "Own the most tiles on The Moon",
+   "tags": null
+  },
+  "Curator": {
+   "description": "Have the most tags of any one type in play",
+   "tags": [
+    "event",
+    "wild",
+    "clone"
+   ]
+  },
+  "A. Engineer": {
+   "description": "Have the most cards in play that directly alter your own production",
+   "tags": null
+  },
+  "Tourist": {
+   "description": "Have the most empty spaces adjacent to your tiles",
+   "tags": null
+  },
+  "A. Zoologist": {
+   "description": "Own the most animal and microbe resources",
+   "tags": null
+  },
+  "Cosmic Settler": {
+   "description": "Own the most cities not on Mars",
+   "tags": null
+  },
+  "Botanist": {
+   "description": "Have the most plant production",
+   "tags": null
+  },
+  "Promoter": {
+   "description": "Have the most cards in your event pile",
+   "tags": null
+  },
+  "A. Manufacturer": {
+   "description": "Have the most active (blue) project cards in play",
+   "tags": null
+  },
+  "Zoologist": {
+   "description": "Have the most animal resources",
+   "tags": null
+  },
+  "Biologist": {
+   "description": "Have the most animal, plant, and microbe tags in play",
+   "tags": [
+    "microbe",
+    "plant",
+    "animal"
+   ]
+  },
+  "T. Politician": {
+   "description": "Place the most delegates",
+   "tags": null
+  },
+  "Urbanist": {
+   "description": "Have the most VP from city tile adjacencies on Mars",
+   "tags": null
+  },
+  "Warmonger": {
+   "description": "Have the most cards in play that reduce other players' resources or production, INCLUDING EVENTS",
+   "tags": null
+  },
+  "Forecaster": {
+   "description": "Have the most cards with requirements in play",
+   "tags": null
+  },
+  "Visionary": {
+   "description": "Have the most cards in hand",
+   "tags": null
+  },
+  "Naturalist": {
+   "description": "Have the most plant and heat production",
+   "tags": null
+  },
+  "Voyager": {
+   "description": "Have the most Jovian tags in play",
+   "tags": [
+    "jovian"
+   ]
+  },
+  "Traveller": {
+   "description": "Have the most Jovian and Earth tags in play combined",
+   "tags": [
+    "jovian",
+    "earth"
+   ]
+  },
+  "Landscaper": {
+   "description": "Most tiles connected together (each player counts largest group of tiles)",
+   "tags": null
+  },
+  "Highlander": {
+   "description": "Own the most tiles that are NOT adjacent to ocean tiles",
+   "tags": null
+  },
+  "Manufacturer": {
+   "description": "Have the highest production of steel and heat combined.",
+   "tags": null
+  },
+  "Blacksmith": {
+   "description": "Have the highest production of steel and titanium combined",
+   "tags": null
+  },
+  "Kingpin": {
+   "description": "Have the most crime tags. (Event cards count)",
+   "tags": [
+    "crime"
+   ]
+  },
+  "Excavator": {
+   "description": "Have the most claimed underground resource tokens",
+   "tags": null
+  },
+  "Rugged": {
+   "description": "Have the most tiles adjacent to hazards",
+   "tags": null
+  },
+  "Administrator": {
+   "description": "Have the most cards with no tags",
+   "tags": null
+  },
+  "Collector": {
+   "description": "Have the most different types of resources, both on your player board and on your cards.",
+   "tags": null
+  },
+  "Constructor": {
+   "description": "Have the most Colonies and Cities combined",
+   "tags": null
+  },
+  "Electrician": {
+   "description": "Have the most power tags in play.",
+   "tags": [
+    "power"
+   ]
+  },
+  "Founder": {
+   "description": "Have the most tiles adjacent to special tiles.",
+   "tags": null
+  },
+  "Incorporator": {
+   "description": "Have the most project cards in play with a base cost of at most 10 M€ (not events.)",
+   "tags": null
+  },
+  "Innovator": {
+   "description": "Have played the most green, blue, and red cards (events included).",
+   "tags": null
+  },
+  "Investor": {
+   "description": "Have the most Earth tags in play",
+   "tags": [
+    "earth"
+   ]
+  },
+  "Metropolist": {
+   "description": "Own the most cities",
+   "tags": null
+  },
+  "Mogul": {
+   "description": "Have the highest production (excluding M€) combined",
+   "tags": null
+  },
+  "Physicist": {
+   "description": "Have the most science and space tags in play, combined.",
+   "tags": [
+    "science",
+    "space"
+   ]
+  },
+  "Politician": {
+   "description": "Have the most party leaders and influence combined.",
+   "tags": null
+  },
+  "Suburbian": {
+   "description": "Most tiles on areas along the edges of the map",
+   "tags": null
+  }
+ }
+}
