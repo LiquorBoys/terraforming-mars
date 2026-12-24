@@ -431,9 +431,12 @@
     const v = await T.state();
     const g = v.game, p = v.thisPlayer, ex = g.gameOptions?.expansions || {};
     const L = [];
-    const steps = (8 - g.temperature) / 2 + (14 - g.oxygenLevel) + (9 - g.oceans);
+    // The tracks' maxima depend on the board (clock.js `maxima`); pasted into a browser there is no clock.js, and
+    // the two figures that need them are left out sooner than guessed.
+    const clk = isNode ? require('./clock.js') : undefined, mx = clk?.maxima(g);
     const venus = ex.venus ? ` venus ${g.venusScaleLevel}%` : '';
-    L.push(`GEN ${g.generation} phase ${g.phase} | temp ${g.temperature}C o2 ${g.oxygenLevel}% oceans ${g.oceans}/9${venus} | ${steps} global steps left (excl. venus) | deck ${g.deckSize}${g.isTerraformed ? ' | TERRAFORMED' : ''}`);
+    L.push(`GEN ${g.generation} phase ${g.phase} | temp ${g.temperature}C o2 ${g.oxygenLevel}% oceans ${g.oceans}${mx ? '/' + mx.oceans : ''}${venus}` +
+      `${clk ? ` | ${clk.stepsLeft(g)} global steps left (excl. venus${mx.temperature === clk.maxima().temperature ? '' : `; this board's tracks end at ${mx.temperature}C ${mx.oxygen}% ${mx.oceans} oceans`})` : ''} | deck ${g.deckSize}${g.isTerraformed ? ' | TERRAFORMED' : ''}`);
     const res = (o) => `MC ${o.megacredits}(+${o.megacreditProduction}) St ${o.steel}(+${o.steelProduction}) Ti ${o.titanium}(+${o.titaniumProduction}) Pl ${o.plants}(+${o.plantProduction}) En ${o.energy}(+${o.energyProduction}) He ${o.heat}(+${o.heatProduction})`;
     const tags = (o) => Object.entries(o.tags || {}).filter(([, n]) => n).map(([t, n]) => `${t}${n}`).join(' ');
     const vp = (o) => {
@@ -768,7 +771,7 @@ Follow-ups (pending input is itself the prompt):
       const file = path.join(CACHE, `genstart-${T.pid}.json`);
       let rec = {}; try { rec = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first look */ }
       if (rec[g.generation] === undefined) {
-        rec[g.generation] = Math.max(0, (8 - g.temperature) / 2) + Math.max(0, 14 - g.oxygenLevel) + Math.max(0, 9 - g.oceans);
+        rec[g.generation] = require('./clock.js').stepsLeft(g);
         fs.writeFileSync(file, JSON.stringify(rec));
       }
       g.stepsAtGenerationStart = rec[g.generation];
@@ -990,7 +993,7 @@ Follow-ups (pending input is itself the prompt):
         const env = () => {
           const e = guardEnv(T.v), g = T.v.game;
           newGen();
-          e.steps = Math.max(0, (8 - g.temperature) / 2) + Math.max(0, 14 - g.oxygenLevel) + Math.max(0, 9 - g.oceans);
+          e.steps = require('./clock.js').stepsLeft(g);
           e.vp = T.v.thisPlayer.victoryPointsBreakdown?.total;
           e.acts = T.v.thisPlayer.actionsThisGeneration?.length ?? 0;
           e.done = (id) => st.done.includes(id);

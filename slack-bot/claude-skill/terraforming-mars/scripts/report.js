@@ -11,7 +11,8 @@ function stocks(T) {
   const hand = (v.cardsInHand || []).map((c) => ({name: c.name, cost: c.calculatedCost ?? T.cardDef(c.name)?.cost ?? 0,
     tags: T.cardDef(c.name)?.tags || [], type: T.cardDef(c.name)?.type}));
   const tableau = p.tableau.map((c) => c.name);
-  const open = {temp: g.temperature < 8, o2: g.oxygenLevel < 14, oceans: g.oceans < 9, venus: g.venusScaleLevel < 30};
+  const max = require('./clock.js').maxima(g); // the tracks are longer on Amazonis Planitia
+  const open = {temp: g.temperature < max.temperature, o2: g.oxygenLevel < max.oxygen, oceans: g.oceans < max.oceans, venus: g.venusScaleLevel < max.venus};
   const fleetsFree = Math.max(0, (p.fleetSize || 0) - (p.tradesThisGeneration || 0));
   const usesOf = (res) => tableau.filter((n) => new RegExp(`spend \\d+ ${res}|${res} may be used`, 'i').test(desc(T, n)));
   const L = [`STOCKS gen ${g.generation} ${g.phase} (sink = what turns it into VP before the end)`];

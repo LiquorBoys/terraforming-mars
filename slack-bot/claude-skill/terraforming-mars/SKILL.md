@@ -153,7 +153,10 @@ At setup and at EVERY gen start, rewrite the plan file's "ROLLING SCHEDULE": (1)
 3. Optionally show the game: `tabs_context_mcp` → `tabs_create_mcp` → `navigate` to the player URL. The page
    auto-refreshes after API moves. Screenshots only when the user asks; the board comes from `board`.
 4. Note the game options (expansions, board name, WGT = gameOptions.solarPhaseOption, draft, undo) and any special
-   space types on this board (map legend, e.g. Hollandia `d` deflection zone): they change strategy.
+   space types on this board (map legend, e.g. Hollandia `d` deflection zone): they change strategy. On the official
+   Amazonis Planitia the tracks end at 14 C, 18% oxygen and 11 oceans (Venus 33%); `brief`, `clock`, `stocks`,
+   `endgame` and the autopilot's `steps` count against the board's own maxima, and the first line of `brief` says so.
+   A tree guard that tests the end of a track (`o2 < 14`, `oceans <= 8`) must use that board's numbers.
 5. Write the game plan (next section) during the corporation / initial-cards step, before submitting `initial`.
 6. **Read every opponent's corporation (mandatory, before our first action).** As soon as corps are revealed
    (prelude phase), run `cards "<each opponent corp>"` and note in the plan file each one's effect and forced first
