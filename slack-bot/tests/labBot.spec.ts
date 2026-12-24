@@ -11,6 +11,8 @@ import * as simple from '../claude-lab/bot/policy-simple.mjs';
 import * as advised from '../claude-lab/bot/policy-advised.mjs';
 // @ts-expect-error no declaration file
 import * as arena from '../claude-lab/bot/arena.mjs';
+// @ts-expect-error no declaration file
+import * as tune from '../claude-lab/bot/tune.mjs';
 
 type Card = {name: string; cost?: number; tags?: Array<string>; type?: string; victoryPoints?: unknown; requirements?: Array<unknown>; startingMegaCredits?: number};
 const db = new Map<string, Card>([
@@ -307,6 +309,65 @@ describe('lab bot', () => {
     expect(fs.existsSync(path.join(dir, 'gaaa.json'))).toBe(false);
     expect(fs.readdirSync(path.join(dir, 'history')).length).toBe(10);
     expect(fs.existsSync(path.join(dir, 'gbbb.json'))).toBe(true);
+  });
+
+  it('writes the steps left at the start of a generation on every view of that generation', () => {
+    const clock = new protocol.GenerationStart();
+    const at = (generation: number, temperature: number, oceans: number) => clock.stamp({game: {generation, temperature, oxygenLevel: 0, oceans}}).game.stepsAtGenerationStart;
+    // 19 temperature steps + 14 oxygen + 9 oceans = 42 at the start.
+    expect(at(1, -30, 0)).toBe(42);
+    // Two steps closed during generation 1: the field still says what the generation started with.
+    expect(at(1, -28, 1)).toBe(42);
+    expect(at(2, -28, 1)).toBe(40);
+    expect(at(2, -20, 3)).toBe(40);
+    expect(at(1, -20, 3)).toBe(42);
+  });
+
+  it('scores a comparison per deal: the lead in VP averaged over the two seatings, whole deals only', () => {
+    const game = (seed: number, x: Array<number>, y: Array<number>, extra: Record<string, unknown> = {}) => ({seed, phase: 'end', generations: 9,
+      players: [...x.map((vp) => ({policy: 'advised:x', vp})), ...y.map((vp) => ({policy: 'advised:y', vp}))], ...extra});
+    const r = tune.paired([
+      game(1, [80, 70], [60, 70]), // x leads by 75 - 65 = 10
+      game(1, [60, 60], [64, 60]), // and trails by 2 with the seats swapped: the deal scores 4
+      game(2, [50, 50], [50, 56]), // -3
+      game(2, [70, 72], [70, 70]), // +1: the deal scores -1
+      game(3, [90, 90], [10, 10]), // only one seating finished: the deal is left out
+      game(3, [90, 90], [10, 10], {stalled: {why: 'x'}}),
+    ], 'advised:x', 'advised:y', 2);
+    expect(r.leads).toEqual([4, -1]);
+    expect(r.games).toBe(5);
+    expect(r.failed).toBe(1);
+  });
+
+  for (const run of [
+    {key: 'tempo', from: 11, direction: 1, step: 0.25, expected: 13.8}, // 13.75 to three figures
+    {key: 'tempo', from: 11, direction: -1, step: 0.25, expected: 8.25},
+    {key: 'value.vpEnd', from: 12, direction: -1, step: 0.15, expected: 10.2},
+    {key: 'value.steelUse', from: 0.9, direction: 1, step: 0.25, expected: 1}, // a share stops at 1
+    {key: 'value.steelUse', from: 1, direction: 1, step: 0.25, expected: undefined},
+    {key: 'buyMargin', from: 0, direction: -1, step: 0.25, expected: -1.5}, // starts at 0: an absolute step
+    {key: 'buyMargin', from: 1.5, direction: -1, step: 0.25, expected: 0},
+    {key: 'buyMargin', from: 0, direction: 1, step: 0.125, expected: 0.75},
+  ]) {
+    it('one step of a weight ' + JSON.stringify(run), () => {
+      expect(tune.moved(run.key, run.from, run.direction, run.step)).toBe(run.expected);
+    });
+  }
+
+  it('turns a tuned vector into a weights file the advised policy reads, and orders the search', () => {
+    expect(tune.toWeights({'tempo': 13.8, 'value.vpEnd': 15, 'value.tag.science': 2.5})).toEqual({tempo: 13.8, value: {vpEnd: 15, tag: {science: 2.5}}});
+    expect(tune.toWeights({})).toEqual({});
+    const a = new advised.AdvisedPolicy({db, weights: tune.toWeights({'tempo': 13.8, 'value.tag.science': 2.5})});
+    expect(a.W.tempo).toBe(13.8);
+    expect(a.A.value.mod.WEIGHTS.tag.science).toBe(2.5);
+    expect(a.A.value.mod.WEIGHTS.tag.jovian).toBe(advised.loadAdvisor('value').mod.WEIGHTS.tag.jovian);
+    const order = tune.searchOrder();
+    expect(order.slice(0, 3).map((o: {key: string}) => o.key)).toEqual(['tempo', 'buyMargin', 'playMargin']);
+    // The price of a point touches every card with points and every TR step: nothing in value.js moves more.
+    expect(order[3].key).toBe('value.vpEnd');
+    const influence = order.slice(3).map((o: {influence: number}) => o.influence);
+    expect(influence).toEqual([...influence].sort((x, y) => y - x));
+    expect(order.some((o: {key: string}) => /lastGenPrior|milestoneVp|milestoneCost/.test(o.key))).toBe(false);
   });
 
   it('ranks seats by points, then megacredits, and shares a full tie', () => {

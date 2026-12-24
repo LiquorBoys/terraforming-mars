@@ -32,15 +32,37 @@ export function loadCardDb(file = DEFAULT_CARDS_JSON) {
 
 // ---------------------------------------------------------------- HTTP
 
+/** Steps left on the three tracks that end the game. */
+export const stepsLeft = (g) => Math.max(0, (8 - g.temperature) / 2) + Math.max(0, 14 - g.oxygenLevel) + Math.max(0, 9 - g.oceans);
+
+/**
+ * The steps left when each generation of one game started, written on every view as `game.stepsAtGenerationStart`.
+ *
+ * The server reports the globals at each generation's start only once the game is over, and the skill's clock
+ * (`tableForecast` in clock.js) is keyed on that number: without it the advice modules read the steps left right
+ * now and think the end nearer than it is. The driver records it for the real seat; this does the same for bots.
+ * One instance per game, shared by its seats, so that the generation is first seen at its first prompt.
+ */
+export class GenerationStart {
+  constructor() { this.steps = new Map(); }
+  stamp(view) {
+    const g = view?.game;
+    if (!g) return view;
+    if (!this.steps.has(g.generation)) this.steps.set(g.generation, stepsLeft(g));
+    g.stepsAtGenerationStart = this.steps.get(g.generation);
+    return view;
+  }
+}
+
 export class Seat {
   constructor(base, id, extra = {}) {
-    Object.assign(this, {base, id, view: undefined, posts: 0, gets: 0, rejections: [], ...extra});
+    Object.assign(this, {base, id, view: undefined, posts: 0, gets: 0, rejections: [], generationStart: new GenerationStart(), ...extra});
   }
   async fetchView() {
     const r = await fetch(`${this.base}/api/player?id=${this.id}`);
     this.gets++;
     if (!r.ok) throw new Error(`GET /api/player ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    return (this.view = await r.json());
+    return (this.view = this.generationStart.stamp(await r.json()));
   }
   /**
    * Posts `response` as the answer to the prompt in `this.view`.
@@ -51,7 +73,7 @@ export class Seat {
       body: JSON.stringify({requestId: this.view.requestId, ...response})});
     this.posts++;
     const body = await r.json().catch(() => ({message: `HTTP ${r.status}`}));
-    if (r.ok) return {ok: true, view: (this.view = body)};
+    if (r.ok) return {ok: true, view: (this.view = this.generationStart.stamp(body))};
     return {ok: false, stale: body.id === '#invalid-request-id', error: String(body.message ?? `HTTP ${r.status}`)};
   }
 }

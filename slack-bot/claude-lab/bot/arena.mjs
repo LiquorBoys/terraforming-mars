@@ -26,23 +26,24 @@
 // template game: created once, never played, listed in seeds.json, and cloned for every game played on that
 // seed. A clone has the same board, milestones, awards, colonies, deck order and dealt hands. Policies rotate
 // over the seats by game index, so each policy meets each deal from different seats.
-import {spawn} from 'node:child_process';
+import {execFileSync, spawn} from 'node:child_process';
 import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, statfsSync, unlinkSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DummyPolicy, Policy, Seat, loadCardDb, pending, title} from './protocol.mjs';
+import {DummyPolicy, GenerationStart, Policy, Seat, loadCardDb, pending, title} from './protocol.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const COLORS = ['red', 'green', 'blue', 'yellow', 'black', 'purple', 'orange', 'pink'];
-const BOARDS = ['Tharsis', 'Hellas', 'Elysium'];
+export const BOARDS = ['Tharsis', 'Hellas', 'Elysium'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function parseArgs(argv) {
   const a = {games: 10, players: 4, policies: 'simple,simple,simple,simple', concurrency: 6, 'seed-base': 1, out: undefined,
     base: 'http://127.0.0.1:8090', 'stall-ms': 30000, weights: [], 'open-seat': undefined, undo: undefined, 'keep-saves': false,
     'db-dir': join(homedir(), 'tm-claude-spike/lab/server/db/files'), 'seeds-file': join(homedir(), 'tm-claude-spike/lab/bot/seeds.json'), quiet: false,
-    'max-tries': 40, boards: BOARDS.join(','), fresh: false, 'min-free-gb': 1, 'allow-uncapped': false, procs: 1, shard: ''};
+    'max-tries': 40, boards: BOARDS.join(','), fresh: false, 'min-free-gb': 1, 'allow-uncapped': false, procs: 1, shard: '', rotations: 1,
+    'server-pid-file': join(homedir(), 'tm-claude-spike/lab/out/server.pid'), 'max-server-gb': 3.2};
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!(k in a)) throw new Error(`unknown option ${argv[i]}`);
@@ -106,7 +107,7 @@ async function post(base, path, body) {
  *
  * Several arena processes may share the file: it is read again before a template is created and merged when written.
  */
-class Seeds {
+export class Seeds {
   constructor(file, base, disk) { this.file = file; this.base = base; this.disk = disk; this.map = {}; this.pending = new Map(); this.stale = new Set(); this.refresh(); }
   refresh() {
     try { Object.assign(this.map, JSON.parse(readFileSync(this.file, 'utf8'))); } catch { /* no file yet, or caught mid-write: keep what we have */ }
@@ -120,30 +121,37 @@ class Seeds {
     renameSync(tmp, this.file);
   }
   key(seed, players, undo, board) { return `${this.base}|${players}p|${board}|undo=${undo}|${seed}`; }
+  /** The template game of a seed, created on the server if this file does not know one. Returns its game id. */
+  async template(seed, players, {undo, board}) {
+    const key = this.key(seed, players, undo, board);
+    if (!this.map[key]) this.refresh();
+    if (!this.map[key]) {
+      if (!this.pending.has(key)) {
+        const names = Array.from({length: players}, (_, i) => `T${i}`);
+        this.pending.set(key, post(this.base, '/api/creategame', gameConfig(names, {board, undo})).then((g) => {
+          this.remember(key, g.id); this.pending.delete(key);
+          // A clone reads only the template's save number 0 from history/; its current-state file is dead weight.
+          const main = join(this.disk.dir, `${g.id}.json`);
+          for (const ms of [0, 2000]) setTimeout(() => { try { unlinkSync(main); } catch { /* not there */ } }, ms).unref();
+        }));
+      }
+      await this.pending.get(key);
+    }
+    return this.map[key];
+  }
   /** Creates a game for `names` that is a clone of the seed's template, making the template first if needed. */
   async create(seed, names, {undo, board}) {
     const key = this.key(seed, names.length, undo, board);
     const config = gameConfig(names, {board, undo});
     for (let attempt = 0; attempt < 2; attempt++) {
-      if (!this.map[key]) this.refresh();
-      if (!this.map[key]) {
-        if (!this.pending.has(key)) {
-          this.pending.set(key, post(this.base, '/api/creategame', gameConfig(names.map((_, i) => `T${i}`), {board, undo})).then((g) => {
-            this.remember(key, g.id); this.pending.delete(key);
-            // A clone reads only the template's save number 0 from history/; its current-state file is dead weight.
-            const main = join(this.disk.dir, `${g.id}.json`);
-            for (const ms of [0, 2000]) setTimeout(() => { try { unlinkSync(main); } catch { /* not there */ } }, ms).unref();
-          }));
-        }
-        await this.pending.get(key);
-      }
+      const id = await this.template(seed, names.length, {undo, board});
       try {
-        return await post(this.base, '/api/creategame', {...config, clonedGamedId: this.map[key]});
+        return await post(this.base, '/api/creategame', {...config, clonedGamedId: id});
       } catch (e) {
         if (attempt === 1) throw e;
         // The template is gone from the server's disk (a wipe): make a new one. The deal on this seed changes.
         if (this.stale.size === 0) console.error(`seed ${seed}: its template game is no longer on the server (${String(e.message).slice(0, 80)}); creating new templates, so these seeds are new deals`);
-        this.stale.add(this.map[key]);
+        this.stale.add(id);
         delete this.map[key];
       }
     }
@@ -403,19 +411,21 @@ export async function main() {
   let next = 0, finished = 0;
 
   const one = async (k) => {
-    const seed = a['seed-base'] + k;
-    const order = tokens.map((_, i) => tokens[(i + k) % tokens.length]);
+    // --rotations R plays each seed R times, the policies moved one seat along each time: the same deal from
+    // every side, which takes most of the luck of the seat out of a comparison. Without it the seat moves with k.
+    const seed = a['seed-base'] + Math.floor(k / a.rotations), rotation = a.rotations > 1 ? k % a.rotations : k;
+    const order = tokens.map((_, i) => tokens[(i + rotation) % tokens.length]);
     const names = order.map((t, i) => (t === 'open' ? openName : `${t.replace(/[^\w]/g, '-').slice(0, 14)}-${i}`));
     const board = boards[seed % boards.length];
-    const rec = {seed, k, policies: order};
+    const rec = {seed, k, rotation: rotation % tokens.length, policies: order};
     let gameId;
     try {
       const game = a.fresh ? await post(a.base, '/api/creategame', gameConfig(names, {board, undo})) : await seeds.create(seed, names, {undo, board});
       gameId = game.id; live.add(gameId);
-      const seats = [];
+      const seats = [], generationStart = new GenerationStart();
       for (const [i, p] of game.players.entries()) {
         const policy = order[i] === 'open' ? undefined : await makePolicy(order[i], {db, rng: rngFrom(seed * 131 + i * 7 + 1), weightsByLabel});
-        seats.push(new Seat(a.base, p.id, {color: p.color, label: names[i], policy, moves: 0, rejected: 0}));
+        seats.push(new Seat(a.base, p.id, {color: p.color, label: names[i], policy, moves: 0, rejected: 0, generationStart}));
         if (!policy) console.log(`OPEN SEAT  game ${game.id}  seed ${seed}  ${names[i]} (${p.color}): ${a.base}/player?id=${p.id}`);
       }
       // With an open seat undo is on, and undo reads the save from two back; keep a margin.
@@ -444,10 +454,29 @@ export async function main() {
       console.log(`${String(finished).padStart(4)}/${a.games}  seed ${seed}  ${(rec.ms / 1000 || 0).toFixed(1)}s  ${what}`);
     }
   };
+  // The server's resident memory in GB, or 0 when it cannot be read (no pid file: not the lab's server).
+  const serverGb = () => {
+    try {
+      const pid = readFileSync(a['server-pid-file'], 'utf8').trim();
+      return Number(execFileSync('ps', ['-o', 'rss=', '-p', pid], {encoding: 'utf8'}).trim()) / 2 ** 20;
+    } catch { return 0; }
+  };
+  const serverTooBig = () => {
+    const gb = serverGb();
+    if (gb > peakServerGb) peakServerGb = gb;
+    return gb > a['max-server-gb'];
+  };
+  let peakServerGb = 0;
   const worker = async () => {
     while (next < a.games && !stopped) {
       if (next % shards !== shard) { next++; continue; }
       const free = disk.free();
+      if (next % 10 === 0 && serverTooBig()) {
+        stopped = `STOPPED before game ${next + 1} of ${a.games}: the server process holds more than ${a['max-server-gb']} GB. It keeps every finished game in memory ` +
+          'unless it was started with GAME_CACHE="sweep=auto;eviction_age=1m;sweep_freq=1m" in the environment of tools/server.sh start, and dies near 4 GB. ' +
+          'Restart it that way (stop, then start) and rerun with --seed-base ' + (a['seed-base'] + Math.floor(next / a.rotations)) + '.';
+        break;
+      }
       if (free < minFree) {
         stopped = `STOPPED before game ${next + 1} of ${a.games}: ${(free / 2 ** 30).toFixed(2)} GB free on the server's volume, less than the ${a['min-free-gb']} GB floor. ` +
           'Nothing was lost; free space (tools/server.sh wipe, between batches) and rerun with --seed-base ' + (a['seed-base'] + next) + '.';
