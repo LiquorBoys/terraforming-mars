@@ -1,32 +1,32 @@
 // Extracts machine-readable card effects from the game engine.
 //
-// Run from the engine checkout:
-//   cd ~/tm-claude-spike/lab/server && npx tsx ../tools/extract-card-effects.ts [out.json]
+// Run from a built engine checkout (one with node_modules; its tsconfig supplies the `@/` alias, and the engine
+// found there is the one read, so the data matches that checkout's commit):
+//   cd ~/tm-claude-spike/lab/server && npx tsx ../branch/slack-bot/claude-lab/tools/extract-card-effects.ts [out.json]
 //
 // Walks every card every module manifest registers (project cards, preludes, corporations) and writes one
-// record per card name. See ../card-effects.SCHEMA.md for the shape.
-import '../server/src/server/init';
+// record per card name to the skill's references/card-effects.json. Shape: ../VALUE.md and card-effects.SCHEMA.md.
+import '@/server/init';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 
-import {ALL_MODULE_MANIFESTS} from '../server/src/server/cards/AllManifests';
-import {CardManifest} from '../server/src/server/cards/ModuleManifest';
-import {ICard} from '../server/src/server/cards/ICard';
-import {Card} from '../server/src/server/cards/Card';
-import {ActionCard} from '../server/src/server/cards/ActionCard';
-import {PreludeCard} from '../server/src/server/cards/prelude/PreludeCard';
-import {CorporationCard, ActiveCorporationCard} from '../server/src/server/cards/corporation/CorporationCard';
-import {Behavior} from '../server/src/server/behavior/Behavior';
-import {TileType} from '../server/src/common/TileType';
-import {CardName} from '../server/src/common/cards/CardName';
-import {CardRequirementDescriptor} from '../server/src/common/cards/CardRequirementDescriptor';
-import {asArray} from '../server/src/common/utils/utils';
-import {globalInitialize} from '../server/src/server/globalInitialize';
+import {ALL_MODULE_MANIFESTS} from '@/server/cards/AllManifests';
+import {CardManifest} from '@/server/cards/ModuleManifest';
+import {ICard} from '@/server/cards/ICard';
+import {Card} from '@/server/cards/Card';
+import {ActionCard} from '@/server/cards/ActionCard';
+import {PreludeCard} from '@/server/cards/prelude/PreludeCard';
+import {CorporationCard, ActiveCorporationCard} from '@/server/cards/corporation/CorporationCard';
+import {Behavior} from '@/server/behavior/Behavior';
+import {TileType} from '@/common/TileType';
+import {CardName} from '@/common/cards/CardName';
+import {CardRequirementDescriptor} from '@/common/cards/CardRequirementDescriptor';
+import {asArray} from '@/common/utils/utils';
+import {globalInitialize} from '@/server/globalInitialize';
 
-const DEFAULT_OUT = path.join(os.homedir(),
-  'src/terraforming-mars/slack-bot/claude-skill/terraforming-mars/references/card-effects.json');
-const ENGINE_CARDS = path.resolve(__dirname, '../server/src/server/cards');
+// Relative to this script, however the module system loaded it.
+const DEFAULT_OUT = path.resolve(path.dirname(process.argv[1]), '../../claude-skill/terraforming-mars/references/card-effects.json');
+const ENGINE_CARDS = path.resolve(process.cwd(), 'src/server/cards');
 
 // Prototypes that hold only the generic, data-driven implementation. Anything a card class (or an intermediate
 // base class below these) defines on top is hand-written logic.

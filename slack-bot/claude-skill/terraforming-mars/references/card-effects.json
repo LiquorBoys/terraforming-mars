@@ -25540,6 +25540,57 @@
    "metadataVictoryPoints": null
   }
  },
+ "Trade Infrastructure": {
+  "name": "Trade Infrastructure",
+  "module": "community",
+  "compatibility": [
+   "colonies"
+  ],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "power"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "production": {
+    "energy": 1
+   },
+   "stock": {
+    "energy": 3
+   },
+   "colonies": {
+    "addTradeFleet": 1
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Increase your energy production 1 step. Gain 3 energy. Gain 1 trade fleet.",
+  "source": "src/server/cards/community/TradeInfrastructure.ts",
+  "raw": {
+   "behavior": {
+    "production": {
+     "energy": 1
+    },
+    "stock": {
+     "energy": 3
+    },
+    "colonies": {
+     "addTradeFleet": 1
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Martian Lumber Yard": {
   "name": "Martian Lumber Yard",
   "module": "community",
@@ -25618,6 +25669,56 @@
     "production": {
      "titanium": 1,
      "heat": 2
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Solar Batteries": {
+  "name": "Solar Batteries",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "power"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "global": {
+    "temperature": 1
+   },
+   "production": {
+    "energy": 1
+   },
+   "stock": {
+    "megacredits": 7
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Raise temperature 1 step. Increase your energy production 1 step. Gain 7 M€.",
+  "source": "src/server/cards/community/SolarBatteries.ts",
+  "startingMegaCredits": 7,
+  "raw": {
+   "behavior": {
+    "global": {
+     "temperature": 1
+    },
+    "production": {
+     "energy": 1
+    },
+    "stock": {
+     "megacredits": 7
     }
    },
    "action": null,
@@ -25714,6 +25815,47 @@
    "metadataVictoryPoints": null
   }
  },
+ "Energy Beam": {
+  "name": "Energy Beam",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "power"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "production": {
+    "megacredits": -1,
+    "energy": 2,
+    "heat": 2
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Decrease your M€ production 1 step. Increase your energy and heat production 2 steps each.",
+  "source": "src/server/cards/community/EnergyBeam.ts",
+  "raw": {
+   "behavior": {
+    "production": {
+     "megacredits": -1,
+     "energy": 2,
+     "heat": 2
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Cyanobacteria Pods": {
   "name": "Cyanobacteria Pods",
   "module": "community",
@@ -25791,6 +25933,45 @@
   "raw": {
    "behavior": {
     "drawCard": 4
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Gambling House": {
+  "name": "Gambling House",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "stock": {
+    "megacredits": 5
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "bespokeCanPlay",
+   "bespokePlay"
+  ],
+  "engineRefs": [],
+  "text": "Draw and play another prelude card. Gain 5 M€.",
+  "source": "src/server/cards/community/GamblingHouse.ts",
+  "startingMegaCredits": 5,
+  "raw": {
+   "behavior": {
+    "stock": {
+     "megacredits": 5
+    }
    },
    "action": null,
    "firstAction": null,
@@ -25902,6 +26083,39 @@
   "engineRefs": [],
   "text": "Draw 6 cards and keep any number of them. For each card discarded this way, gain 3 M€.",
   "source": "src/server/cards/community/NewMarsResearchFacility.ts",
+  "raw": {
+   "behavior": null,
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Allied Research": {
+  "name": "Allied Research",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "earth",
+   "science"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": null,
+  "action": null,
+  "hasAction": true,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "action",
+   "canAct"
+  ],
+  "engineRefs": [],
+  "text": "Action: Discard your hand for 1 M€ per card, then draw 4 cards.",
+  "source": "src/server/cards/community/AlliedResearch.ts",
   "raw": {
    "behavior": null,
    "action": null,
@@ -26475,6 +26689,73 @@
    "metadataVictoryPoints": null
   }
  },
+ "Project 10": {
+  "name": "Project 10",
+  "module": "community",
+  "compatibility": [],
+  "type": "corporation",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": null,
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "bespokePlay"
+  ],
+  "engineRefs": [],
+  "text": "You start with 45 M€. Keep all 10 project cards for free.",
+  "source": "src/server/cards/community/ProjectTen.ts",
+  "startingMegaCredits": 45,
+  "cardCost": 3,
+  "firstAction": null,
+  "raw": {
+   "behavior": null,
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Marabout Shiritori": {
+  "name": "Marabout Shiritori",
+  "module": "community",
+  "compatibility": [],
+  "type": "corporation",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": null,
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "data",
+   "getCardDiscount",
+   "onCardPlayed",
+   "onProductionPhase"
+  ],
+  "engineRefs": [],
+  "text": "You start with 35 M€. | Effect: The next card you play costs 3 M€ less if it shares a tag with the last project card you played this generation.",
+  "source": "src/server/cards/community/MaraboutShiritori.ts",
+  "startingMegaCredits": 35,
+  "cardCost": 3,
+  "firstAction": null,
+  "raw": {
+   "behavior": null,
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Secret Santa Society": {
   "name": "Secret Santa Society",
   "module": "community",
@@ -26507,6 +26788,63 @@
   "firstAction": null,
   "raw": {
    "behavior": null,
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Colonial One": {
+  "name": "Colonial One",
+  "module": "community",
+  "compatibility": [
+   "colonies"
+  ],
+  "type": "corporation",
+  "cost": 0,
+  "tags": [
+   "space",
+   "space"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": "Fighter",
+  "onPlay": {
+   "colonies": {
+    "addTradeFleet": 1
+   },
+   "addResources": [
+    {
+     "count": 3,
+     "to": "self",
+     "type": "Fighter"
+    }
+   ]
+  },
+  "action": null,
+  "hasAction": true,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "action",
+   "canAct",
+   "canTradeForFree",
+   "decreasableColonies",
+   "increasableColonies"
+  ],
+  "engineRefs": [],
+  "text": "You start with 35 M€ and 1 extra trade fleet. Add 3 fighter resources to this card. | Action: Increase or decrease any colony tile track 1 step, or spend 1 fighter resource on this card to trade for free.",
+  "source": "src/server/cards/community/ColonialOne.ts",
+  "startingMegaCredits": 35,
+  "cardCost": 3,
+  "firstAction": null,
+  "raw": {
+   "behavior": {
+    "colonies": {
+     "addTradeFleet": 1
+    },
+    "addResources": 3
+   },
    "action": null,
    "firstAction": null,
    "victoryPoints": null,
@@ -44792,6 +45130,86 @@
      "addTradeFleet": 1
     }
    },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Storm Surge Barrier": {
+  "name": "Storm Surge Barrier",
+  "module": "deltaProject",
+  "compatibility": [],
+  "type": "active",
+  "cost": 12,
+  "tags": [
+   "power",
+   "building"
+  ],
+  "requirements": [
+   {
+    "type": "cities",
+    "count": 1,
+    "max": false,
+    "all": false,
+    "nextTo": true
+   },
+   {
+    "type": "oceans",
+    "count": 1,
+    "max": false,
+    "all": false
+   }
+  ],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": null,
+  "action": null,
+  "hasAction": true,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "action",
+   "bespokeCanPlay",
+   "canAct",
+   "tilesNextToOceans"
+  ],
+  "engineRefs": [],
+  "text": "Requires you to have a city tile adjacent to an ocean tile. | Delta track | Action: Gain 1 energy for each of your tiles adjacent to an ocean tile, OR spend 1 energy to advance one step on the Delta Project track.",
+  "source": "src/server/cards/delta/StormSurgeBarrier.ts",
+  "raw": {
+   "behavior": null,
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Dynamic Ocean Barrier": {
+  "name": "Dynamic Ocean Barrier",
+  "module": "deltaProject",
+  "compatibility": [],
+  "type": "active",
+  "cost": 8,
+  "tags": [
+   "building"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": null,
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "onTilePlaced"
+  ],
+  "engineRefs": [],
+  "text": "Delta track | Effect: Whenever you place an ocean tile, you may advance one step on the Delta Project track for free. If you are missing one required tag, you may spend 1 energy to ignore it for this move.",
+  "source": "src/server/cards/delta/DynamicOceanBarrier.ts",
+  "raw": {
+   "behavior": null,
    "action": null,
    "firstAction": null,
    "victoryPoints": null,
