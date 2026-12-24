@@ -120,7 +120,8 @@ function buildView(slug) {
   });
   const view = {
     game: {generation: Number(h[1]), phase: h[2], temperature: Number(h[3]), oxygenLevel: Number(h[4]), oceans: Number(h[5]), venusScaleLevel: Number(h[6]),
-      gameOptions: final.game.gameOptions, spaces, awards, milestones, colonies, passedPlayers: []},
+      gameOptions: final.game.gameOptions, spaces, awards, milestones, colonies, passedPlayers: [],
+      globalsPerGeneration: (final.game.globalsPerGeneration || []).slice(0, Number(h[1]) - 1)},
     thisPlayer, players, cardsInHand: spec.hand.map(([name, calculatedCost]) => ({name, calculatedCost})),
   };
   if (spec.menu) {
@@ -140,10 +141,12 @@ function trim(view) {
   const P = (p) => Object.fromEntries(['color', 'name', 'megacredits', 'megacreditProduction', 'steel', 'steelProduction', 'steelValue', 'titanium', 'titaniumProduction', 'titaniumValue',
     'plants', 'plantProduction', 'energy', 'energyProduction', 'heat', 'heatProduction', 'terraformRating', 'tags', 'tableau', 'citiesCount', 'coloniesCount', 'fleetSize',
     'tradesThisGeneration', 'actionsThisGeneration', 'actionsTakenThisRound', 'isActive'].filter((k) => p[k] !== undefined).map((k) => [k, k === 'tableau' ? p[k].map((c) => ({name: c.name, resources: c.resources || 0})) : p[k]]));
-  const me = P(view.thisPlayer);
-  return {...view, game: {...view.game, gameOptions: {boardName: view.game.gameOptions.boardName, expansions: view.game.gameOptions.expansions},
+  // Seats are known by colour only: the players' names stay out of the repo.
+  const anon = (x) => (x.playerName ? {...x, playerName: x.color} : x);
+  const me = {...P(view.thisPlayer), name: view.thisPlayer.color};
+  return {...view, game: {...view.game, awards: view.game.awards.map(anon), milestones: view.game.milestones.map(anon), gameOptions: {boardName: view.game.gameOptions.boardName, expansions: view.game.gameOptions.expansions},
     spaces: view.game.spaces.filter((s) => /^\d\d$/.test(s.id)).map((s) => ({id: s.id, spaceType: s.spaceType, bonus: s.bonus, ...(s.tileType !== undefined ? {tileType: s.tileType} : {}), ...(s.color ? {color: s.color} : {})}))},
-  thisPlayer: me, players: view.players.map((p) => (p.color === me.color ? me : {...P(p), tableau: []}))};
+  thisPlayer: me, players: view.players.map((p) => (p.color === me.color ? me : {...P(p), name: p.color, tableau: []}))};
 }
 
 module.exports = {buildView, trim, SPECS};

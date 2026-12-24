@@ -7,7 +7,13 @@
 //   lookahead(view, db, effects, opts) generation before last: spend now or bank
 //   endgameText(view, db, effects, opts) the plan in at most fifteen lines
 //   priceOfVp(view)                   cheapest M€ per VP from standard projects (all game)
+//   stillBuyable(view, db, effects)   at most five lines of certain VP still for sale now (for the pass guard)
+//   sellWarnings(view, names)         cards about to be sold that are playable now and worth VP
+//   awardVp(view)                     each fundable award: our VP, rivals', price, slots left, verdict
+//   stage(view)                       last generation, the one before, or earlier, from this table's history
 // Rules are from the engine source (src/server): costs, track bonuses, award ties, placement.
+
+const {tableForecast, stepsLeft} = require('./clock.js');
 
 const SP_COST = {'Asteroid:SP': 14, 'Aquifer': 18, 'Greenery': 23, 'City': 25, 'Air Scrapping': 15, 'Build Colony': 17};
 const AWARD_COSTS = [8, 14, 20];
@@ -129,8 +135,61 @@ function maxima(game) {
 
 const tagCount = (tags, t) => (Array.isArray(tags) ? (tags.find((x) => x.tag === t) || {}).count || 0 : (tags || {})[t] || 0);
 
+/**
+ * Where the game is, by how this table's games have ended (`tableForecast` in clock.js).
+ *
+ * `last` when the history gives under 1.5 generations left, or when 4 steps or fewer remain right now;
+ * `penultimate` up to 2.6; `earlier` beyond. `left` counts the current generation.
+ */
+function stage(view) {
+  const f = tableForecast(view.game), now = stepsLeft(view.game);
+  const left = now <= 4 ? 1 : f.left;
+  return {stage: left < 1.5 ? 'last' : left < 2.6 ? 'penultimate' : 'earlier', left, stepsNow: now,
+    text: now <= 4 && f.left >= 1.5 ? `${now} steps left now: this generation ends the game` : f.text};
+}
+
+/**
+ * Every award that can still be funded: what funding it is worth on the standings shown, and whether to.
+ *
+ * Verdict `fund`: we are alone in first and the lead holds. `wait`: we lead, but thinly (in the last generation:
+ * fund it as the last action if still ahead). `never`: a rival gets as much from it as we do, or more.
+ * A lead holds when it is at least one swing per generation left (this one included, by this table's history),
+ * a swing being 10% of the leading score and at least 1; scores are taken as shown, not projected.
+ */
+function awardVp(view, opts = {}) {
+  const g = view.game, me = view.thisPlayer.color, m = menu(view);
+  const funded = (g.awards || []).filter((a) => a.color || a.playerName).length, slotsLeft = 3 - funded;
+  if (slotsLeft <= 0 || (view.players || []).length < 2) return [];
+  const price = m.awardCost ?? AWARD_COSTS[funded], gens = Math.max(1, Math.round((opts.stage || stage(view)).left));
+  const assumes = `a rival gains at most 10% of the leading score (at least 1) on us per generation, ${gens} left by this table's history; scores as shown now`;
+  return (g.awards || []).filter((a) => !a.color && !a.playerName && (a.scores || []).length && (!m.awards || m.awards.has(a.name))).map((a) => {
+    const now = awardPlaces(a.scores, me), mine = (a.scores.find((s) => s.color === me) || {score: 0}).score;
+    const best = a.scores.filter((s) => s.color !== me).sort((x, y) => y.score - x.score)[0];
+    const top = Object.entries(now.rivals).sort((x, y) => y[1] - x[1])[0] || [undefined, 0];
+    const lead = mine - best.score, need = Math.max(1, Math.ceil(0.1 * Math.max(mine, best.score))) * gens;
+    let verdict = 'never', why;
+    if (now.mine === 0) why = 'we place nowhere';
+    else if (top[1] >= now.mine) why = now.mine === 5 ? `tied with ${top[0]}: it gets 5 too` : `helps ${top[0]} more (+${top[1]} against our +${now.mine})`;
+    else if (lead >= need) { verdict = 'fund'; why = `lead of ${lead} over ${best.color} holds (${need} needed)`; }
+    else { verdict = 'wait'; why = `lead of ${lead} over ${best.color} is thin (${need} needed)${gens <= 1 ? ': fund it as the last action if still ahead' : ''}`; }
+    return {name: a.name, price, slotsLeft, mine: now.mine, rivals: now.rivals, rival: top[0], rivalVp: top[1], net: now.mine - top[1], score: mine, lead, safe: lead >= need, verdict, why, assumes};
+  });
+}
+
+/** The award verdicts as lines for the driver. */
+function awardText(view, opts = {}) {
+  const list = awardVp(view, opts);
+  if (!list.length) return 'AWARDS: none can be funded';
+  const L = [`AWARDS: ${list[0].slotsLeft} slot(s) left, next costs ${list[0].price} M€ (5 VP first, 2 VP second, ties all score)`];
+  for (const a of [...list].sort((x, y) => ['fund', 'wait', 'never'].indexOf(x.verdict) - ['fund', 'wait', 'never'].indexOf(y.verdict))) {
+    L.push(`  ${a.verdict.toUpperCase()} ${a.name}: us +${a.mine}${Object.entries(a.rivals).map(([c, n]) => `, ${c} +${n}`).join('')}: ${a.why}`);
+  }
+  L.push(`  assumes: ${list[0].assumes}`);
+  return L.join('\n');
+}
+
 /** Returns VP for us and for each rival if this award were scored on the standings shown (src/server/game/calculateVictoryPoints.ts). */
-function awardVp(scores, me) {
+function awardPlaces(scores, me) {
   const s = [...scores].sort((a, b) => b.score - a.score), out = {};
   if (s.length < 2) return {mine: 0, rivals: {}};
   const firsts = s.filter((x) => x.score === s[0].score);
@@ -214,7 +273,10 @@ function build(view, db, effects, opts = {}) {
     rivalWeight: opts.rivalWeight ?? 1, tr0: p.terraformRating,
     prod0: Object.fromEntries(RES.map((k) => [k, p[k === 'megacredits' ? 'megacreditProduction' : k === 'plants' ? 'plantProduction' : `${k}Production`] || 0])),
   };
-  const ctx0 = {tags: p.tags};
+  P.stage = opts.stage || stage(view);
+  P.last = opts.last ?? P.stage.stage === 'last';
+  // Cards are sold to fund a purchase only when nothing comes after this generation.
+  P.sell = opts.sell ?? P.last;
   // Cards that hold resources, and what the resources are worth.
   const resCard = (name, base, played) => {
     const d = def(name), e = eff(name), vp = (d && d.victoryPoints) ?? (e && e.victoryPoints);
@@ -355,7 +417,6 @@ function build(view, db, effects, opts = {}) {
   }
   P.bulk = bulk;
   P.keep = keep;
-  P.sell = opts.sell !== false;
 
   // Standard projects, at the menu's prices when the menu is there.
   const spCard = (n) => ((m.sp && m.sp.cards) || []).find((c) => c.name === n);
@@ -377,17 +438,14 @@ function build(view, db, effects, opts = {}) {
   P.awardCosts = AWARD_COSTS.map((c) => c + (m.awardCost !== undefined && funded < 3 ? m.awardCost - AWARD_COSTS[funded] : 0));
   P.funded = funded;
   P.claimed = claimed;
-  if (funded < 3 && (view.players || []).length > 1) {
-    for (const a of g.awards || []) {
-      if (a.color || a.playerName || !(a.scores || []).length || (m.awards && !m.awards.has(a.name))) continue;
-      const now = awardVp(a.scores, me);
-      const top = Object.entries(now.rivals).sort((x, y) => y[1] - x[1])[0] || [undefined, 0];
-      const shaken = awardVp(a.scores.map((s) => (s.color === me ? s : {...s, score: s.score + 1})), me);
-      const o = add({id: `aw:${a.name}`, kind: 'award', what: `fund ${a.name}`, cost: {megacredits: P.awardCosts[funded]}, vpFlat: now.mine, rivalVp: top[1], rival: top[0],
-        rivals: now.rivals, sure: shaken.mine === now.mine, constraints: [`${funded}/3 funded`],
-        sideEffects: Object.entries(now.rivals).map(([c, n]) => `${c} +${n} VP`)});
-      if (now.mine === 0) { P.skipped.push({id: o.id, what: o.what, why: 'we place nowhere'}); P.options.pop(); }
-      else if (top[1] * P.rivalWeight >= now.mine) P.skipped.push({id: o.id, what: o.what, why: `helps ${top[0]} more`});
+  for (const a of awardVp(view, {stage: P.last ? {...P.stage, left: 1} : P.stage})) {
+    const o = add({id: `aw:${a.name}`, kind: 'award', what: `fund ${a.name}`, cost: {megacredits: P.awardCosts[funded]}, vpFlat: a.mine, rivalVp: a.rivalVp, rival: a.rival,
+      rivals: a.rivals, sure: a.safe, verdict: a.verdict, constraints: [`${funded}/3 funded`, `${a.verdict}: ${a.why}`],
+      sideEffects: Object.entries(a.rivals).map(([c, n]) => `${c} +${n} VP`)});
+    // A thin lead is funded only when nothing later can overturn it: as the last action of the last generation.
+    if (a.verdict === 'never' || (a.verdict === 'wait' && !P.last)) {
+      P.skipped.push({id: o.id, what: o.what, why: a.verdict === 'never' ? (a.mine === 0 ? 'we place nowhere' : a.mine === 5 ? `tied with ${a.rival}` : `helps ${a.rival} more`) : 'lead too thin'});
+      if (a.mine === 0 || a.verdict === 'wait') P.options.pop();
     }
   }
 
@@ -443,7 +501,6 @@ function build(view, db, effects, opts = {}) {
     oxygen: rivals.reduce((t, o) => t + Math.floor((((o.plants || 0) % 8) + (o.plantProduction || 0)) / 8), 0), oceans: 0, venus: 0};
   P.immediate = opts.immediate ?? (m.has ? Math.max(0, 2 - (p.actionsTakenThisRound || 0)) : 0);
   P.maxActions = opts.maxActions;
-  P.last = opts.last !== false;
   P.S0 = S0(view, P);
   if (P.immediate === 0) rivalsAct(P, P.S0);
   for (const o of P.options) { const r = preview(P, o); o.vp = r.vp; o.tr = r.tr; }
@@ -704,14 +761,16 @@ function planOf(P, steps) {
       sale.gains.megacredits += r.pay.sold;
     }
     plan.push({id: o.id, what: o.what, pay: {...r.pay, ...Object.fromEntries(RES.filter((k) => k !== 'megacredits' && o.fx.spend[k]).map((k) => [k, (r.pay[k] || 0) + o.fx.spend[k]]))},
-      paid: fmtPay(r.pay, o), vp: r.vp, tr: r.tr, rivalVp: r.rival || 0, rival: o.rival, gains: r.gains, notes: [...r.where, ...(o.sure ? [] : ['unsure'])], sure: o.sure});
+      paid: fmtPay(r.pay, o), vp: r.vp, tr: r.tr, rivalVp: r.rival || 0, rival: o.rival, gains: r.gains, notes: [...r.where, ...(o.sure ? [] : ['unsure'])], sure: !!o.sure});
   }
   if (sale) {
     const played = new Set(steps.filter((r) => r.o.kind === 'card').map((r) => r.o.card));
     sale.cards = [...P.bulk, ...P.keep.filter((n) => !played.has(n))].slice(0, sale.gains.megacredits);
     sale.what = `sell patents: ${sale.cards.join(', ')}`;
   }
-  return plan;
+  const thin = (s) => s.id.startsWith('aw:') && !s.sure;
+  for (const s of plan) if (thin(s)) s.notes = ['thin lead: fund it last, and only if still ahead'];
+  return [...plan.filter((s) => !thin(s)), ...plan.filter(thin)];
 }
 
 /** Solves this generation: the plan in order, the VP it buys, what is left, and the price of the dearest VP bought. */
@@ -732,7 +791,7 @@ function searchWide(P, S, opts = {}) {
     .map((o) => ({g: o.group, ratio: (o.vp + o.tr - P.rivalWeight * (o.rivalVp || 0)) / o.cost.megacredits})).sort((a, b) => b.ratio - a.ratio);
   for (const k of [10, 7, 5]) {
     const keep = new Set(paid.slice(0, k).map((x) => x.g));
-    const f = search(P, S, {...opts, allow: (o) => !(o.cost.megacredits > 0) || o.enables || keep.has(o.group)});
+    const f = search(P, S, {...opts, maxNodes: 60000, allow: (o) => !(o.cost.megacredits > 0) || o.enables || keep.has(o.group)});
     if (worth(f) > worth(found)) found = {...f, exact: false, nodes: found.nodes + f.nodes};
     if (f.exact) break;
   }
@@ -766,7 +825,8 @@ function finish(P, found) {
   if (rv.length) assumes.push(`rivals take ${rv.join(', ')} step(s) with heat/plants in hand ${P.immediate ? `after our next ${P.immediate} action(s)` : 'before we act'}`);
   return {plan, vp, net: vp - P.rivalWeight * plan.reduce((t, s) => t + (s.rivalVp || 0), 0),
     left: {megacredits: S.mc, steel: S.st, titanium: S.ti, heat: S.he, plants: S.pl, energy: S.en, cards: unsold},
-    marginal: priced[0], skipped: skipped.filter((x, i, a) => a.findIndex((y) => y.what === x.what) === i), assumes, exact: found.exact, nodes: found.nodes, tr: S.trGain};
+    marginal: priced[0], skipped: skipped.filter((x, i, a) => a.findIndex((y) => y.what === x.what) === i), assumes, exact: found.exact, nodes: found.nodes, tr: S.trGain,
+    last: P.last, stage: P.stage};
 }
 
 /** Every way to turn resources into VP this generation, as data. */
@@ -797,9 +857,9 @@ function lookahead(view, db, effects, opts = {}) {
     return N;
   };
   const run = (allow) => {
-    P.last = false;
+    P.last = P.sell = false;
     const a = search(P, P.S0, {...opts, allow}), now = finish(P, a);
-    P.last = true;
+    P.last = P.sell = true;
     const b = search(P, next(a.end), opts), later = finish(P, b);
     return {now, later, total: now.net + later.net};
   };
@@ -834,7 +894,8 @@ const stepLine = (s, i) => {
 /** The plan in at most fifteen lines: steps in order, VP total, M€ left, and what is not worth doing. */
 function endgameText(view, db, effects, opts = {}) {
   const r = opts.solved || solve(view, db, effects, opts), g = view.game, L = [];
-  L.push(`ENDGAME gen ${g.generation}: best conversion of what we hold now = +${r.vp} VP${r.net !== r.vp ? ` (net ${r.net} after rivals' award VP)` : ''}${r.exact ? '' : ' (search cut short: not proven best)'}`);
+  L.push(`ENDGAME gen ${g.generation}, taken as ${r.last ? 'the LAST generation' : 'NOT the last generation'} (${r.stage.text}): what we hold buys +${r.vp} VP now` +
+    `${r.net !== r.vp ? ` (net ${r.net} after rivals' award VP)` : ''}${r.exact ? '' : ' (search cut short: not proven best)'}`);
   const room = 9, steps = r.plan.map(stepLine);
   if (!steps.length) L.push('nothing here buys VP: pass, or sell patents for the tiebreak');
   L.push(...(steps.length > room ? [...steps.slice(0, room - 1), `${room}+. then: ${r.plan.slice(room - 1).map((s) => s.what).join('; ')}`] : steps));
@@ -894,10 +955,58 @@ function loadEffects() {
   try { return require('../references/card-effects.json'); } catch { return undefined; }
 }
 
-/** Driver entry in the style of clock.js: `T.v` is the view, `T.db` the card data. */
-function endgame(T, opts = {}) {
-  const effects = loadEffects();
-  return endgameText(T.v, T.db, effects, opts) + (opts.lookahead ? '\n' + lookaheadText(T.v, T.db, effects, opts) : '');
+/** Certain VP on sale right now, best first: standard projects, conversions, claimable milestones, playable cards. */
+function buyable(view, db, effects) {
+  // The tracks as they stand (no rival moves assumed) and nothing funded by selling cards.
+  const P = build(view, db, effects, {immediate: 99, sell: false}), out = [];
+  const offered = (name) => !P.menu.sp || ((P.menu.sp.cards || []).some((c) => c.name === name && !c.isDisabled));
+  const spName = {'sp:asteroid': 'Asteroid:SP', 'sp:aquifer': 'Aquifer', 'sp:greenery': 'Greenery', 'sp:city': 'City', 'sp:air': 'Air Scrapping'};
+  for (const o of P.options) {
+    if (!o.sure || !['sp', 'convert', 'milestone', 'card'].includes(o.kind) || o.id.startsWith('colony:')) continue;
+    if (o.kind === 'sp' && !offered(spName[o.id])) continue;
+    const r = apply(P, P.S0, o).sort((a, b) => a.pay.megacredits - b.pay.megacredits)[0];
+    if (!r || r.vp + r.tr <= 0) continue;
+    // Plants left over become a greenery after the last production anyway: converting now only adds the oxygen step.
+    if (o.id === 'conv:plants' && r.tr === 0) continue;
+    const paid = fmtPay(r.pay, o);
+    out.push({id: o.id, what: o.what, megacredits: r.pay.megacredits, vp: r.vp + r.tr,
+      text: `${o.what}: +${r.vp + r.tr} VP for ${paid || 'nothing'}${r.where.length ? ` (${r.where.join(', ')})` : ''}`});
+  }
+  return out.sort((a, b) => a.megacredits / a.vp - b.megacredits / b.vp || b.vp - a.vp);
 }
 
-module.exports = {options, solve, lookahead, endgameText, lookaheadText, priceOfVp, vpPrices, loadEffects, endgame, awardVp};
+/**
+ * At most five lines of VP this seat can still buy right now with what it holds, best first; empty when none.
+ *
+ * Only what is certain: standard projects and conversions that raise an open track or score a tile, milestones
+ * the server marks claimable, and cards the server marks playable whose effects data is complete. Each line can
+ * be afforded on its own, without selling cards; the lines are not a plan and need not all fit together.
+ */
+function stillBuyable(view, db, effects = loadEffects()) {
+  return buyable(view, db, effects).slice(0, 5).map((x) => x.text);
+}
+
+/** Warnings for cards about to be sold that can be played right now for VP; empty when there are none. */
+function sellWarnings(view, names, db, effects = loadEffects()) {
+  const P = build(view, db, effects, {immediate: 99, sell: false}), out = [];
+  for (const name of names) {
+    const best = P.options.filter((o) => o.kind === 'card' && o.card === name).map((o) => ({o, r: apply(P, P.S0, o)[0]}))
+      .filter((x) => x.r && x.r.vp + x.r.tr > 0 && !(P.menu.has && !x.o.sure && !P.menu.play)).sort((a, b) => b.r.vp + b.r.tr - a.r.vp - a.r.tr)[0];
+    if (best) out.push(`${name}: playable now for ${fmtPay(best.r.pay, best.o) || 'nothing'} and worth +${best.r.vp + best.r.tr} VP${best.o.sure ? '' : ' (effects not fully modelled)'}: play it, do not sell it`);
+  }
+  return out;
+}
+
+/** Driver entry in the style of clock.js: `T.v` is the view, `T.db` the card data. */
+function endgame(T, opts = {}) {
+  const effects = loadEffects(), st = stage(T.v);
+  if (st.stage === 'earlier' && !opts.force) {
+    const p = vpPrices(T.v).filter((x) => !x.free)[0];
+    return `ENDGAME: too early to convert (${st.text}). Cheapest VP from a standard project now: ${p ? `${Math.round(p.perVp * 10) / 10} M€ (${p.what})` : 'none'}.`;
+  }
+  const text = endgameText(T.v, T.db, effects, opts);
+  return st.stage === 'penultimate' || opts.lookahead ? `${text}\n${lookaheadText(T.v, T.db, effects, opts)}` : text;
+}
+
+module.exports = {options, solve, lookahead, endgameText, lookaheadText, priceOfVp, vpPrices, loadEffects, endgame, awardVp, awardText, awardPlaces,
+  stage, stillBuyable, buyable, sellWarnings};
