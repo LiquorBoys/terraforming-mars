@@ -4,6 +4,10 @@
 //   node arena.mjs --games 200 --players 4 --policies simple,advised,advised,dummy --concurrency 6 \
 //                  --seed-base 1 --out results.jsonl
 //
+// --procs N plays the games in N processes of this script (process i takes the games whose index is i mod N) and
+// prints one summary. A process is one core: use it when the policies' own thinking is the limit (the summary
+// says what share of a core the arena used). The server is one core as well, and is the limit after that.
+//
 // Policies: random, dummy, simple, advised, each optionally `name:label` where --weights label=file.json
 // gives that instance its weights (e.g. --policies advised:a,advised:b --weights a=a.json --weights b=b.json).
 // The token `open` (or --open-seat NAME) leaves a seat for an outside player: its URL is printed, the bots
@@ -22,7 +26,8 @@
 // template game: created once, never played, listed in seeds.json, and cloned for every game played on that
 // seed. A clone has the same board, milestones, awards, colonies, deck order and dealt hands. Policies rotate
 // over the seats by game index, so each policy meets each deal from different seats.
-import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, statfsSync, unlinkSync, writeFileSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, statfsSync, unlinkSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -37,7 +42,7 @@ function parseArgs(argv) {
   const a = {games: 10, players: 4, policies: 'simple,simple,simple,simple', concurrency: 6, 'seed-base': 1, out: undefined,
     base: 'http://127.0.0.1:8090', 'stall-ms': 30000, weights: [], 'open-seat': undefined, undo: undefined, 'keep-saves': false,
     'db-dir': join(homedir(), 'tm-claude-spike/lab/server/db/files'), 'seeds-file': join(homedir(), 'tm-claude-spike/lab/bot/seeds.json'), quiet: false,
-    'max-tries': 40, boards: BOARDS.join(','), fresh: false, 'min-free-gb': 1, 'allow-uncapped': false};
+    'max-tries': 40, boards: BOARDS.join(','), fresh: false, 'min-free-gb': 1, 'allow-uncapped': false, procs: 1, shard: ''};
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!(k in a)) throw new Error(`unknown option ${argv[i]}`);
@@ -96,19 +101,35 @@ async function post(base, path, body) {
   }
 }
 
-/** Seed -> template game id, kept in a file so that later runs replay the same deals. */
+/**
+ * Seed -> template game id, kept in a file so that later runs replay the same deals.
+ *
+ * Several arena processes may share the file: it is read again before a template is created and merged when written.
+ */
 class Seeds {
-  constructor(file, base, disk) { this.file = file; this.base = base; this.disk = disk; this.map = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; this.pending = new Map(); }
+  constructor(file, base, disk) { this.file = file; this.base = base; this.disk = disk; this.map = {}; this.pending = new Map(); this.stale = new Set(); this.refresh(); }
+  refresh() {
+    try { Object.assign(this.map, JSON.parse(readFileSync(this.file, 'utf8'))); } catch { /* no file yet, or caught mid-write: keep what we have */ }
+    for (const [k, id] of Object.entries(this.map)) if (this.stale.has(id)) delete this.map[k];
+  }
+  remember(key, id) {
+    this.refresh();
+    this.map[key] = id;
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.map, null, 1));
+    renameSync(tmp, this.file);
+  }
   key(seed, players, undo, board) { return `${this.base}|${players}p|${board}|undo=${undo}|${seed}`; }
   /** Creates a game for `names` that is a clone of the seed's template, making the template first if needed. */
   async create(seed, names, {undo, board}) {
     const key = this.key(seed, names.length, undo, board);
     const config = gameConfig(names, {board, undo});
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (!this.map[key]) this.refresh();
       if (!this.map[key]) {
         if (!this.pending.has(key)) {
           this.pending.set(key, post(this.base, '/api/creategame', gameConfig(names.map((_, i) => `T${i}`), {board, undo})).then((g) => {
-            this.map[key] = g.id; writeFileSync(this.file, JSON.stringify(this.map, null, 1)); this.pending.delete(key);
+            this.remember(key, g.id); this.pending.delete(key);
             // A clone reads only the template's save number 0 from history/; its current-state file is dead weight.
             const main = join(this.disk.dir, `${g.id}.json`);
             for (const ms of [0, 2000]) setTimeout(() => { try { unlinkSync(main); } catch { /* not there */ } }, ms).unref();
@@ -120,8 +141,10 @@ class Seeds {
         return await post(this.base, '/api/creategame', {...config, clonedGamedId: this.map[key]});
       } catch (e) {
         if (attempt === 1) throw e;
-        delete this.map[key]; // the template is gone from the server's disk: make a new one (the deal changes)
-        console.error(`seed ${seed}: template missing on the server, creating a new one (${String(e.message).slice(0, 100)})`);
+        // The template is gone from the server's disk (a wipe): make a new one. The deal on this seed changes.
+        if (this.stale.size === 0) console.error(`seed ${seed}: its template game is no longer on the server (${String(e.message).slice(0, 80)}); creating new templates, so these seeds are new deals`);
+        this.stale.add(this.map[key]);
+        delete this.map[key];
       }
     }
     throw new Error('unreachable');
@@ -220,6 +243,7 @@ const se = (x) => { if (x.length < 2) return NaN; const m = mean(x); return Math
 export function summarize(results) {
   const by = new Map();
   const done = results.filter((r) => !r.stalled && r.phase === 'end');
+  if (!done.length) return `no game finished (${results.length} stalled or failed)`;
   for (const r of done) for (const p of r.players) {
     if (!by.has(p.policy)) by.set(p.policy, {rank: [], vp: [], win: [], rejected: 0, moves: 0, counts: {}, reasons: {}});
     const b = by.get(p.policy);
@@ -236,7 +260,7 @@ export function summarize(results) {
   const w = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
   const gens = done.map((r) => r.generations);
   const lines = rows.map((r) => r.map((c, i) => c.padEnd(w[i])).join('  '));
-  lines.push('', `${done.length} finished, ${results.length - done.length} stalled or failed; generations mean ${f(mean(gens), 1)} (min ${Math.min(...gens)}, max ${Math.max(...gens)}); ` +
+  lines.push('', `${done.length} finished, ${results.length - done.length} stalled or failed; generations mean ${f(mean(gens), 1)} ± ${f(se(gens))} (min ${Math.min(...gens)}, max ${Math.max(...gens)}); ` +
     `time per game mean ${f(mean(done.map((r) => r.ms)) / 1000, 1)} s`);
   for (const [name, b] of by) {
     if (!Object.keys(b.counts).length) continue;
@@ -294,8 +318,66 @@ export class Disk {
   }
 }
 
+/** Plays the games in `a.procs` child processes, one shard each, then merges their results and summarizes. */
+async function fanOut(a, argv) {
+  const t0 = Date.now(), disk = new Disk(a['db-dir'], {allowUncapped: a['allow-uncapped']});
+  const watch = setInterval(() => disk.used(), 1000);
+  const strip = (args, names) => args.filter((x, i) => !names.includes(x) && !names.includes(args[i - 1]));
+  const base = strip(argv, ['--procs', '--out']);
+  mkdirSync(dirname(a['seeds-file']), {recursive: true});
+  const parts = Array.from({length: a.procs}, (_, i) => join(dirname(a['seeds-file']), `.arena-shard-${process.pid}-${i}.jsonl`));
+  const children = parts.map((file, i) => spawn(process.execPath, [fileURLToPath(import.meta.url), ...base, '--shard', `${i}/${a.procs}`, '--out', file], {stdio: ['ignore', 'pipe', 'inherit']}));
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const c of children) c.kill(sig); });
+  let cpu = 0, stopped = false;
+  await Promise.all(children.map((c) => new Promise((done) => {
+    let buf = '';
+    c.stdout.on('data', (d) => {
+      buf += d;
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        const m = /^SHARD cpu=(\S+)( STOPPED)?/.exec(line);
+        if (m) { cpu += Number(m[1]); stopped ||= !!m[2]; } else if (line.trim()) console.log(line);
+      }
+    });
+    c.on('close', done);
+  })));
+  clearInterval(watch);
+  const results = [];
+  for (const file of parts) {
+    if (!existsSync(file)) continue;
+    for (const line of readFileSync(file, 'utf8').split('\n')) if (line) { results.push(JSON.parse(line)); if (a.out) appendFileSync(a.out, line + '\n'); }
+    unlinkSync(file);
+  }
+  results.sort((x, y) => x.k - y.k);
+  report(results, a, {wall: (Date.now() - t0) / 1000, cpu, disk, concurrency: `${a.concurrency} in each of ${a.procs} processes`});
+  if (stopped) process.exitCode = 3;
+}
+
+/** Prints the summary, throughput, CPU share, volume use, rejections and failed games of a run. */
+function report(results, a, {wall, cpu, disk, concurrency}) {
+  console.log('\n' + summarize(results));
+  if (!results.length) { console.log(disk.report()); return; }
+  console.log(`${results.length} games in ${wall.toFixed(1)} s = ${(results.length / wall * 60).toFixed(1)} games/minute at concurrency ${concurrency}`);
+  // A process is one core. Near 100% of a core per process, the policies' own thinking is the limit and --procs helps;
+  // well under it, the server (one core too) is the limit and nothing here helps.
+  console.log(`arena used ${cpu.toFixed(1)} s of CPU in ${wall.toFixed(1)} s (${Math.round(cpu / wall * 100)}% of one core)`);
+  console.log(disk.report());
+  const rej = new Map();
+  for (const r of results) for (const x of r.rejections ?? []) { const key = `${x.policy} | <${x.promptType}> ${x.promptTitle} | ${x.error ?? x.threw?.split('\n')[0]}`; rej.set(key, (rej.get(key) ?? 0) + 1); }
+  if (rej.size) { console.log('\nrejected responses:'); for (const [k, n] of [...rej].sort((x, y) => y[1] - x[1]).slice(0, 40)) console.log(`${String(n).padStart(5)}  ${k}`); }
+  const bad = results.filter((r) => r.stalled || r.error);
+  if (bad.length) { console.log('\nstalled or failed games:'); for (const r of bad.slice(0, 20)) console.log(`  seed ${r.seed} game ${r.gameId}: ${r.error ?? JSON.stringify(r.stalled).slice(0, 700)}`); }
+}
+
 export async function main() {
-  const a = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const a = parseArgs(argv);
+  if (a.procs > 1 && !a.shard) {
+    if (a['open-seat'] || a.policies.split(',').includes('open')) throw new Error('--procs is for bot-only runs: an open seat is one game at a time');
+    return fanOut(a, argv);
+  }
+  const [shard, shards] = a.shard ? a.shard.split('/').map(Number) : [0, 1];
   let tokens = a.policies.split(',').map((s) => s.trim()).filter(Boolean);
   if (a['open-seat'] && !tokens.includes('open')) tokens[0] = 'open';
   while (tokens.length < a.players) tokens.push(tokens[tokens.length % Math.max(1, tokens.length)]);
@@ -364,6 +446,7 @@ export async function main() {
   };
   const worker = async () => {
     while (next < a.games && !stopped) {
+      if (next % shards !== shard) { next++; continue; }
       const free = disk.free();
       if (free < minFree) {
         stopped = `STOPPED before game ${next + 1} of ${a.games}: ${(free / 2 ** 30).toFixed(2)} GB free on the server's volume, less than the ${a['min-free-gb']} GB floor. ` +
@@ -377,16 +460,10 @@ export async function main() {
 
   const wall = (Date.now() - t0) / 1000;
   if (ended.length) { await sleep(1500); cleanup(); }
-  console.log('\n' + summarize(results));
-  console.log(`${results.length} games in ${wall.toFixed(1)} s = ${(results.length / wall * 60).toFixed(1)} games/minute at concurrency ${concurrency}`);
-  console.log(disk.report());
-  if (stopped) console.log(stopped);
-  const rej = new Map();
-  for (const r of results) for (const x of r.rejections ?? []) { const key = `${x.policy} | <${x.promptType}> ${x.promptTitle} | ${x.error ?? x.threw?.split('\n')[0]}`; rej.set(key, (rej.get(key) ?? 0) + 1); }
-  if (rej.size) { console.log('\nrejected responses:'); for (const [k, n] of [...rej].sort((x, y) => y[1] - x[1]).slice(0, 40)) console.log(`${String(n).padStart(5)}  ${k}`); }
-  const bad = results.filter((r) => r.stalled || r.error);
-  if (stopped) process.exitCode = 3;
-  if (bad.length) { console.log('\nstalled or failed games:'); for (const r of bad.slice(0, 20)) console.log(`  seed ${r.seed} game ${r.gameId}: ${r.error ?? JSON.stringify(r.stalled).slice(0, 700)}`); }
+  const used = process.cpuUsage(), cpu = (used.user + used.system) / 1e6;
+  if (a.shard) { console.log(`SHARD cpu=${cpu.toFixed(2)}${stopped ? ' STOPPED' : ''}`); if (stopped) console.log(stopped); return; }
+  report(results, a, {wall, cpu, disk, concurrency});
+  if (stopped) { console.log(stopped); process.exitCode = 3; }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main().catch((e) => { console.error(`arena: ${e.message ?? e}`); process.exit(1); });

@@ -43,7 +43,7 @@ function view(p: Record<string, unknown> = {}, game: Record<string, unknown> = {
     game: {generation: 1, phase: 'action', temperature: -30, oxygenLevel: 0, oceans: 0, venusScaleLevel: 0, spaces: spaces(), passedPlayers: [], awards: [], milestones: [], colonies: [], ...game},
     ...extra};
 }
-const pay = (p: Record<string, number>) => protocol.payment(p);
+const pay = (p: Record<string, number | undefined>) => protocol.payment(p);
 const projectInput = (extra: Record<string, unknown> = {}) => ({type: 'projectCard', title: 'Play project card', paymentOptions: {}, microbes: 0, floaters: 0, seeds: 0, graphene: 0,
   lunaArchivesScience: 0, auroraiData: 0, spireScience: 0, kuiperAsteroids: 0, cards: [], ...extra});
 
@@ -65,9 +65,7 @@ describe('lab bot', () => {
   }
 
   it('finds no neighbours, and says so, when the spaces fit no hexagon', () => {
-    const v = view();
-    v.game.spaces = (v.game.spaces as Array<unknown>).slice(0, 40);
-    const b = protocol.board(v);
+    const b = protocol.board(view({}, {spaces: spaces().slice(0, 40)}));
     expect(b.known).toBe(false);
     expect(b.nbrs(b.byId.get('10'))).toEqual([]);
   });
