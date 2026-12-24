@@ -337,6 +337,18 @@
             if (T.v.thisPlayer.megacredits === 0 && T.v.game.generation === 1) for (const r of rows) r.line = r.line.replace(/(?:[;,] )?costs \d+, cash 0/, '').replace(/\), *$/, '), playable once paid for').replace(/\), \[/, ') [');
           } catch (e) { L.push(`${pad}  (no model lines: ${e.message})`); }
         }
+        // Corporations and preludes at the opening: one worth figure each, on the same scale. The opening was
+        // decided in 29 seconds in one audited game, and cost about 5 VP.
+        if (T.v && isNode && /corporation|prelude/i.test(title) && !/play/i.test(title)) {
+          try {
+            const V = require('./value.js'), ctx = V.contextFromView(T.v);
+            for (const c of wf.cards) {
+              const v = V.valueCard(c.name, ctx, {buy: false});
+              const parts = (v.parts || []).filter((p) => Math.abs(p.value) >= 1).map((p) => `${p.what} ${Math.round(p.value)}`).join(', ');
+              model.set(c.name, {line: `model: worth ~${Math.round(v.value)} M€ at the start${parts ? ` (${parts})` : ''}${v.confidence === 'high' ? '' : ' | hand-rated in part: read the card'}`});
+            }
+          } catch (e) { L.push(`${pad}  (no model lines: ${e.message})`); }
+        }
         wf.cards.forEach((c) => {
           L.push(`${pad}  - ${T.cardLine(c)}`);
           const m = model.get(c.name);
