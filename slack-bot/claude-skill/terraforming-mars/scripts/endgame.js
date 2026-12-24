@@ -320,7 +320,7 @@ function build(view, db, effects, opts = {}) {
       else if (vp && typeof vp === 'object') {
         if (vp.resourcesHere !== undefined || vp.tag) { /* scored in the simulation */ }
         else if (vp.cities !== undefined && vp.all) vpFlat = Math.floor(((view.players || []).reduce((t, o) => t + (o.citiesCount || 0), 0) + fx.cities) / (vp.per || 1));
-        else if (vp.colonies !== undefined && vp.all) vpFlat = Math.floor((g.colonies || []).reduce((t, x) => t + x.colonies.length, 0) / (vp.per || 1));
+        else if (vp.colonies !== undefined && vp.all) vpFlat = Math.floor(((g.colonies || []).reduce((t, x) => t + x.colonies.length, 0) + (b && b.colonies && b.colonies.buildColony ? 1 : 0)) / (vp.per || 1));
         else { unsure = true; notes.push('VP rule not modelled'); }
       }
       const o = add({id: `card:${name}${branches.length > 1 ? '#' + i : ''}`, group: `card:${name}`, kind: 'card', card: name,
@@ -717,7 +717,26 @@ function planOf(P, steps) {
 /** Solves this generation: the plan in order, the VP it buys, what is left, and the price of the dearest VP bought. */
 function solve(view, db, effects, opts = {}) {
   const P = build(view, db, effects, opts);
-  return finish(P, search(P, P.S0, opts));
+  return finish(P, searchWide(P, P.S0, opts));
+}
+
+/**
+ * Searches all options; when that is cut short, searches again over only the options with the best VP per M€
+ * (everything that costs no M€ stays in) and keeps the better plan, marked as not proven best.
+ */
+function searchWide(P, S, opts = {}) {
+  let found = search(P, S, opts);
+  if (found.exact) return found;
+  const worth = (f) => f.steps.reduce((t, r) => t + r.vp + r.tr - P.rivalWeight * r.rival, 0) + finalGreenery(P, f.end).vp;
+  const paid = P.options.filter((o) => o.cost.megacredits > 0 && !o.enables)
+    .map((o) => ({g: o.group, ratio: (o.vp + o.tr - P.rivalWeight * (o.rivalVp || 0)) / o.cost.megacredits})).sort((a, b) => b.ratio - a.ratio);
+  for (const k of [10, 7, 5]) {
+    const keep = new Set(paid.slice(0, k).map((x) => x.g));
+    const f = search(P, S, {...opts, allow: (o) => !(o.cost.megacredits > 0) || o.enables || keep.has(o.group)});
+    if (worth(f) > worth(found)) found = {...f, exact: false, nodes: found.nodes + f.nodes};
+    if (f.exact) break;
+  }
+  return found;
 }
 
 function finish(P, found) {
@@ -734,7 +753,8 @@ function finish(P, found) {
     if (inPlan.has(o.group) || skipped.some((x) => x.id === o.id || x.id === o.group)) continue;
     if (o.kind === 'card') {
       const price = o.cost.megacredits, got = o.vp + o.tr;
-      skipped.push({id: o.group, what: o.card, why: o.req.some((r) => !reqOk(P, S, r)) ? 'requirement not met' : got <= 0 ? 'no VP now' : `dearer: ${Math.round(price / got)} M€/VP`});
+      const funds = P.S0.mc + (o.payWith.steel ? P.S0.st * P.sv : 0) + (o.payWith.titanium ? P.S0.ti * P.tv : 0) + (P.sell ? P.bulk.length + P.keep.length - 1 : 0);
+      skipped.push({id: o.group, what: o.card, why: o.req.some((r) => !reqOk(P, S, r)) ? 'requirement not met' : price > funds ? 'cannot afford it' : got <= 0 ? 'no VP now' : `dearer: ${Math.round(price / got)} M€/VP`});
     } else if (o.kind === 'sp' && o.vp + o.tr <= 0) {
       const k = Object.keys(o.fx.raise)[0];
       skipped.push({id: o.id, what: o.what.replace('standard project ', ''), why: k && tracks[k] && tracks[k][0] >= tracks[k][1] ? tracks[k][2] : o.fx.oceans && P.S0.W >= P.max.oceans ? 'oceans at maximum' : 'no VP now'});
