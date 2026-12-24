@@ -44,16 +44,22 @@ the steps left now are used and `ctx.gensLeftSource` is `table-now`.
 - Everything else by what it converts to: 8 heat to a temperature step, 8 plants to a greenery (VP, TR while
   oxygen is open, placement bonus), steel and titanium at 0.8 and 0.9 of face value, a drawn card 3.5.
   Conversions made later are weighted by the chance the track is still open then.
-- **Actions**: one use a generation, the current one included, each later use at 0.85. A two-step action
-  (add resources, spend resources) is priced by its cycle. Uses that give up production or raise a global are
-  capped by the production the player has and by a 35% share of the steps left.
+- **Actions**: one use a generation, the current one included, each weighted by how often such an action really
+  gets used (measured: by what the action is for and whether a use costs a resource; table below). A two-step
+  action (add resources, spend resources) is priced by its cycle; a card that turns its resources into something
+  is also credited a little for the resources other cards and colonies send it. Uses that give up production or
+  raise a global are capped by the production the player has and by a 35% share of the steps left.
+- **Discounts** are priced by the cards the holder still has to play: the measured number a player plays in a
+  generation rises from 2.3 with six phases left to 5.2 in the last one.
 - **Requirements**: an unmet one delays the card (global tracks at the pace they must close; 1.2 generations
   per missing tag); the card is valued at that later time, discounted, times 0.9 per generation waited. A
   closed window is worth 0.
 - **Tags**: a small baseline per tag, plus what the context shows: tableau cards that trigger on the tag,
   cards scoring per tag, held cards whose requirement the tag brings closer.
 - **Milestones and awards** (only with a context built from a view): a card that completes an open
-  milestone is credited (5 VP - 8 M€) x 0.6; one that passes an award leader 3 VP x 0.7 if funded.
+  milestone is credited (5 VP - 8 M€) x 0.6; one that passes an award leader 3 VP x 0.7 if funded. Only for the
+  40 milestones and 33 awards whose score is a plain count of something the card adds (`MA_RULES`, each read
+  from its class): sets, distinct kinds, maxima and board positions are never credited.
 
 Unit values for a typical player (M€ now):
 
@@ -62,25 +68,77 @@ Unit values for a typical player (M€ now):
 | VP | 5.2 | 7.9 | 12 | 12 |
 | TR | 9.8 | 11.5 | 14 | 12 |
 | +1 M€ / steel / titanium production | 4.6 / 7.4 / 12.6 | 3.6 / 5.8 / 9.7 | 2 / 3.2 / 5.4 | 0 |
-| +1 plant / energy / heat production | 11.6 / 6.7 / 4.9 | 10.2 / 5.1 / 4.1 | 5.7 / 1.9 / 2.1 | 0 |
-| 1 plant / energy / heat | 1.9 / 1.6 / 1.0 | 2.3 / 1.7 / 1.2 | 3.1 / 2.0 / 1.5 | 1.5 / 0.6 / 0 |
-| ocean / greenery / city tile | 12.3 / 16.5 / 13.4 | 14 / 20.9 / 19.4 | 16.5 / 27.5 / 22.4 | 2.5 / 13.5 / 16.4 |
+| +1 plant / energy / heat production | 12.0 / 7.2 / 5.4 | 10.5 / 5.6 / 4.6 | 5.8 / 2.3 / 2.5 | 0 |
+| 1 plant / energy / heat | 1.9 / 1.6 / 1.0 | 2.4 / 1.7 / 1.2 | 3.2 / 2.0 / 1.5 | 1.6 / 0.6 / 0 |
+| ocean / greenery / city tile | 14.3 / 17.1 / 15.7 | 16 / 21.5 / 22.1 | 18.5 / 28.1 / 32 | 4.5 / 14.1 / 23 |
 
 ## Weights
 
-All in `WEIGHTS` at the top of `value.js`, each with a comment saying where its default comes from; nothing
-else is tunable. The ones that move the ranking most:
+All in `WEIGHTS` at the top of `value.js`, each with a comment saying where its value comes from; nothing else
+is tunable. Since 2026-12-24 a weight is either **measured** (its comment cites the figure and n) or a **guess**
+(a reasoned default nothing in the record can check).
 
-| weight | default | from |
+`node claude-lab/ledger/weights-drift.mjs` (after `build-ledger.mjs`) prints every measurable weight beside the
+current measurement, its n, and the value the evidence supports; a line marked DRIFT is a default more than two
+standard errors and 10% away from what the games say. It also lists the hand ratings with three or more plays
+against what those plays returned. Run it when games have accumulated; nothing needs rereading.
+
+How a measurement moves a weight: `new = old + w x (measured - old)`, `w = n / (n + k)`,
+`k = (sd of one observation / 30% of the old value)^2`. A steady figure seen often replaces the guess; a noisy
+one seen a few times barely moves it. `n` counts cards, players or games, never generation-slots.
+
+### Measured (14 games, 2,070 card rows; ledger of 2026-12-24)
+
+| weight | was | now | measured | n |
+|---|---|---|---|---|
+| `oceanBonus` | 2.5 | 4.5 | 4.68 M€ logged with the tile | 48 cards placing one ocean |
+| `cityBonus` | 2 | 3.2 | 3.60 | 60 cards placing one city |
+| `greeneryBonus` | 1.5 | 2.1 | 3.26 (sd 2.3, so it moves little) | 13 |
+| `specialTileBonus` | 2 | 4.1 | 4.56 | 56 |
+| `cityVpEarly`, `cityVpGens` | 2.2 over 4 phases | 2.4 over 2 | 2.42 VP with 4+ phases left; 2.56 / 2.50 / 3.00 with 1 / 2 / 3 | 33; 9 / 8 / 4 cities |
+| `cityVpLate` | 1.2 | 1.65 | 1.80 VP for a city placed in the last generation | 10 |
+| `cardsPlayedByPhasesLeft` (was `cardsPlayedPerGen` 3) | 3 flat | 5.2, 4.2, 3.75, 3.3, 2.65, 2.4, 2.35 | 5.58, 4.32, 3.80, 3.34, 2.63, 2.37, 2.34 cards with 0, 1, ... 6+ phases left | 14 games each |
+| `discountHolderBoost` | none | 1.25 | 1.28: a discount holder plays that many times the cards others play at the same point | 47 holders |
+| `actionUseLater` (was `actionUseProb` 0.85) | 0.85 | free / paid: VP resource 0.96 / 0.90, track 0.75 / 0.57, other 0.92 / 0.75 | 0.96 / 0.90, 0.74 / 0.56, 0.92 / 0.75 of later generations used | 61 / 18, 20 / 30, 118 / 51 cards |
+| `actionUseFirstGen` | 1 | free 0.95, paid 0.76 | 0.95, 0.75 used in the generation played | 242, 114 cards |
+| `converterInflowPerGen` | none | floater 0.25, microbe 0.2 | 0.53 and 0.45 a generation reach a converter from other cards and colonies; half is credited | 51, 18 cards |
+| `tempClosesEarly` | 0.2 | 0.1 | 0.08 of a game left when temperature closes (oceans close first here) | 14 games; also `priors/PRIORS.md` |
+| `venusStepsPerGen` | 1.2 | 1.4 | 1.44 | 14 games |
+| `tradesPerGen` | 0.8 | 0.52 | 0.51 per player-generation (an upper bound per fleet) | 14 games |
+| `coloniesPerGenPerPlayer`, `citiesPerGenPerPlayer` | 0.25, 0.30 | 0.14, 0.27 | 0.13, 0.27 | 14 games |
+| `actionUseProb` (hand-written actions, feeders) | 0.85 | 0.85 | 0.85 per card (0.88 without the Claude seat, 0.54 for it alone) | 339 cards |
+| `tagAffinity` | 1.5 | 1.5 | 1.12 to 2.12 by tag, mean 1.56: an upper bound, so not moved | 10 tags (`priors/`) |
+| `lastGenPrior` | 8.5 | 8.5 | 8.71 (median 8.5), within one s.e. | 14 games |
+
+"Paid" means some option of the action spends a standard resource. The split matters more than the kind: the
+actions skipped are the ones that cost M€, metal or energy each time, and track-raisers stop when the track closes.
+
+Hand ratings re-rated because every effect of the card is in the log (`card-overrides.json`, each reason cites
+the plays): Red Ships 23.0 rated against 10.0 realized (6 plays), Hospitals 32.9 / 23.1 (4), Public Plans
+13.4 / 18.2 (9), Mining Rights 8.3 / 12.5 (4), Robotic Workforce 10.9 / 6.4 (8), Standard Technology 12.5 / 7.5
+(5), Insulation 7.6 / 0.5 (3), Venus Orbital Survey 6.9 / 2.5 (5), Pets 19.5 / 27.9 (7), Venusian Animals
+28.8 / 46.9 (6, moved half-way), Urbanized Area 20.3 / 26.7 (3). A rating may now give `v0`, the worth when played
+in the last generation, for cards that pay per use.
+
+What the calibration did to the ledger's own gaps (M€ a card, realized minus predicted): discounts +4.9 to
++0.1 (96 rows), city tiles +3.2 to +0.1 (115), ocean bonus +3.1 to +1.0 (70), greenery and special tiles +2.7 to
++0.9 (61), VP hosts with an action +1.7 to +0.9 (104). Still open: actions that raise a track and cost a
+resource realize 27.1 against 18.5 predicted (35 rows; cause not isolated), and hosts fed only by triggers 31.8
+against 26.6 (28 rows of 7 cards, two of them re-rated).
+
+### Still guesses
+
+| weight | value | from |
 |---|---|---|
 | `reinvestRate`, `flatGens` | 0.15, 2 | printed cards sell 1 M€ production for about 4.5 M€ with the card bought; at 0.15 such a card breaks even in generation 2 |
-| `vpEnd` | 12 | the standard projects: greenery 23 for VP + TR, asteroid 14 for a TR. This table closes 9 or more steps in its last generation, so that is the price actually paid |
-| `card` | 3.5 | 3 M€ to keep a researched card |
-| `cardsPlayedPerGen` | 3 | 25 to 30 project cards over a game; prices every discount |
-| `actionUseProb` | 0.85 | the seat left an action or its resource unused seven times in six audited games |
-| `delayProbPerGen` | 0.9 | games here end a generation earlier than a capacity forecast says, one time in three |
-| `typicalMetalProd` | steel 2, titanium 1.5 | prices Advanced Alloys for a player with no production yet |
-| `milestoneClaimProb`, `awardFundedProb` | 0.6, 0.7 | the audits: milestones lost by one step or left unclaimed with the cash in hand |
+| `vpEnd` | 12 | the standard projects: greenery 23 for VP + TR, asteroid 14 for a TR. The ledger prices both columns with it, so it cannot test it; `priors/` measures 6.7 M€ a VP as an average over a last generation, which is not the marginal price |
+| `card`, `steelUse`, `titaniumUse`, `plantUse`, `heatUse` | 3.5, 0.8, 0.9, 0.9, 0.85 | prices; the ledger uses them on both sides |
+| `delayProbPerGen`, `gensPerMissingTag`, `missingTagProb` | 0.9, 1.2, 0.9 | the hand is not recorded, so how long a card waited is unknown |
+| `typicalMetalProd`, `metalBonusPerGen` | steel 2, titanium 1.5; 0.5 each | prices Advanced Alloys for a player with no production yet (3 plays in the ledger: 20.2 realized, 15.3 predicted) |
+| `actionTrackShare` | 0.35 | only Aquifer Pumping (2 plays) speaks to it |
+| `milestoneClaimProb`, `awardFundedProb`, `awardUnfundedProb` | 0.6, 0.7, 0.15 | the audits; `priors/` has the funder first or tied in 68% of 38 awards, a different event |
+| `tag` baselines, `unlockTag`, `resourceVp`, `colonyBase`, `colonyPerGen`, `tradeNet` | | no realized counterpart in the log |
+| hand ratings without a complete log | 176 of 187 | a lower bound only: `weights-drift.mjs` lists the 46 with three or more plays. None is under its bound by two s.e. except Sponsored Academies, Established Methods and Kaguya Tech, where what the log misses is a cost |
 
 ## Data
 
@@ -113,14 +171,14 @@ disagree by more than 5 M€ or 30%.
 ## Not modelled
 
 - Opponents' hands, and anything about what the table will do except the pace of the global tracks.
-- Board position: a city is 2.2 VP early and 1.2 late wherever it goes; ocean and greenery bonuses are averages.
+- Board position: a city is 2.4 VP early and 1.65 in the last generation wherever it goes; ocean and greenery bonuses are averages.
   `place.js` knows the board.
 - Colonies beyond flat figures (a colony 5 M€ plus 1.2 a generation, a trade nets 4).
 - Cash: `net` does not ask whether the card can be paid for (`handLines` and `draftLines` say so in words).
 - Combinations inside the hand, except tag requirements. Two cards that only work together are each valued alone.
 - Turmoil, Moon, Underworld, Pathfinders effects: value 0 and `low` confidence.
 - Triggers are hand-listed (`TRIGGERS`, 22 tableau cards). A custom card not in it gives no tag synergy.
-- Awards and milestones that do not count tags, events, cards, cities, metal or M€ production, or card resources.
+- Awards and milestones that are not a plain count (sets, distinct kinds, maxima, positions): never credited.
 - A rating in `card-overrides.json` without an `effect` is for a typical player and ignores the context
   (Robotic Workforce is worth the same whatever buildings are in play).
 
