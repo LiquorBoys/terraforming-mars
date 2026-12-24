@@ -381,7 +381,20 @@
         else L.push(pad + '  ' + wf.spaces.join(','));
         break;
       case 'amount': L.push(`${head} min ${wf.min} max ${wf.max}`); break;
-      case 'player': L.push(`${head} players: ${wf.players.join(',')}`); break;
+      case 'player': {
+        L.push(`${head} players: ${wf.players.join(',')}`);
+        // Who to hit: each candidate's score and what they hold, leader first. Taking from the player in last
+        // place helps the leader as much as it helps us.
+        if (T.v) try {
+          const me = T.v.thisPlayer.color, vpOf = (o) => o.victoryPointsBreakdown?.total ?? o.terraformRating;
+          const rows = wf.players.map((c) => T.v.players.find((o) => o.color === c)).filter(Boolean).sort((a, b) => vpOf(b) - vpOf(a));
+          const top = Math.max(...T.v.players.filter((o) => o.color !== me).map(vpOf));
+          for (const o of rows) {
+            L.push(`${pad}  - ${o.color}${o.color === me ? ' (US)' : ''}: VP ${vpOf(o)}${o.color !== me && vpOf(o) === top ? ' LEADER among rivals' : ''} | MC ${o.megacredits}(+${o.megacreditProduction}) plants ${o.plants}(+${o.plantProduction}) heat ${o.heat}(+${o.heatProduction}) steel ${o.steel} ti ${o.titanium} energy ${o.energy}(+${o.energyProduction})${o.plants >= 8 ? ' | has a greenery in hand (8+ plants)' : ''}`);
+          }
+        } catch { /* the list above is enough to answer */ }
+        break;
+      }
       case 'delegate': L.push(`${head} players: ${wf.players.join(',')}`); break;
       case 'party': L.push(`${head} parties: ${wf.parties.join(', ')}`); break;
       case 'payment': L.push(`${head} amount ${wf.amount} options ${JSON.stringify(wf.paymentOptions || {})}`); break;
