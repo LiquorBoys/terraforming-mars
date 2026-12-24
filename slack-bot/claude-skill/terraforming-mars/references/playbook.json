@@ -1,0 +1,733 @@
+{
+  "about": [
+    "The seat's playbook: the source of truth. playbook.md is rendered from this file by slack-bot/tools/render-playbook.mjs and is what the seat reads.",
+    "A principle earns its place by evidence from audited games or by arithmetic the driver already does. Each evidence entry is one moment in one audited game at which the principle applied; vp is the auditor's estimate of what following it was worth there (positive: following gained, or not following lost, that much; negative: following it cost; null: no estimate). Estimates within one game overlap and do not add up to a score.",
+    "Ledgers are computed from the evidence by slack-bot/tools/playbook-update.mjs, which applies one audit at a time and moves principles on trial by the thresholds below. Nobody edits a ledger by hand, and the seat edits nothing here.",
+    "Games are named by name and date, never by a server id.",
+    "`{name}` in a principle's text is replaced by the number of that name from its \"numbers\", which says where the number comes from."
+  ],
+  "thresholds": {
+    "promoteGames": 2,
+    "promoteVp": 3,
+    "retireVp": -3,
+    "expireGames": 6,
+    "maxActive": 25
+  },
+  "thresholdsWhy": [
+    "promoteGames, promoteVp: on trial -> active once it applied in 2 audited games and the sum of vp over its evidence is +3 or more. Two games because a rule drawn from one game is what the old lessons were; 3 VP because the auditors estimate in steps of 0.5 to 1 VP that overlap within a game, so less is inside their noise.",
+    "retireVp: on trial -> retired once it applied in 2 games and that sum is -3 or worse: following it costs.",
+    "expireGames: on trial -> retired when 6 audited games have been applied since it went on trial without promoting it. This is what keeps the file from only growing. For the principles seeded from the first six audits the count starts after those six, because they were audited before the playbook existed.",
+    "maxActive: render-playbook --check fails above it. An active principle is moved only by a person."
+  ],
+  "games": [],
+  "principles": [
+    {
+      "id": "stock-needs-sink",
+      "moment": "opening",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "a corporation, prelude or card would add steel, titanium, energy or card resources (floaters, microbes) every generation",
+      "do": "Before taking it, name the cards in hand or on offer that turn that resource into VP or TR; with none, count the income as nothing. Put free card resources on the card where they score",
+      "why": "Steel and titanium pay only for building and space cards and standard projects take only M€: 13 steel and 11 floaters were left over at the end of two games",
+      "enforcedBy": "`stocks` (NO SINK, repeated as STOCK ALERTS whenever our menu is open); the opening prompt prices corporations and preludes",
+      "origin": [
+        "lessons.md Checklist 3 (every stockpile has a sink)",
+        "lessons.md 2 (price cards in what we would pay with)",
+        "lessons.md 9 (convert everything)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "open-milestone-tags",
+      "moment": "opening",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "choosing the starting hand while the plan names a milestone to race",
+      "do": "Count the tags or resources for it in the corporation, preludes and cards being kept; keep the offered cards that carry them, and do not name a milestone for which the kept hand holds under {minShare} of the requirement",
+      "why": "A milestone is 5 VP for 8 M€ and a kept card costs 3 M€: two power cards discarded at setup were the difference in a race lost by 16 seconds",
+      "numbers": [
+        {
+          "name": "minShare",
+          "value": "half",
+          "source": "the audit of Rarefied Neutron Signal (2026-12-06), E1; a judgment, not measured"
+        }
+      ],
+      "enforcedBy": "`ma` and `races` at setup (each seat's count per milestone); nothing checks the hand at `initial`",
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "draft-own-net",
+      "moment": "draft",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "choosing a card from a draft pack",
+      "do": "Take the highest net on the » lines among the cards the line says we can play, and pay for, by the forecast last generation. A card we cannot play in time or will not have the cash for is worth nothing to us: spend that pick on what the receiver wants most",
+      "why": "9 to 11 of the 21 to 27 picks in each of three audited games were never bought, and nine picks priced by eye cost 14.5 VP",
+      "enforcedBy": "the `MODEL` summary and the » line under each pack card (net M€, playable now or what is missing; scripts/value.js)",
+      "origin": [
+        "lessons.md 3 (let strong cards steer the plan; minimum requirements open later, maximum ones expire)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "draft-receiver",
+      "moment": "draft",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "about to pass the rest of a pack",
+      "do": "Read on each » line what the card nets the seat receiving the pack. Take a card marked `!!`, or one that completes that seat's milestone or feeds its corporation or an award it leads, unless our own best card nets more than the difference",
+      "why": "Denial costs nothing when our own pick is marginal: five packs in four games gave the receiver 17 VP, 11 of them to the winner of one game",
+      "enforcedBy": "the receiver part of the » line and its `!!` mark; `pick` records what we pass in passed.md and `rivals` reads it back",
+      "origin": [
+        "lessons.md 8 (pick by delta: our gain plus denial of the receiver)",
+        "lessons.md 4 (draft memory)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "buy-by-net",
+      "moment": "purchase",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "buying cards at the research purchase ({cardBuy} M€ each)",
+      "do": "Buy each card whose » line shows a positive net and that has a generation in which it will be played (requirement met by then on the forecast, cash or metal in the rolling schedule); buy nothing else. An empty purchase with such a card on offer needs a written reason",
+      "why": "Both directions cost: 6 to 21 M€ a game went on cards that returned nothing, and three drafted cards left unbought for 3 M€ each were worth 7.5 VP (one alone was 16 plants)",
+      "numbers": [
+        {
+          "name": "cardBuy",
+          "value": 3,
+          "source": "rules: the cost of keeping a researched card"
+        }
+      ],
+      "enforcedBy": "the » line at the buy prompt (net after the 3 M€ and the play; what is missing if it cannot be played); `IN HAND SINCE GEN n` in `brief`",
+      "origin": [
+        "lessons.md 2 (unplayed cards are pure loss)",
+        "lessons.md 8 (every buy must be a likely play; under-buying is as bad as over-buying)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "production-cutoff",
+      "moment": "purchase",
+      "status": "active",
+      "basis": "arithmetic",
+      "when": "buying or playing a card whose value is production",
+      "do": "Count the production phases left on the earlier of `clock`'s two forecasts: one step of M€ production returns 1 M€ per phase. With {flatGens} phases or fewer left buy no production; from `!! ONE MORE GENERATION` on, only VP, TR and tiles",
+      "why": "A 10 M€ card for +2 M€ production needs five phases to return its cost, and this table's games last {tableGens} generations",
+      "numbers": [
+        {
+          "name": "flatGens",
+          "value": 2,
+          "source": "scripts/value.js WEIGHTS.flatGens"
+        },
+        {
+          "name": "tableGens",
+          "value": "7 to 12, usually 8 or 9,",
+          "source": "scripts/clock.js THIS TABLE'S HISTORY, 14 recorded games"
+        }
+      ],
+      "enforcedBy": "the » line (value.js prices production by the phases left); `clock` THIS TABLE'S HISTORY; the `!! ONE MORE GENERATION` and `!! LAST GENERATION` lines",
+      "origin": [
+        "lessons.md Long-horizon arc (income is only worth its conversion)",
+        "lessons.md Closing protocol (2)",
+        "lessons.md 2 (time decay)"
+      ],
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "greenery-sp-benchmark",
+      "moment": "purchase",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "about to spend {bigSpend} M€ or more on cards in the second half of the game",
+      "do": "Price the Greenery standard project on the best `RANKED` space first ({greenerySp} M€: 1 VP for the tile, 1 TR while oxygen is open, 1 VP per adjacent city of ours, 2 M€ back per adjacent ocean) and buy the cards only if they give more VP per M€",
+      "why": "Beside one city of ours with oxygen open the project is 3 VP for 23 M€, 7.7 each; 22 M€ of cards bought instead gave 1 VP",
+      "numbers": [
+        {
+          "name": "greenerySp",
+          "value": 23,
+          "source": "rules: the Greenery standard project"
+        },
+        {
+          "name": "bigSpend",
+          "value": 20,
+          "source": "the audit of Rarefied Neutron Signal (2026-12-06), E2: the size of the purchase it displaced; a judgment"
+        }
+      ],
+      "enforcedBy": "`endgame` lists the project with its VP, but only in the last two generations; before that nothing compares it",
+      "origin": [
+        "lessons.md 2 (compare cost per unit across all routes)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "action-cards-used",
+      "moment": "action",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "a blue card with an action is in play, or about to be played",
+      "do": "Use every action each generation that the pass refusal does not mark \"not worth it\", and keep the resource it spends (do not pay the last titanium or steel into a card). Do not play an action card without a rule for its action in the tree",
+      "why": "An action is paid for once and pays every generation: four cards in three games were used zero to two times in four to eight generations",
+      "enforcedBy": "`pass` refuses and names the card actions still unused (NOT PASSED), in a batch or tree as well, where `--force` is ignored",
+      "origin": [
+        "lessons.md Checklist 6 (every action source gets used every generation)",
+        "lessons.md 3 (pair every capacity with its fuel)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "trade-idle-fleet",
+      "moment": "action",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "our menu offers a trade and a fleet is idle",
+      "do": "Price the best colony track net of the fee (9 M€, 3 energy or 3 titanium) and with our colony bonus; trade before a marginal card play when it nets {tradeNet} M€ or more, or when a seat ahead of us can take that track. Count only what still converts before the end",
+      "why": "The seat traded 0 to 3 times a game against 3 to 11 for each rival; one skipped trade was 13 heat, a TR, for 3 titanium",
+      "numbers": [
+        {
+          "name": "tradeNet",
+          "value": 4,
+          "source": "scripts/value.js WEIGHTS.tradeNet"
+        },
+        {
+          "name": "guardEnergy",
+          "value": 3,
+          "source": "scripts/tm.js leftUndone: the pass refusal fires at 3 energy"
+        },
+        {
+          "name": "guardCash",
+          "value": 15,
+          "source": "scripts/tm.js leftUndone: or at 15 M€"
+        }
+      ],
+      "enforcedBy": "`pass` refuses while a fleet is idle and {guardEnergy} energy or {guardCash} M€ is in hand; the trade prompt shows each track's value",
+      "origin": [
+        "lessons.md Checklist 6 (the trade fleet)",
+        "lessons.md 7 (trade only with cheap fuel, for resources that convert)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "accumulator-early",
+      "moment": "action",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "a card that scores VP per resource and adds one with its own action is in hand and playable",
+      "do": "Play it in the first generation it can be played, ahead of production and draw cards, and use its action every generation",
+      "why": "Each generation in hand loses one action: Cloud Tourism, held four generations, ended on 24 floaters where 35 were to be had, 8 VP against 11",
+      "enforcedBy": "the » line in `brief` (value.js prices the uses left) and `IN HAND SINCE GEN n`; nothing refuses",
+      "origin": [
+        "lessons.md 2 (accumulators scale with the clock)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "rival-reactive-cards",
+      "moment": "action",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "about to place a city, greenery or ocean, or play a tag, while a rival has a card in play that reacts to it",
+      "do": "Read `RIVAL CARDS THAT REACT` in `brief` and take what the play gives them, or costs us, off its value before playing",
+      "why": "One city card took a rival's Vermin to 10 animals, which costs every player 1 VP per city: 6 VP for our six cities",
+      "enforcedBy": "`brief` lists RIVAL CARDS THAT REACT TO WHAT ANYONE DOES; nothing refuses the play",
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "plants-exposed",
+      "moment": "action",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "plants in stock reach 8, or would sit at 5 to 7 through the rivals' turns while one of them has removed plants this game",
+      "do": "Convert 8 plants as the first action. Time plant gains to land in the turn that converts them",
+      "why": "8 plants are a greenery (1 VP, 1 TR while oxygen is open, 1 VP per adjacent city of ours); seven left through one round lost six",
+      "enforcedBy": "STOCK ALERTS flags 8 or more plants and `pass` refuses while plants convert; nothing warns at 5 to 7",
+      "origin": [
+        "lessons.md 4 (exposed stock is a target)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "city-early",
+      "moment": "action",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "we have no city on Mars and `clock` shows {cityVpGens} or more generations left",
+      "do": "Place the first city (a card, or the 25 M€ standard project) on the top `RANKED` space and put our greeneries beside it from then on",
+      "why": "A greenery beside our own city is 2 VP instead of 1; the model scores a city {cityVpEarly} VP when placed that early against {cityVpLate} late",
+      "numbers": [
+        {
+          "name": "cityVpGens",
+          "value": 4,
+          "source": "scripts/value.js WEIGHTS.cityVpGens (a default, not measured)"
+        },
+        {
+          "name": "cityVpEarly",
+          "value": 2.2,
+          "source": "scripts/value.js WEIGHTS.cityVpEarly (a default, not measured)"
+        },
+        {
+          "name": "cityVpLate",
+          "value": 1.2,
+          "source": "scripts/value.js WEIGHTS.cityVpLate (a default, not measured)"
+        }
+      ],
+      "enforcedBy": "`RANKED` at every tile prompt (place.js) and the » line on city cards; nothing checks the timing",
+      "origin": [
+        "lessons.md Checklist 2 (board VP: first city early)",
+        "lessons.md 3 (diversify VP)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "read-then-act",
+      "moment": "draft",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "any prompt is open: the opening hand, a draft pack, a purchase, a turn",
+      "do": "Read the driver's lines for that prompt (`MODEL` and » lines, `RANKED`, the last line of a refusal) before answering it, and never chain a game action after a wait in one command",
+      "why": "Picks went in 2 to 12 seconds after each pack and the opening hand in 17 to 29, while the seat used under half the clock of any other player",
+      "enforcedBy": "the numbers are printed with the prompt and a refusal is the last line of its output; nothing makes the seat read them",
+      "origin": [
+        "lessons.md 11 (read every returned prompt; when a plan's premise breaks mid-turn, stop and re-decide)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "milestone-first",
+      "moment": "awards",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "`races` shows an open milestone as claimable now, BUYABLE, or one or two short",
+      "do": "Add up the M€ to finish it from card actions and playable cards in hand, the {claimCost} M€ claim included. If that gets there before the nearest rival's next turn, make those plays and the claim the first actions of the turn",
+      "why": "5 VP for 8 M€ is 1.6 M€ a point against about {vpEnd} for anything else, and only three milestones are ever claimed: 13 VP went in three games to a claim queued second, a race dropped one floater short, and one that was for sale at 30 M€ with 32 in hand",
+      "numbers": [
+        {
+          "name": "claimCost",
+          "value": 8,
+          "source": "rules: claiming a milestone"
+        },
+        {
+          "name": "vpEnd",
+          "value": 12,
+          "source": "scripts/value.js WEIGHTS.vpEnd (M€ per VP in the final generation)"
+        }
+      ],
+      "enforcedBy": "`races` prints YOU CAN CLAIM, BUYABLE and \"you are N short\"; `pass` refuses while a milestone can be claimed",
+      "origin": [
+        "lessons.md Checklist 4 (races)",
+        "lessons.md 3 (on-engine only)",
+        "lessons.md 4 (races: distance in cheap plays)",
+        "lessons.md 5 (only 3 milestones)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "award-fund-lead",
+      "moment": "awards",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "thinking of `fund`, or leading an unfunded award while the slots run out",
+      "do": "Fund what `awards` marks FUND. On WAIT, fund it as the last action of the last generation if still ahead, or at once when it is the last slot and a rival can pay for it. Never fund what it marks NEVER",
+      "why": "Funding costs {awardCosts} M€ and pays 5 VP to whoever leads at the end, 2 to second: one award funded while 3 behind paid two rivals 7 VP, and one held back while leading lost the last slot to a rival",
+      "numbers": [
+        {
+          "name": "awardCosts",
+          "value": "8, then 14, then 20",
+          "source": "rules: the first, second and third award funded"
+        },
+        {
+          "name": "swing",
+          "value": "10% of the leading score per generation left, at least 1",
+          "source": "scripts/endgame.js awardVp: the lead that FUND requires"
+        }
+      ],
+      "enforcedBy": "`awards` (FUND, WAIT or NEVER per award; a lead holds at {swing}); `fund` refuses an award we do not lead (NOT FUNDED); `races` says when we lead with the LAST slot open",
+      "origin": [
+        "lessons.md Checklist 5 (awards: fund when the lead is clear, otherwise last)",
+        "lessons.md 5 (fund on a structural lead; the price rises 8/14/20)",
+        "lessons.md Closing protocol (4)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "award-contest-funded",
+      "moment": "awards",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "an award is funded and we hold first narrowly, or first or second is within reach",
+      "do": "Each generation find the cheapest way to hold or take the place (a card in hand, a card action, a trade, paying in M€ instead of the resource it counts) and take it while it costs less than the place is worth; do not spend the counted resource on anything else",
+      "why": "First is 5 VP, second 2, and ties all score: three funded awards were lost with the means in hand (one 37 to 39, one 3 to 4 for second) for 8 VP",
+      "enforcedBy": "`races` prints our rank and margin on each funded award and what second place needs; nothing stops a play that spends the counted resource",
+      "origin": [
+        "lessons.md Checklist 5 (a funded award is a target)",
+        "lessons.md 5 (ties score first for everyone)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "endgame-solver",
+      "moment": "endgame",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "the driver prints `!! LAST GENERATION` or `!! ONE MORE GENERATION`",
+      "do": "Run `endgame` before the first action and follow its order; buy nothing it does not list unless that gives more VP per M€ than what it does list. Convert card resources, plants and heat, and play the cards held longest",
+      "why": "On three recorded final generations the solver bought 13, 15 and 18 VP where the seat bought 9, 14 and 15; the usual miss was 21 to 27 M€ of cards for 2 VP next to a 23 M€ greenery worth 3 or 4",
+      "enforcedBy": "`endgame`; in the last generation `pass` refuses while VP can still be bought with what we hold (NOT PASSED: LAST GENERATION)",
+      "origin": [
+        "lessons.md Checklist 3",
+        "lessons.md 9 (endgame: convert everything; never spend an action on gains that cannot become VP)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    },
+    {
+      "id": "last-gen-reading",
+      "moment": "endgame",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "a decision rests on this being, or not being, the last generation: selling the hand, holding a card for later, passing with cash",
+      "do": "Take it from the driver (`clock` THIS TABLE'S HISTORY and the `!!` stage line), not from the plan's first forecast or from tracks that look nearly full. When the two forecasts disagree plan for the earlier, and keep playable cards until the game-end prompt",
+      "why": "The capacity forecast read 10 to 13 all through a 9-generation game; in another, six cards were sold for 6 M€ a generation before the end, and a share of second place in an award went with them",
+      "numbers": [
+        {
+          "name": "lastBelow",
+          "value": 1.5,
+          "source": "scripts/endgame.js stage(): \"last\" when the history gives under 1.5 generations left, or 4 steps or fewer remain"
+        },
+        {
+          "name": "penultimateBelow",
+          "value": 2.6,
+          "source": "scripts/endgame.js stage(): \"penultimate\" up to 2.6 generations left"
+        }
+      ],
+      "enforcedBy": "`clock` THIS TABLE'S HISTORY; the `!!` stage lines (last under {lastBelow} generations left by the history, one more under {penultimateBelow}); `sell` refuses a card that can be played for VP (NOT SOLD)",
+      "origin": [
+        "lessons.md Checklist 1 (clock)",
+        "lessons.md 1 (misses run both ways)"
+      ],
+      "trialFromGame": 6,
+      "evidence": [],
+      "ledger": {
+        "applied": 0,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": 0,
+        "value": 0,
+        "games": 0,
+        "unpriced": 0
+      }
+    }
+  ],
+  "retired": [
+    {
+      "id": "old-plan-backward",
+      "origin": "lessons.md Long-horizon arc",
+      "text": "Plan backward from the final generation: winning score in 5P about 80 to 85, a VP budget by source and the generation each source must start scoring.",
+      "reason": "A planning exercise that nothing checked. The winners of the six audited games scored 79 to 122, so the target does not hold. The seat's forecasts now go in report.md, where they are set beside what happened."
+    },
+    {
+      "id": "old-tr-finite-pool",
+      "origin": "lessons.md Long-horizon arc",
+      "text": "TR is a finite pool shared by all players (42 steps in total); count our realistic share.",
+      "reason": "True by the rules, but no decision is attached to it. `clock` prints the steps left."
+    },
+    {
+      "id": "old-linear-vs-convex",
+      "origin": "lessons.md Long-horizon arc",
+      "text": "Linear against convex VP: track each rival's VP gained per generation and per M€; if ours is flat and theirs accelerates, change plan early (start accumulators, a card engine, cheap TR).",
+      "reason": "Drawn from one game that was not audited, and its 3 M€ per VP figure was never checked. What can be acted on is in accumulator-early and in the » lines."
+    },
+    {
+      "id": "old-tag-identity",
+      "origin": "lessons.md Long-horizon arc",
+      "text": "What rivals did in the last generation: pick a tag identity early, draft its gated VP cards, take 2 or 3 M€-paying card actions, hold plants for the last generation; judge a plan by the actions it leaves for the last generation.",
+      "reason": "From one game that was not audited. Tags, requirement distance and action income are now priced card by card on the » line."
+    },
+    {
+      "id": "old-checkpoint-projection",
+      "origin": "lessons.md Long-horizon arc",
+      "text": "Checkpoint every generation start: our projected final VP against the best rival's, and what source closes the gap.",
+      "reason": "The driver prints no projected final VP for a rival, so the checkpoint was a guess. The seat still writes its own forecasts; report.md sets them beside the outcome, and this can come back if they prove usable."
+    },
+    {
+      "id": "old-rivals-last-gen-swing",
+      "origin": "lessons.md Closing protocol (1); \"never judge by TR/VP now\"",
+      "text": "Rivals add 7 to 13 VP each in the last generation; a lead under about 10 entering it is not a lead; never judge by TR or VP now.",
+      "reason": "An unverified figure and a caution, not an action. In the one audited game with the numbers the seat added 40 VP in the last four generations against 34 to 41 for the others."
+    },
+    {
+      "id": "old-vp-card-pipeline",
+      "origin": "lessons.md Closing protocol (3)",
+      "text": "By three generations before the end hold 3 or more cheap VP cards (8 M€ per VP or less).",
+      "reason": "A count with no arithmetic behind it. Card VP is priced per card on the » line, and buy-by-net covers the buying. In the audits the gap was pricing cards, not holding too few: 9 to 11 picks a game were never bought."
+    },
+    {
+      "id": "old-leader-ends-game",
+      "origin": "lessons.md Closing protocol (5)",
+      "text": "Whoever leads should end the game; if behind the projection, do not raise the last tracks.",
+      "reason": "No audited game turned on it, and it depends on a projection the driver does not print."
+    },
+    {
+      "id": "old-capacity-clock",
+      "origin": "lessons.md 1 Clock",
+      "text": "Forecast the game's length from the table's capacity (heat, plants, hand plays, standard-project cash), not from pace or intuition.",
+      "reason": "Superseded by evidence: the capacity forecast read 10 to 13 through a 9-generation game and 7 in an 8-generation one. `clock` now ends with this table's own history; see last-gen-reading."
+    },
+    {
+      "id": "old-vp-price",
+      "origin": "lessons.md 2 Valuing options",
+      "text": "Value everything in final-VP margin over the best rival; 1 VP is about 4 M€ early and about 10 late.",
+      "reason": "Superseded by scripts/value.js, which prices a VP at 12 M€ in the final generation (the standard projects) and less earlier at 15% a generation, and prints the result on the » line."
+    },
+    {
+      "id": "old-engine-parts",
+      "origin": "lessons.md 3 Engine and subgoals",
+      "text": "Judge cards as engine parts: how many live subgoals a card feeds beats its face value.",
+      "reason": "This is the judgment that mispriced cards: 26 of the 66 audited errors, 48.5 VP, were valuations. The model prices tags, discounts and triggers per card; overrule it only by naming what it cannot see."
+    },
+    {
+      "id": "old-read-opponents",
+      "origin": "lessons.md 4 Opponents and races",
+      "text": "Read every opponent every generation, in turn order: what they will push, fund and trade.",
+      "reason": "Replaced by lines the driver prints where the decision is made: the receiver's net in a draft pack, `races`, and RIVAL CARDS THAT REACT in `brief`."
+    },
+    {
+      "id": "old-draft-memory",
+      "origin": "lessons.md 4 Opponents and races",
+      "text": "Draft memory: what we passed tells us their hand and threats.",
+      "reason": "Done by the driver: `pick` writes passed.md and `rivals` reads it back."
+    },
+    {
+      "id": "old-attacks",
+      "origin": "lessons.md 4 Opponents and races",
+      "text": "Attacks and denial: only large, lasting swings against the leader that survive their response.",
+      "reason": "A stated preference of the owner, not a finding; it stays in SKILL.md under \"User preferences\". No audited evidence either way."
+    },
+    {
+      "id": "old-hidden-vp",
+      "origin": "lessons.md 4 Opponents and races",
+      "text": "Forecast rivals' hidden end VP (held VP cards from hand size, cash divided by 8, plants, resource cards).",
+      "reason": "A formula nobody checked against an outcome. Forecasts the seat makes now go in report.md beside what happened."
+    },
+    {
+      "id": "old-prune-checks",
+      "origin": "lessons.md 5 Milestones and awards",
+      "text": "Prune dead checks once milestones and awards are settled.",
+      "reason": "Housekeeping; `races` already prints \"all gone\"."
+    },
+    {
+      "id": "old-tile-placement",
+      "origin": "lessons.md 6 Board and placement",
+      "text": "Cities where greeneries will surround them; greeneries next to our cities and away from rivals'; an empty space touching 2 or more greeneries is city bait; re-check placement against the live map.",
+      "reason": "Done by scripts/place.js, which prints `RANKED` at every tile prompt. In 200 bot games switching it off changed the score by +0.4 ± 0.6 VP, so there is no measurable effect to keep a rule for."
+    },
+    {
+      "id": "old-draft-rubric",
+      "origin": "lessons.md 8 Draft and buying",
+      "text": "Pre-write the draft rubric (wanted tags, hate list, maximum buys) so picks are fast.",
+      "reason": "The » lines are the rubric, computed per pack. Speed was never the problem: picks went in 2 to 12 seconds."
+    },
+    {
+      "id": "old-one-action-turns",
+      "origin": "lessons.md 10 Tempo",
+      "text": "Otherwise a one-action turn can keep information; do not over-plan unlikely branches.",
+      "reason": "No audited decision turned on it. The half of this lesson about taking contested things first is on trial as contested-first."
+    },
+    {
+      "id": "old-helper-agents",
+      "origin": "lessons.md 11 Execution",
+      "text": "Analyst and main agent as in SKILL.md; any go.sh must carry every contingency.",
+      "reason": "The helper agents were removed. Their advice arrived after the decision in three audited games, and twelve paired games with and without them differed by -0.1 ± 3.2 VP."
+    },
+    {
+      "id": "old-postmortem",
+      "origin": "lessons.md 11 Execution; SKILL.md \"Postmortem rule\"",
+      "text": "Postmortem the method each game, and write new lessons into lessons-log.md and lessons.md.",
+      "reason": "Replaced by this playbook. The seat's own postmortem was wrong on the facts in two of six audited games (a miscounted milestone; a rule its own game did not support), nothing recorded whether a lesson was followed or helped, and the files only grew. The seat now writes report.md as evidence and a separate audit updates the ledger."
+    },
+    {
+      "id": "old-lessons-log",
+      "origin": "references/lessons-log.md (448 lines)",
+      "text": "The dated history of lessons from every game.",
+      "reason": "Not read by the seat any more. It is unverified claims by the agent that had just played. The file is in this repository's history (last present at commit dfd3b9885) and the live copy stays, untouched, under lessons/ in the league data repository."
+    }
+  ]
+}
