@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Checks a hand-ratings file (card-overrides.json shape) before it is merged.
-//   node check-overrides.js <rated.json> [batch.json]
+//   node check-overrides.cjs <rated.json> [batch.json]
 // Reports: entries with missing or non-numeric fields, `effect` records using keys outside the effects schema,
 // cards in the batch with no entry, and, for entries with an `effect`, the formula's value at 8/5/2 phases left in
 // the neutral context next to the hand numbers (a large gap means the effect or the hand number is wrong).
 const fs = require('fs');
 const path = require('path');
-const SKILL = path.join(require('os').homedir(), 'src/terraforming-mars/slack-bot/claude-skill/terraforming-mars');
+const SKILL = path.join(__dirname, '..', '..', 'claude-skill', 'terraforming-mars');
 const V = require(path.join(SKILL, 'scripts/value.js'));
 const db = require(path.join(SKILL, 'references/card-effects.json'));
 
@@ -66,7 +66,7 @@ for (const [name, o] of Object.entries(rated)) {
     const card = db[name];
     // requirements are assumed met in the hand numbers: compare gross value without tags and without delay
     const v = V.valueCard(name, {...ctx, hand: [name]}, {ignoreRequirements: true});
-    const tags = v.parts.filter((p) => p.what === 'tags' || p.what === 'metal').reduce((s, p) => s + p.value, 0);
+    const tags = v.parts.filter((p) => p.what === 'tags' || p.what === 'pay').reduce((s, p) => s + p.value, 0);
     return Math.round((v.value - tags) * 10) / 10;
   });
   const hand = [o.v8, o.v5, o.v2];

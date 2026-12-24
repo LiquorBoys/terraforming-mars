@@ -1,0 +1,2954 @@
+{
+ "Advertising": {
+  "v8": 12.5,
+  "v5": 8.5,
+  "v2": 2,
+  "reason": "+1 M€ production each time you play a card of printed cost 20+ (not itself, cost 4), about 0.7 a generation; scaled from Immigrant City's one-a-generation trigger (18 / 12 / 3)"
+ },
+ "Air Raid": {
+  "v8": 5,
+  "v5": 4,
+  "v2": 3,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "megacredits": 5
+    },
+    "removeResources": {
+     "type": "Floater",
+     "count": 1,
+     "source": "self"
+    }
+   }
+  },
+  "extra8": 1,
+  "extra5": 1,
+  "extra2": 1,
+  "reason": "steal 5 M€ (5 gained, plus 5 lost by one of 4-5 opponents, about 1, as extra) less one of your own floaters at a quarter VP; needs a floater and an opponent with 5 M€"
+ },
+ "Air-Scrapping Expedition": {
+  "v8": 12,
+  "v5": 15,
+  "v2": 19.5,
+  "effect": {
+   "onPlay": {
+    "global": {
+     "venus": 1
+    },
+    "addResources": [
+     {
+      "count": 3,
+      "type": "Floater",
+      "tag": "venus",
+      "to": "any"
+     }
+    ]
+   }
+  },
+  "reason": "Venus step (1 TR) plus 3 floaters on a Venus-tagged floater card, a quarter VP each when one is in play (about half the time)"
+ },
+ "Arctic Algae": {
+  "v8": 23.5,
+  "v5": 22,
+  "v2": 13,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "plants": 1
+    }
+   }
+  },
+  "extra8": 21.5,
+  "extra5": 20,
+  "extra2": 10,
+  "reason": "1 plant on play (in effect); extra is 2 plants for every ocean anyone places: about 1 ocean a generation while 8-9 then 5 remain (2 plants x 5.1 / 4.1 generations), 2 oceans left at the end"
+ },
+ "Asteroid Deflection System": {
+  "v8": 6.5,
+  "v5": 8,
+  "v2": 6,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": -1
+    }
+   }
+  },
+  "extra8": 13.5,
+  "extra5": 13,
+  "extra2": 8,
+  "act8": 1.3,
+  "act5": 2,
+  "act2": 3,
+  "reason": "-1 energy production (in effect); extra is the action, a quarter chance (space tag on the revealed card) of a 1-VP asteroid per use over 8 / 5 / 2 uses, plus about 3 for plants nobody can remove; act is a quarter VP"
+ },
+ "Asteroid Mining Consortium": {
+  "v8": 20.5,
+  "v5": 20,
+  "v2": 18.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "titanium": 1
+    },
+    "decreaseAnyProduction": {
+     "type": "titanium",
+     "count": 1
+    }
+   }
+  },
+  "reason": "1 VP, +1 titanium production, and -1 titanium production for one opponent (a quarter of the harm)"
+ },
+ "Asteroid Rights": {
+  "v8": 18.5,
+  "v5": 16.5,
+  "v2": 10.5,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Spend 1 M€ to add 1 asteroid to any card",
+      "spend": {
+       "megacredits": 1
+      },
+      "addResources": [
+       {
+        "count": 1,
+        "type": "Asteroid",
+        "to": "any"
+       }
+      ]
+     },
+     {
+      "title": "Remove 1 asteroid here to increase M€ production 1 step",
+      "spend": {
+       "resourcesHere": 1
+      },
+      "production": {
+       "megacredits": 1
+      }
+     },
+     {
+      "title": "Remove 1 asteroid here to gain 2 titanium",
+      "spend": {
+       "resourcesHere": 1
+      },
+      "stock": {
+       "titanium": 2
+      }
+     }
+    ]
+   }
+  },
+  "reason": "2 asteroids on play, each cashed by one action for 2 titanium (5.4) or +1 M€ production; after that an asteroid costs 1 M€ and an action, so about 2.2 per action: 5.4 x 2 + 2.2 x the remaining action weight"
+ },
+ "Astra Mechanica": {
+  "v8": 5,
+  "v5": 10,
+  "v2": 14,
+  "reason": "returns 2 of your played events (no special-tile ones) to hand to be paid for and played again: nothing to return early (needs 2 events in your pile), about 5 net each mid-game when there is no choice, 7 each late when choosing the best 2 of 5"
+ },
+ "Atmoscoop": {
+  "v8": 26,
+  "v5": 33,
+  "v2": 43,
+  "effect": {
+   "onPlay": {
+    "or": [
+     {
+      "title": "Raise temperature 2 steps",
+      "global": {
+       "temperature": 2
+      }
+     },
+     {
+      "title": "Raise Venus 2 steps",
+      "global": {
+       "venus": 2
+      }
+     }
+    ],
+    "addResources": [
+     {
+      "count": 2,
+      "type": "Floater",
+      "to": "any"
+     }
+    ]
+   }
+  },
+  "reason": "1 VP, 2 TR from two temperature or two Venus steps, and 2 floaters on any card at a quarter VP each when a floater card is in play"
+ },
+ "Carbon Nanosystems": {
+  "v8": 21.5,
+  "v5": 22,
+  "v2": 20,
+  "reason": "1 VP, plus a graphene (4 M€ toward a space or city card) for each science tag played, itself included, about 0.7 a generation: 0.9 x (4 + 0.7 x 4 x 5.1 / 4.1 / 2.5), a little less late when they may not all get spent"
+ },
+ "Ceres Tech Market": {
+  "v8": 13.5,
+  "v5": 17,
+  "v2": 22,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "megacredits": {
+      "colonies": {
+       "colonies": {}
+      },
+      "each": 2
+     }
+    }
+   }
+  },
+  "extra8": 8.5,
+  "extra5": 7,
+  "extra2": 6,
+  "act8": 1.5,
+  "act5": 1.5,
+  "act2": 3,
+  "reason": "1 VP and 2 M€ per colony (in effect; 0, 1, 2 colonies); extra is the action, selling unwanted cards for 2 M€ each instead of 1, about 1.5 a generation and a 4-card hand dump at the end; act is the net of one typical use"
+ },
+ "Cloud Tourism": {
+  "v8": 20,
+  "v5": 23,
+  "v2": 18,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": {
+      "tag": "earth"
+     }
+    }
+   }
+  },
+  "reason": "+1 M€ production per Earth-Venus tag pair counting its own Venus tag: min(earth, venus + 1), written as the Earth count, which is the smaller for a typical player (1, 2, 3); plus a floater a generation at 1 VP per 3"
+ },
+ "Comet for Venus": {
+  "v8": 11,
+  "v5": 12.5,
+  "v2": 15,
+  "effect": {
+   "onPlay": {
+    "global": {
+     "venus": 1
+    }
+   }
+  },
+  "extra8": 1,
+  "extra5": 1,
+  "extra2": 1,
+  "reason": "Venus step (1 TR, in effect); extra is removing 4 M€ from one opponent with a Venus tag, a quarter of the harm"
+ },
+ "Community Services": {
+  "v8": 14.5,
+  "v5": 18,
+  "v2": 19,
+  "reason": "1 VP, +1 M€ production per non-event card with no tags in your tableau plus itself: about 1, 1.8, 2.6 others (a third of preludes have no tags, 8% of project cards), so 2 / 2.8 / 3.6 steps"
+ },
+ "Conscription": {
+  "v8": 9.5,
+  "v5": 6.5,
+  "v2": 2.5,
+  "reason": "next card this generation costs 16 less, worth about 14.5 because it forces a 16+ card now (Eccentric Sponsor scale), less the -1 VP"
+ },
+ "Crash Site Cleanup": {
+  "v8": 8.5,
+  "v5": 11,
+  "v2": 15,
+  "effect": {
+   "onPlay": {
+    "or": [
+     {
+      "title": "Gain 1 titanium",
+      "stock": {
+       "titanium": 1
+      }
+     },
+     {
+      "title": "Gain 2 steel",
+      "stock": {
+       "steel": 2
+      }
+     }
+    ]
+   }
+  },
+  "reason": "1 VP plus 1 titanium or 2 steel (about 3)"
+ },
+ "Cutting Edge Technology": {
+  "v8": 17.5,
+  "v5": 17.5,
+  "v2": 18,
+  "reason": "1 VP, plus 2 M€ off every card with a requirement: about a third of the deck, 1.2 such cards a generation, 2.4 M€ a generation"
+ },
+ "Cyberia Systems": {
+  "v8": 16.5,
+  "v5": 21,
+  "v2": 13.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "steel": 1
+    }
+   }
+  },
+  "extra8": 9,
+  "extra5": 15,
+  "extra2": 10.5,
+  "reason": "+1 steel production (in effect); extra is copying the production boxes of your 2 best building cards: often only one worth copying early (about 9 at 0.6 odds of having two), about 9 + 6 mid-game, 6 + 4.5 late"
+ },
+ "Decomposers": {
+  "v8": 10.5,
+  "v5": 10.5,
+  "v2": 6,
+  "effect": {
+   "onPlay": {
+    "addResources": [
+     {
+      "count": 1,
+      "to": "self",
+      "type": "Microbe"
+     }
+    ]
+   }
+  },
+  "extra8": 9,
+  "extra5": 8,
+  "extra2": 2,
+  "reason": "1 VP per 3 microbes: 1 microbe at once for its own tag (in effect); extra is one more per animal, plant or microbe tag played later, about 6, 4, 1.5 of them, less the rounding down"
+ },
+ "Ecological Zone": {
+  "v8": 17,
+  "v5": 20.5,
+  "v2": 19.5,
+  "effect": {
+   "onPlay": {
+    "addResources": [
+     {
+      "count": 2,
+      "to": "self",
+      "type": "Animal"
+     }
+    ],
+    "tile": {
+     "type": "ECOLOGICAL_ZONE",
+     "on": "land"
+    }
+   }
+  },
+  "extra8": 9.5,
+  "extra5": 10,
+  "extra2": 5,
+  "reason": "1 VP per 2 animals: 2 animals at once for its own two tags, and a special tile next to a greenery (both in effect); extra is one more animal per animal or plant tag played later, about 4, 3, 1 of them, less the rounding down"
+ },
+ "Ecology Research": {
+  "v8": 7,
+  "v5": 23,
+  "v2": 35.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "plants": {
+      "colonies": {
+       "colonies": {}
+      }
+     }
+    },
+    "addResources": [
+     {
+      "count": 1,
+      "type": "Animal",
+      "to": "any"
+     },
+     {
+      "count": 2,
+      "type": "Microbe",
+      "to": "any"
+     }
+    ]
+   }
+  },
+  "reason": "1 VP, +1 plant production per colony you own (0, 1, 2), 1 animal and 2 microbes on other cards when you have hosts for them"
+ },
+ "Energy Market": {
+  "v8": 7,
+  "v5": 13,
+  "v2": 19,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Spend 2 M€ to gain 1 energy",
+      "spend": {
+       "megacredits": 2
+      },
+      "stock": {
+       "energy": 1
+      }
+     },
+     {
+      "title": "Decrease energy production 1 step to gain 8 M€",
+      "production": {
+       "energy": -1
+      },
+      "stock": {
+       "megacredits": 8
+      }
+     }
+    ]
+   }
+  },
+  "reason": "action: sell 1 energy production for 8 M€ (worth it in the last two generations, about 6 then 8), or buy energy at 2 M€ each (X written as 1; break-even at best); earlier value is the late cash-in discounted"
+ },
+ "Energy Tapping": {
+  "v8": 3,
+  "v5": -1.5,
+  "v2": -10,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 1
+    },
+    "decreaseAnyProduction": {
+     "type": "energy",
+     "count": 1
+    }
+   }
+  },
+  "reason": "+1 energy production, -1 energy production for one opponent (a quarter of the harm), -1 VP"
+ },
+ "Extreme-Cold Fungus": {
+  "v8": 12,
+  "v5": 11,
+  "v2": 8,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Gain 1 plant",
+      "stock": {
+       "plants": 1
+      }
+     },
+     {
+      "title": "Add 2 microbes to another card",
+      "addResources": [
+       {
+        "count": 2,
+        "to": "any",
+        "type": "Microbe",
+        "excludeThis": true
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "reason": "action: one plant a generation, or 2 microbes on another card when one scores them"
+ },
+ "Flooding": {
+  "v8": 7.5,
+  "v5": 6.5,
+  "v2": 5,
+  "effect": {
+   "onPlay": {
+    "oceans": 1
+   }
+  },
+  "extra8": 0.5,
+  "extra5": 0.5,
+  "extra2": 0.5,
+  "reason": "ocean tile and -1 VP (in effect); extra is removing 4 M€ from an opponent with a tile next to the ocean, when there is one"
+ },
+ "Freyja Biodomes": {
+  "v8": 15.5,
+  "v5": 21.5,
+  "v2": 31.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": -1,
+     "megacredits": 2
+    },
+    "or": [
+     {
+      "title": "Add 2 microbes to another Venus card",
+      "addResources": [
+       {
+        "count": 2,
+        "type": "Microbe",
+        "tag": "venus",
+        "to": "any"
+       }
+      ]
+     },
+     {
+      "title": "Add 2 animals to another Venus card",
+      "addResources": [
+       {
+        "count": 2,
+        "type": "Animal",
+        "tag": "venus",
+        "to": "any"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "reason": "2 VP, -1 energy and +2 M€ production, and 2 animals or 2 microbes on a Venus-tagged card that holds them, which a typical player has about a third of the time (about 0.45 VP)"
+ },
+ "Frontier Town": {
+  "v8": 13.5,
+  "v5": 22.5,
+  "v2": 28.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": -1
+    },
+    "cities": 1
+   }
+  },
+  "extra8": 7,
+  "extra5": 8,
+  "extra2": 8,
+  "reason": "city tile and -1 energy production (in effect); extra is the printed placement bonus two more times, about 2 plants or 2 steel each on a space picked for it; its Mars First requirement needs Turmoil"
+ },
+ "Great Dam:promo": {
+  "v8": 22.5,
+  "v5": 22,
+  "v2": 19.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 2
+    },
+    "tile": {
+     "type": "GREAT_DAM",
+     "on": "land"
+    }
+   }
+  },
+  "extra8": 2,
+  "extra5": 2,
+  "extra2": 2,
+  "reason": "1 VP, +2 energy production and a special tile on land that must touch an ocean (in effect); extra is the 2 M€ for the adjacent ocean"
+ },
+ "Great Escarpment Consortium": {
+  "v8": 9,
+  "v5": 7,
+  "v2": 4,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "steel": 1
+    },
+    "decreaseAnyProduction": {
+     "type": "steel",
+     "count": 1
+    }
+   }
+  },
+  "reason": "+1 steel production, and -1 steel production for one opponent (a quarter of the harm)"
+ },
+ "Hackers": {
+  "v8": -0.5,
+  "v5": -4,
+  "v2": -9,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": -1,
+     "megacredits": 2
+    },
+    "decreaseAnyProduction": {
+     "type": "megacredits",
+     "count": 2
+    }
+   }
+  },
+  "reason": "-1 energy and +2 M€ production, -2 M€ production for one opponent (a quarter of the harm), -1 VP"
+ },
+ "Herbivores": {
+  "v8": 19,
+  "v5": 20,
+  "v2": 19,
+  "effect": {
+   "onPlay": {
+    "decreaseAnyProduction": {
+     "type": "plants",
+     "count": 1
+    },
+    "addResources": [
+     {
+      "count": 1,
+      "to": "self",
+      "type": "Animal"
+     }
+    ]
+   }
+  },
+  "extra8": 14,
+  "extra5": 12,
+  "extra2": 11,
+  "reason": "1 VP per 2 animals: 1 animal on play and -1 plant production for an opponent (in effect); extra is an animal for each greenery you place later, about 6, 4, 2.5 of them including the final conversion"
+ },
+ "Hermetic Order of Mars": {
+  "v8": 12.5,
+  "v5": 16,
+  "v2": 12,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 2
+    }
+   }
+  },
+  "extra8": 3.5,
+  "extra5": 9,
+  "extra2": 8,
+  "reason": "+2 M€ production (in effect); extra is 1 M€ per distinct empty space next to your tiles: under one tile early (5 neighbours each), a city and 2 greeneries mid-game (about 9), more tiles on a fuller board late (about 8)"
+ },
+ "Hi-Tech Lab": {
+  "v8": 16.5,
+  "v5": 17,
+  "v2": 15,
+  "effect": {
+   "action": {
+    "spend": {
+     "energy": 1
+    },
+    "drawCards": {
+     "count": 1
+    }
+   }
+  },
+  "reason": "1 VP, plus an action turning energy into cards: X energy to look at X and keep 1, written as 1 energy for 1 card, which is the best rate (about 2 net a use)"
+ },
+ "Hired Raiders": {
+  "v8": 3.5,
+  "v5": 3.5,
+  "v2": 3.5,
+  "effect": {
+   "onPlay": {
+    "or": [
+     {
+      "title": "Steal 2 steel",
+      "stock": {
+       "steel": 2
+      }
+     },
+     {
+      "title": "Steal 3 M€",
+      "stock": {
+       "megacredits": 3
+      }
+     }
+    ]
+   }
+  },
+  "extra8": 0.5,
+  "extra5": 0.5,
+  "extra2": 0.5,
+  "reason": "steal 2 steel or 3 M€ (the gain is in effect); extra is the loss to one of 4-5 opponents"
+ },
+ "Homeostasis Bureau": {
+  "v8": 19,
+  "v5": 15,
+  "v2": 7,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "heat": 2
+    }
+   }
+  },
+  "extra8": 9,
+  "extra5": 7,
+  "extra2": 3,
+  "reason": "+2 heat production (in effect); extra is 3 M€ per temperature step you raise: about 4.5 of the 19 steps from the start, 3 from mid-game, 1.2 of the last 4"
+ },
+ "Hospitals": {
+  "v8": 25,
+  "v5": 37,
+  "v2": 30,
+  "reason": "1 VP, -1 energy production; a disease arrives with each city anyone places and one a generation is cashed for 1 M€ per city in play (cities go from about 2 to 12 over a game)"
+ },
+ "Immigrant City": {
+  "v8": 20,
+  "v5": 22,
+  "v2": 22,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": -1,
+     "megacredits": -1
+    },
+    "cities": 1
+   }
+  },
+  "extra8": 18,
+  "extra5": 12,
+  "extra2": 3,
+  "reason": "city tile, -1 energy and -2 M€ production, +1 M€ production straight back for its own city (all in effect); extra is +1 M€ production for each later city anyone places, about one a generation"
+ },
+ "Imported Hydrogen": {
+  "v8": 18,
+  "v5": 23.5,
+  "v2": 34.5,
+  "effect": {
+   "onPlay": {
+    "oceans": 1,
+    "or": [
+     {
+      "title": "Gain 3 plants",
+      "stock": {
+       "plants": 3
+      }
+     },
+     {
+      "title": "Add 3 microbes to another card",
+      "addResources": [
+       {
+        "count": 3,
+        "type": "Microbe",
+        "to": "any"
+       }
+      ]
+     },
+     {
+      "title": "Add 2 animals to another card",
+      "addResources": [
+       {
+        "count": 2,
+        "type": "Animal",
+        "to": "any"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "reason": "ocean tile plus the best of 3 plants, 3 microbes or 2 animals on another card: plants early, 2 animals (2 VP) once an animal card is in play"
+ },
+ "Indentured Workers": {
+  "v8": 2.5,
+  "v5": -0.5,
+  "v2": -4.5,
+  "reason": "8 M€ off the next card played this generation, taken as 7.5 because it forces that card now, minus 1 VP (5.2 / 7.9 / 12)"
+ },
+ "Industrial Center": {
+  "v8": 3,
+  "v5": 2.5,
+  "v2": 2,
+  "effect": {
+   "onPlay": {
+    "tile": {
+     "type": "INDUSTRIAL_CENTER"
+    }
+   }
+  },
+  "reason": "special tile next to a city: its placement bonus, about 2; the action (7 M€ for +1 steel production, already extracted) nets 0.4 at 8 and loses after that"
+ },
+ "Insulation": {
+  "v8": 0,
+  "v5": 1,
+  "v2": 6,
+  "reason": "swaps heat production for M€ production one for one: a loss while temperature is open (heat production 4.9 vs M€ 4.6 at 8), worth about 2 a step on 3 steps once heat has no use left"
+ },
+ "Interplanetary Trade": {
+  "v8": 28,
+  "v5": 40,
+  "v2": 34,
+  "reason": "1 VP plus +1 M€ production per different tag in play, its own space tag included: 5, 9, 11 different tags for the typical player at 8, 5, 2 (events do not count)"
+ },
+ "Io Sulphur Research": {
+  "v8": 14,
+  "v5": 20,
+  "v2": 29,
+  "effect": {
+   "onPlay": {
+    "or": [
+     {
+      "title": "Draw 1 card",
+      "drawCards": {
+       "count": 1
+      }
+     },
+     {
+      "title": "Draw 3 cards (needs 3 Venus tags)",
+      "drawCards": {
+       "count": {
+        "tag": "venus",
+        "per": 3,
+        "each": 3
+       }
+      }
+     }
+    ]
+   }
+  },
+  "reason": "2 VP and 1 card; 3 cards with 3 Venus tags, which the typical player (0, 1, 2 Venus tags) rarely has; written as a choice whose second option counts 3 per 3 Venus tags"
+ },
+ "Jupiter Floating Station": {
+  "v8": 13,
+  "v5": 14,
+  "v2": 16,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Add 1 floater to a Jovian card",
+      "addResources": [
+       {
+        "count": 1,
+        "to": "any",
+        "type": "Floater",
+        "tag": "jovian"
+       }
+      ]
+     },
+     {
+      "title": "Gain 1 M€ per floater here (max 4)",
+      "stock": {
+       "megacredits": {
+        "resourcesHere": {}
+       }
+      }
+     }
+    ]
+   }
+  },
+  "reason": "1 VP; action builds floaters then cashes 1 M€ per floater a generation (cap 4): about 16 M€ over 8 uses, 6 over 5, 1 over 2, discounted; its floaters score nothing",
+  "resourceWorth": 1.5
+ },
+ "Kaguya Tech": {
+  "v8": 20.5,
+  "v5": 22,
+  "v2": 18,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 2
+    },
+    "drawCards": {
+     "count": 1
+    },
+    "cities": 1
+   }
+  },
+  "extra8": -5,
+  "extra5": -8,
+  "extra2": -12,
+  "reason": "+2 M€ production, 1 card, and one of your greeneries becomes a city: a city tile (in effect) minus the greenery's 1 VP (extra, negative); oxygen and TR already gained stay"
+ },
+ "L1 Trade Terminal": {
+  "v8": 23,
+  "v5": 29,
+  "v2": 40,
+  "effect": {
+   "onPlay": {
+    "colonies": {
+     "tradeOffset": 2
+    },
+    "addResources": [
+     {
+      "count": 1,
+      "to": "any",
+      "type": "Animal"
+     },
+     {
+      "count": 1,
+      "to": "any",
+      "type": "Microbe"
+     },
+     {
+      "count": 1,
+      "to": "any",
+      "type": "Floater"
+     }
+    ]
+   }
+  },
+  "reason": "2 VP, +2 colony track steps on every trade (about 2.5 M€ a generation), and 1 resource on up to 3 cards that already hold some, written as one animal, one microbe, one floater (0, 1, 2 such cards at 8, 5, 2)"
+ },
+ "Land Claim": {
+  "v8": 2,
+  "v5": 2,
+  "v2": 1,
+  "reason": "reserves one area for a later tile of yours; worth the difference between the best spot and the next best, a couple of M€"
+ },
+ "Large Convoy": {
+  "v8": 40,
+  "v5": 52,
+  "v2": 72,
+  "effect": {
+   "onPlay": {
+    "drawCards": {
+     "count": 2
+    },
+    "oceans": 1,
+    "or": [
+     {
+      "title": "Gain 5 plants",
+      "stock": {
+       "plants": 5
+      }
+     },
+     {
+      "title": "Add 4 animals to another card",
+      "addResources": [
+       {
+        "count": 4,
+        "to": "any",
+        "type": "Animal"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "reason": "2 VP, ocean, 2 cards, and 5 plants or 4 animals on another card; animals (about 3 VP) weighted 10%, 20%, 60% for owning an animal card at 8, 5, 2"
+ },
+ "Lava Tube Settlement": {
+  "v8": 16,
+  "v5": 21.5,
+  "v2": 24.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": -1,
+     "megacredits": 2
+    },
+    "cities": 1,
+    "cityOn": "volcanic"
+   }
+  },
+  "reason": "city tile on a volcanic area (adjacent cities allowed), -1 energy and +2 M€ production"
+ },
+ "Law Suit": {
+  "v8": 4,
+  "v5": 3.5,
+  "v2": 2.5,
+  "reason": "steals 3 M€ and leaves the card, worth -1 VP, in the victim's pile (harm shared over 3.5 opponents): 5.5 / 6 / 7.5 when playable, times 0.7 / 0.6 / 0.35 for someone having attacked you in a generation you hold it"
+ },
+ "Local Heat Trapping": {
+  "v8": 2.5,
+  "v5": 3.5,
+  "v2": 7,
+  "effect": {
+   "onPlay": {
+    "spend": {
+     "heat": 5
+    },
+    "or": [
+     {
+      "title": "Gain 4 plants",
+      "stock": {
+       "plants": 4
+      }
+     },
+     {
+      "title": "Add 2 animals to another card",
+      "addResources": [
+       {
+        "count": 2,
+        "to": "any",
+        "type": "Animal"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "reason": "5 heat for 4 plants (2.6 / 3.2 / 4.9), or 2 animals on another card when you own one (weighted in at 2 left)"
+ },
+ "Market Manipulation": {
+  "v8": 2,
+  "v5": 2,
+  "v2": 1.5,
+  "reason": "one colony track up a step before your own trade (1 to 2 M€), another down a step against an opponent (shared over the table)"
+ },
+ "Mars Nomads": {
+  "v8": 25,
+  "v5": 20.5,
+  "v2": 13.5,
+  "act8": 4.5,
+  "act5": 4.5,
+  "act2": 5,
+  "reason": "action: move the nomads one area and take its placement bonus (2 plants, steel, a card, 2 M€ per adjacent ocean), about 4.5 M€ a generation shuttling between two good areas; nothing on play"
+ },
+ "Mars University": {
+  "v8": 17,
+  "v5": 18,
+  "v2": 17,
+  "reason": "1 VP, plus on each science tag played (about 0.7 a generation, itself included) the worst card in hand becomes a fresh one, worth about 2.5"
+ },
+ "Martian Lumber Corp": {
+  "v8": 19.5,
+  "v5": 14,
+  "v2": 6.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "plants": 1
+    }
+   }
+  },
+  "extra8": 8,
+  "extra5": 4,
+  "extra2": 1,
+  "reason": "+1 plant production (effect); extra is plants spendable as 3 M€ each on building-tag cards, a gain of about 1 M€ a plant early (plant 1.9) falling to nothing late (plant 3.1), on 1 to 2 plants a generation"
+ },
+ "Martian Zoo": {
+  "v8": 15,
+  "v5": 13,
+  "v2": 13.5,
+  "effect": {
+   "action": {
+    "stock": {
+     "megacredits": {
+      "resourcesHere": {}
+     }
+    }
+   }
+  },
+  "extra8": 10,
+  "extra5": 5,
+  "extra2": 1.5,
+  "reason": "1 VP; action pays 1 M€ per animal here (effect); extra is the animals still to come, one per Earth tag played at about 0.5 a generation: 18 M€ of actions over 8 generations, 7.5 over 5, 1.5 over 2, discounted; the animals score nothing"
+ },
+ "Meat Industry": {
+  "v8": 4.5,
+  "v5": 4.5,
+  "v2": 3.5,
+  "reason": "2 M€ per animal gained on any card; the typical player gains 3 to 4 animals over a whole game, 2 in the last two generations"
+ },
+ "Media Group": {
+  "v8": 11.5,
+  "v5": 10,
+  "v2": 7,
+  "reason": "3 M€ after each event played, about 0.75 events a generation (1 late): 3 x 0.75 x 5.1 at 8"
+ },
+ "Mining Area": {
+  "v8": 11,
+  "v5": 9.5,
+  "v2": 6.5,
+  "reason": "tile on a steel or titanium area next to your own tile: +1 production of that metal (steel 85%, titanium 15%) plus the area's own bonus, about 3"
+ },
+ "Mining Rights": {
+  "v8": 12,
+  "v5": 10,
+  "v2": 7,
+  "reason": "tile on any free steel or titanium area: +1 production of that metal (steel 75%, titanium 25%) plus the area's own bonus, about 3"
+ },
+ "Minority Refuge": {
+  "v8": 2,
+  "v5": 2.5,
+  "v2": 4,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": -2
+    },
+    "colonies": {
+     "buildColony": {}
+    }
+   }
+  },
+  "reason": "a colony (11.2 / 9.9 / 8) for -2 M€ production (9.2 / 7.2 / 4)"
+ },
+ "Mohole Lake": {
+  "v8": 38,
+  "v5": 45.5,
+  "v2": 60,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Add a microbe to another card",
+      "addResources": [
+       {
+        "count": 1,
+        "to": "any",
+        "type": "Microbe"
+       }
+      ]
+     },
+     {
+      "title": "Add an animal to another card",
+      "addResources": [
+       {
+        "count": 1,
+        "to": "any",
+        "type": "Animal"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "reason": "3 plants, temperature step, ocean (27.8 / 32.4 / 39.8, already extracted) plus an action adding a microbe or an animal to another card: about 2, 3, 7 M€ a use as an animal card becomes likelier"
+ },
+ "Moss": {
+  "v8": 9.5,
+  "v5": 8,
+  "v2": 2.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "plants": 1
+    },
+    "stock": {
+     "plants": -1
+    }
+   }
+  },
+  "reason": "+1 plant production for 1 plant"
+ },
+ "Neptunian Power Consultants": {
+  "v8": 35,
+  "v5": 30,
+  "v2": 15,
+  "reason": "on every ocean anyone places you may pay 5 M€ (steel allowed) for 1 VP and +1 energy production, a net of about 5, 6.5, 8.5 M€ each on about 7, 5, 2 oceans still to come; later energy steps are worth less"
+ },
+ "Nitrogen-Rich Asteroid": {
+  "v8": 42.5,
+  "v5": 48,
+  "v2": 52,
+  "effect": {
+   "onPlay": {
+    "global": {
+     "temperature": 1
+    },
+    "tr": 2,
+    "or": [
+     {
+      "title": "+1 plant production",
+      "production": {
+       "plants": 1
+      }
+     },
+     {
+      "title": "+4 plant production (needs 3 plant tags; counted as 3 per 3 plant tags)",
+      "production": {
+       "plants": {
+        "tag": "plant",
+        "per": 3,
+        "each": 3
+       }
+      }
+     }
+    ]
+   }
+  },
+  "reason": "2 TR, temperature step and +1 plant production, +4 with 3 plant tags (typical player has 0, 1, 2); written as a choice whose second option counts 3 per 3 plant tags, one short of the real 4"
+ },
+ "Nitrophilic Moss": {
+  "v8": 19.5,
+  "v5": 15.5,
+  "v2": 4.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "plants": 2
+    },
+    "stock": {
+     "plants": -2
+    }
+   }
+  },
+  "reason": "+2 plant production for 2 plants"
+ },
+ "Noctis City": {
+  "v8": 21,
+  "v5": 25.5,
+  "v2": 27,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 3,
+     "energy": -1
+    },
+    "cities": 1
+   }
+  },
+  "reason": "city on the reserved Noctis area (2 plants bonus on Tharsis, no adjacency rule; an ordinary city on other maps), -1 energy and +3 M€ production"
+ },
+ "Olympus Conference": {
+  "v8": 13,
+  "v5": 14.5,
+  "v2": 16,
+  "reason": "1 VP; every second science tag played draws a card (the first stores a resource), so half a card, 1.75, per science tag at about 0.7 a generation, its own tag included"
+ },
+ "Optimal Aerobraking": {
+  "v8": 10.5,
+  "v5": 9.5,
+  "v2": 6.5,
+  "reason": "3 M€ and 3 heat (6 / 6.6 / 7.5) on each space event you play, about 0.35 a generation"
+ },
+ "Pets": {
+  "v8": 22,
+  "v5": 21.5,
+  "v2": 18,
+  "effect": {
+   "onPlay": {
+    "addResources": [
+     {
+      "count": 1,
+      "to": "self",
+      "type": "Animal"
+     }
+    ]
+   }
+  },
+  "extra8": 19,
+  "extra5": 17.5,
+  "extra2": 12,
+  "reason": "1 VP per 2 animals: 1 on play (effect) plus 1 for every city anyone places, about one a generation, so 9, 6, 3.5 animals and 4.25, 2.75, 1.5 VP expected after rounding down; extra is the part beyond the first animal"
+ },
+ "Pioneer Settlement": {
+  "v8": 12.5,
+  "v5": 18.5,
+  "v2": 28,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": -2
+    },
+    "colonies": {
+     "buildColony": {}
+    }
+   }
+  },
+  "reason": "2 VP and a colony for -2 M€ production"
+ },
+ "Potatoes": {
+  "v8": 5.5,
+  "v5": 2.5,
+  "v2": -2,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 2
+    },
+    "stock": {
+     "plants": -2
+    }
+   }
+  },
+  "reason": "+2 M€ production (9.2 / 7.2 / 4) for 2 plants (3.8 / 4.6 / 6.2)"
+ },
+ "Power Infrastructure": {
+  "v8": 3,
+  "v5": 3.5,
+  "v2": 4,
+  "act8": 0.5,
+  "act5": 0.5,
+  "act2": 1.5,
+  "reason": "action turns energy into M€ one for one; energy would become heat worth about as much, so the gain is timing (about 0.5 a use) until temperature is done, then 1 M€ per energy on 3 energy in the last generation or two"
+ },
+ "Power Supply Consortium": {
+  "v8": 8.5,
+  "v5": 6.5,
+  "v2": 2.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 1
+    },
+    "decreaseAnyProduction": {
+     "type": "energy",
+     "count": 1
+    }
+   }
+  },
+  "reason": "+1 energy production for you, -1 for one opponent (harm shared over the table)"
+ },
+ "Productive Outpost": {
+  "v8": 3,
+  "v5": 3,
+  "v2": 6,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "megacredits": {
+      "colonies": {
+       "colonies": {}
+      },
+      "each": 3
+     }
+    }
+   }
+  },
+  "reason": "each of your colonies pays its colony bonus once, about 3 M€ each (2 steel, 2 M€, a titanium, 3 energy, a floater); 1, 1, 2 colonies when played"
+ },
+ "Project Inspection": {
+  "v8": 3,
+  "v5": 5,
+  "v2": 7.5,
+  "reason": "repeats one card action already used this generation: the best action a typical player owns is worth about 3 early (a card, a few M€) and a VP half the time late"
+ },
+ "Protected Habitats": {
+  "v8": 7,
+  "v5": 7,
+  "v2": 6,
+  "reason": "opponents cannot remove your plants, animals or microbes: saves about 1.5 M€ of plants and animals a generation early, 2.5 late when a 5-plant hit costs a greenery"
+ },
+ "Public Plans": {
+  "v8": 10,
+  "v5": 12,
+  "v2": 15,
+  "reason": "1 VP plus 1 M€ per other card in hand revealed, about 5, 4, 3 cards at 8, 5, 2 left"
+ },
+ "Quantum Communications": {
+  "v8": 5,
+  "v5": 19,
+  "v2": 24,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": {
+      "colonies": {
+       "colonies": {}
+      },
+      "all": true
+     }
+    }
+   }
+  },
+  "reason": "1 VP plus +1 M€ production per colony in play by anyone (the code counts every colony on every tile): 0, 3, 6 colonies for the typical table at 8, 5, 2 left"
+ },
+ "Red Appeasement": {
+  "v8": 7,
+  "v5": 5,
+  "v2": 2,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 2
+    }
+   }
+  },
+  "extra8": -2,
+  "extra5": -2,
+  "extra2": -2,
+  "reason": "+2 M€ production; extra is the cost of having to be the first player to pass and taking no more turns this generation (Turmoil-only card: Reds requirement assumed met)"
+ },
+ "Red Ships": {
+  "v8": 22,
+  "v5": 28,
+  "v2": 23,
+  "act8": 1.5,
+  "act5": 4.5,
+  "act2": 8,
+  "reason": "action: 1 M€ per city or special tile next to an ocean, anyone's: about 1.5 now at 8 left, 4.5 at 5, 8 at 2, rising towards 9 at the end; summed over the remaining uses with later M€ discounted"
+ },
+ "Robotic Workforce": {
+  "v8": 14,
+  "v5": 17,
+  "v2": 10,
+  "reason": "copies the production box of your best building card: typically worth about 3 M€-production-equivalents at 8 left (few targets), 4.5 to 5 at 5 and 2 left"
+ },
+ "Rover Construction": {
+  "v8": 17,
+  "v5": 18.5,
+  "v2": 20,
+  "reason": "1 VP plus 2 M€ whenever anyone places a city, about 1.2 cities a generation early, 1.6 late"
+ },
+ "Sabotage": {
+  "v8": 2,
+  "v5": 2,
+  "v2": 2.5,
+  "reason": "removes 3 titanium, 4 steel or 7 M€ from one opponent: about 7.5 M€ of harm divided by 3 to 4 opponents"
+ },
+ "Saturn Surfing": {
+  "v8": 8,
+  "v5": 13,
+  "v2": 20,
+  "effect": {
+   "action": {
+    "spend": {
+     "resourcesHere": 1
+    },
+    "stock": {
+     "megacredits": {
+      "resourcesHere": {}
+     }
+    }
+   }
+  },
+  "reason": "1 VP; 1 floater per Earth tag including its own (2, 3, 4 for a typical player), each use spends a floater for M€ equal to the floaters here before spending (max 5): 2+1, 3+2+1, 4+3+2"
+ },
+ "Search For Life": {
+  "v8": 3.5,
+  "v5": 5,
+  "v2": 4.5,
+  "act8": 0,
+  "act5": 0.5,
+  "act2": 1.5,
+  "reason": "3 VP once a revealed card has a microbe tag (7% of the deck): 50%, 36%, 20% chance over 9, 6, 3 tries at 1 M€ each; act is one try (0.07 x 3 VP - 1), and is -1 once a science resource is on it"
+ },
+ "Self-replicating Robots": {
+  "v8": 18,
+  "v5": 14,
+  "v2": 6,
+  "act8": 4,
+  "act5": 5,
+  "act2": 3,
+  "reason": "action parks a space or building card with 2 resources, or doubles them (2, 4, 8, 16, 32), each resource 1 M€ off that card: about 32 + 16 M€ saved from 8 left, 16 to 32 from 5, 8 from 2, discounted for the wait and for needing a suitable expensive card; act is the M€ of discount one use adds"
+ },
+ "Shipment to Earth": {
+  "v8": 21,
+  "v5": 27,
+  "v2": 34,
+  "effect": {
+   "onPlay": {
+    "tr": 3,
+    "stock": {
+     "megacredits": {
+      "tag": "earth",
+      "each": 2
+     },
+     "plants": -3,
+     "steel": -3
+    }
+   }
+  },
+  "reason": "3 TR plus 2 M€ per Earth tag (1, 2, 3), minus 3 plants and 3 steel"
+ },
+ "Soil Enrichment": {
+  "v8": 8,
+  "v5": 9.5,
+  "v2": 12.5,
+  "effect": {
+   "onPlay": {
+    "spend": {
+     "resourceFromAnyCard": {
+      "type": "Microbe"
+     }
+    },
+    "stock": {
+     "plants": 5
+    }
+   }
+  },
+  "reason": "5 plants for 1 microbe from any of your cards (microbe counted at a quarter VP)"
+ },
+ "Solar Logistics": {
+  "v8": 37,
+  "v5": 34,
+  "v2": 30,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "titanium": 2
+    }
+   }
+  },
+  "extra8": 18,
+  "extra5": 15,
+  "extra2": 9,
+  "reason": "1 VP, 2 titanium, 2 M€ off Earth cards (about 0.8 a generation); extra is a card drawn whenever anyone plays a space event (30 of 399 cards, about 1.1 a generation across the table)"
+ },
+ "Special Permit": {
+  "v8": 9.5,
+  "v5": 11.5,
+  "v2": 15.5,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "plants": 4
+    },
+    "removeAnyPlants": 4
+   }
+  },
+  "reason": "steal 4 plants: 4 plants gained plus 4 removed from one opponent (Turmoil-only card: Greens requirement assumed met)"
+ },
+ "Spin-off Department": {
+  "v8": 20,
+  "v5": 15.5,
+  "v2": 8,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 2
+    }
+   }
+  },
+  "extra8": 10.5,
+  "extra5": 8.5,
+  "extra2": 4,
+  "reason": "+2 M€ production; extra is a card drawn for each card of printed cost 20+ you play (16% of the deck, about 0.6 a generation)"
+ },
+ "Sponsored Academies": {
+  "v8": 11,
+  "v5": 14,
+  "v2": 17,
+  "effect": {
+   "onPlay": {
+    "drawCards": {
+     "count": 3
+    }
+   }
+  },
+  "extra8": -4.5,
+  "extra5": -4.5,
+  "extra2": -4.5,
+  "reason": "1 VP, draw 3; extra is the discarded card (the worst in hand, about 1) and every opponent drawing 1 card (3.5 in total by the harm-divided-by-opponents rule)"
+ },
+ "St. Joseph of Cupertino Mission": {
+  "v8": 19,
+  "v5": 24,
+  "v2": 21,
+  "act8": 1,
+  "act5": 3.5,
+  "act2": 7.5,
+  "reason": "action: 5 M€ (steel allowed, so about 4.3) for a cathedral in any city, 1 VP each, max one per city; act is 1 VP minus 4.3 now; v sums that over the remaining uses (9, 6, 3) with the VP rising against M€, less 15% for missed uses and too few cities early"
+ },
+ "Standard Technology": {
+  "v8": 10,
+  "v5": 12,
+  "v2": 13,
+  "reason": "3 M€ back after each standard project: about 0.3 to 0.5 a generation early and mid game, 1 to 2.5 in the last three generations, 7 to 8 over a whole game"
+ },
+ "Stratospheric Birds": {
+  "v8": 40,
+  "v5": 41,
+  "v2": 31.5,
+  "effect": {
+   "onPlay": {
+    "spend": {
+     "resourceFromAnyCard": {
+      "type": "Floater"
+     }
+    }
+   }
+  },
+  "reason": "action: 1 animal a generation at 1 VP each (extracted already); on play spends 1 floater from any of your cards"
+ },
+ "Sulphur-Eating Bacteria": {
+  "v8": 11,
+  "v5": 9,
+  "v2": 5.5,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Add 1 microbe to this card",
+      "addResources": [
+       {
+        "count": 1,
+        "to": "self",
+        "type": "Microbe"
+       }
+      ]
+     },
+     {
+      "title": "Spend microbes here for 3 M€ each",
+      "spend": {
+       "resourcesHere": 1
+      },
+      "stock": {
+       "megacredits": 3
+      }
+     }
+    ]
+   }
+  },
+  "reason": "action: bank a microbe worth 3 M€, or cash any number of them; cashing costs a use and late M€ are worth less, so about 10 M€ now from 9 uses, 8.5 from 6, 5 from 3, plus a little for other cards adding microbes here"
+ },
+ "Supercapacitors": {
+  "v8": 8.5,
+  "v5": 6.5,
+  "v2": 3.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 1
+    }
+   }
+  },
+  "extra8": 4,
+  "extra5": 3,
+  "extra2": 1.5,
+  "reason": "+1 M€ production; extra is keeping energy instead of turning it into heat, which lets 1 or 2 energy production add up to a 3-energy colony trade or an energy action, about 0.8 M€ a generation"
+ },
+ "Terraforming Ganymede": {
+  "v8": 20,
+  "v5": 27,
+  "v2": 52,
+  "effect": {
+   "onPlay": {
+    "tr": {
+     "tag": "jovian"
+    }
+   }
+  },
+  "reason": "1 TR per Jovian tag including its own, and 2 VP; a typical player has 0, 0, 1 other Jovian tags at 8, 5, 2 phases left"
+ },
+ "Teslaract": {
+  "v8": 21,
+  "v5": 23.5,
+  "v2": 19.5,
+  "effect": {
+   "action": {
+    "production": {
+     "energy": -1,
+     "plants": 1
+    }
+   }
+  },
+  "reason": "1 TR; action turns 1 energy production into 1 plant production (net 4.9, 5, 3.6 a use), limited by energy production: about 3 uses from 8 left, 3 from 5, 2 from 2"
+ },
+ "Titan Floating Launch-pad": {
+  "v8": 26,
+  "v5": 27,
+  "v2": 24,
+  "act8": 5,
+  "act5": 5,
+  "act2": 6,
+  "reason": "1 VP, 2 floaters, action adds a floater to a Jovian card or spends one here for a free trade (saves about 7: 9 M€ or the 3 energy or titanium paid instead): 5 free trades from 8 left, 4 from 5, 2 from 2; act averages a free trade (7) and a floater banked towards one"
+ },
+ "Titan Shuttles": {
+  "v8": 22,
+  "v5": 21,
+  "v2": 20,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Add 2 floaters to a Jovian card",
+      "addResources": [
+       {
+        "count": 2,
+        "type": "Floater",
+        "tag": "jovian",
+        "to": "any"
+       }
+      ]
+     },
+     {
+      "title": "Spend floaters here for 1 titanium each (written as 4 for 4)",
+      "spend": {
+       "resourcesHere": 4
+      },
+      "stock": {
+       "titanium": 4
+      }
+     }
+    ]
+   }
+  },
+  "reason": "1 VP; action banks 2 floaters (2 titanium) or cashes any number, and cashing costs a use: about 12 titanium from 9 uses, 8 from 6, 4 from 3, discounted for the wait"
+ },
+ "Topsoil Contract": {
+  "v8": 9,
+  "v5": 10,
+  "v2": 11.5,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "plants": 3
+    }
+   }
+  },
+  "extra8": 3.5,
+  "extra5": 3,
+  "extra2": 2,
+  "reason": "3 plants; extra is 1 M€ per microbe you add to any card, about 0.7 a generation for a typical player"
+ },
+ "Urbanized Area": {
+  "v8": 13,
+  "v5": 17.5,
+  "v2": 19.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": -1,
+     "megacredits": 2
+    },
+    "cities": 1
+   }
+  },
+  "extra8": -3,
+  "extra5": -4,
+  "extra2": -5,
+  "reason": "-1 energy, +2 M€ production and a city; extra is the placement rule (next to 2 other cities, so two neighbours can never be greeneries and the spot is rarely free of choice)"
+ },
+ "Venus Orbital Survey": {
+  "v8": 12,
+  "v5": 10,
+  "v2": 5,
+  "act8": 2,
+  "act5": 2,
+  "act2": 1.5,
+  "reason": "action: reveal 2 cards, Venus ones (10% of the deck) free to hand, the others may be bought at 3 M€: about 0.2 free cards plus the option on 1.8 more, 2 M€ a use"
+ },
+ "Venus Shuttles": {
+  "v8": 6.5,
+  "v5": 8.5,
+  "v2": 9,
+  "effect": {
+   "onPlay": {
+    "addResources": [
+     {
+      "count": 2,
+      "tag": "venus",
+      "type": "Floater",
+      "autoSelect": true,
+      "to": "any"
+     }
+    ]
+   },
+   "action": {
+    "spend": {
+     "megacredits": 10
+    },
+    "global": {
+     "venus": 1
+    }
+   }
+  },
+  "reason": "2 floaters on a Venus card; action raises Venus for 12 M€ minus 1 per Venus tag (written as a flat 10: 2 tags including its own), worth using from mid game while Venus is open"
+ },
+ "Venus Trade Hub": {
+  "v8": 18,
+  "v5": 18.5,
+  "v2": 18.5,
+  "reason": "1 VP plus 3 M€ each time you trade, a little under one trade a generation"
+ },
+ "Venusian Animals": {
+  "v8": 28,
+  "v5": 33,
+  "v2": 29,
+  "effect": {
+   "onPlay": {
+    "addResources": [
+     {
+      "count": 1,
+      "to": "self",
+      "type": "Animal"
+     }
+    ]
+   }
+  },
+  "extra8": 23,
+  "extra5": 25,
+  "extra2": 17,
+  "reason": "1 animal (1 VP) for its own science tag (in effect); extra is 1 VP for each later science tag, about 0.7 a generation"
+ },
+ "Venusian Plants": {
+  "v8": 16,
+  "v5": 21,
+  "v2": 28,
+  "effect": {
+   "onPlay": {
+    "global": {
+     "venus": 1
+    },
+    "addResources": [
+     {
+      "count": 1,
+      "tag": "venus",
+      "to": "any",
+      "excludeThis": true
+     }
+    ]
+   }
+  },
+  "reason": "1 VP, 1 Venus step, and 1 microbe or animal on another Venus card when you have one that holds them"
+ },
+ "Vermin": {
+  "v8": 8,
+  "v5": 9,
+  "v2": 5,
+  "act8": 1,
+  "act5": 1.5,
+  "act2": 2,
+  "reason": "animals here score nothing; with 10 here every player loses 1 VP per city they own. 1 a generation from the action plus 1 per city anyone places reaches 10 from 8 or 5 left, rarely from 2; worth about (2.7 opponent cities - 1 to 1.5 of yours) VP by the harm-divided-by-opponents rule; at 2 left mostly the microbe-to-another-card option"
+ },
+ "Viral Enhancers": {
+  "v8": 14,
+  "v5": 15,
+  "v2": 15,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "plants": 1
+    }
+   }
+  },
+  "extra8": 12,
+  "extra5": 13,
+  "extra2": 12,
+  "reason": "1 plant for its own microbe tag (in effect); extra is 1 plant, or 1 animal or microbe on the card played, for each later plant, microbe or animal tag (18% of the deck, about 0.8 tags a generation, worth 3 to 5.5 each)"
+ },
+ "Virus": {
+  "v8": 3,
+  "v5": 4,
+  "v2": 5.5,
+  "effect": {
+   "onPlay": {
+    "or": [
+     {
+      "title": "Remove up to 2 animals from any player",
+      "removeResources": {
+       "type": "Animal",
+       "count": 2,
+       "source": "opponents"
+      }
+     },
+     {
+      "title": "Remove up to 5 plants from any player",
+      "removeAnyPlants": 5
+     }
+    ]
+   }
+  },
+  "reason": "removes 2 animals (2 VP) or 5 plants from one opponent: the harm divided by 3 to 4 opponents"
+ },
+ "WG Project": {
+  "v8": 30,
+  "v5": 23,
+  "v2": 16,
+  "reason": "draw 3 preludes and play one: the best of three is worth about 30 at the start, less later as preludes are mostly production; at 2 left the pick is the one with TR, tiles or M€ (Turmoil-only card: Chairman requirement assumed met)"
+ },
+ "New Partner": {
+  "v8": 31.5,
+  "v5": 27.5,
+  "v2": 22,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 1
+    }
+   }
+  },
+  "extra8": 27,
+  "extra5": 24,
+  "extra2": 20,
+  "reason": "+1 M€ production (in effect); extra is the better of 2 fresh preludes played at once: a prelude averages about 22 at the start on this scale, the better of two about 27, falling to 24 and 20 as production preludes lose value"
+ },
+ "Merger": {
+  "v8": 30,
+  "v5": 23,
+  "v2": 14,
+  "reason": "a second corporation, the best of 4, for 42 M€: a good corporation is worth about 72 at the start on the CrediCor scale (starting M€ about 47 plus effects), 65 mid-game, 56 late, minus 42"
+ },
+ "Double Down": {
+  "v8": 25,
+  "v5": 22,
+  "v2": 18,
+  "reason": "repeats the direct effect of the other prelude played, which the player picks to be a strong one (about 25 at the start); no tags, no ongoing effect copied; fizzles with no cloneable prelude"
+ },
+ "Head Start": {
+  "v8": 19,
+  "v5": 14,
+  "v2": 10,
+  "reason": "2 steel (3.2), 2 M€ per project card in hand (about 6.5 cards kept at the start, 4.5 mid-game, 3 late) and 2 immediate actions worth about 3, 2, 1 in tempo"
+ },
+ "Established Methods": {
+  "v8": 22,
+  "v5": 26,
+  "v2": 31,
+  "reason": "30 M€, but two standard projects must be bought with it: each loses about 4 against its price at the start (colony 11.2 for 17, asteroid 9.8 for 14), about 2 mid-game, and is break-even or better late"
+ },
+ "Strategic Base Planning": {
+  "v8": 21.5,
+  "v5": 26.5,
+  "v2": 27.5,
+  "effect": {
+   "onPlay": {
+    "colonies": {
+     "buildColony": {}
+    },
+    "cities": 1,
+    "stock": {
+     "megacredits": -3
+    }
+   }
+  },
+  "reason": "city tile plus a colony minus the 3 M€ paid, all in effect"
+ },
+ "Albedo Plants": {
+  "v8": 22.5,
+  "v5": 21.5,
+  "v2": 17,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "plants": 1
+    },
+    "stock": {
+     "plants": 1,
+     "heat": 3
+    }
+   }
+  },
+  "extra8": 6,
+  "extra5": 5.5,
+  "extra2": 4,
+  "reason": "+1 plant production, 1 plant and 3 heat for its own plant tag (in effect); extra is 3 heat for each later plant tag, about 0.35 a generation"
+ },
+ "Boom Town": {
+  "v8": 20,
+  "v5": 22,
+  "v2": 22,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "titanium": 2
+    },
+    "titaniumValue": -1,
+    "cities": 1
+   }
+  },
+  "reason": "city tile (on a steel or titanium bonus space, taken as an ordinary city), +2 titanium production, and all titanium worth 1 M€ less from then on; extra is that loss on the 2 new production steps, which the effect does not see",
+  "extra8": -9,
+  "extra5": -6.5,
+  "extra2": -3.5
+ },
+ "Aquifer Turbines": {
+  "v8": 22.5,
+  "v5": 21,
+  "v2": 17,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 2
+    },
+    "oceans": 1,
+    "stock": {
+     "megacredits": -3
+    }
+   }
+  },
+  "reason": "ocean tile, +2 energy production, minus the 3 M€ paid, all in effect"
+ },
+ "Business Empire": {
+  "v8": 21.5,
+  "v5": 15.5,
+  "v2": 6,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 6
+    },
+    "stock": {
+     "megacredits": -6
+    }
+   }
+  },
+  "reason": "+6 M€ production minus the 6 M€ paid, all in effect"
+ },
+ "Galilean Mining": {
+  "v8": 20,
+  "v5": 14.5,
+  "v2": 6,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "titanium": 2
+    },
+    "stock": {
+     "megacredits": -5
+    }
+   }
+  },
+  "reason": "+2 titanium production minus the 5 M€ paid, all in effect"
+ },
+ "Huge Asteroid": {
+  "v8": 24.5,
+  "v5": 29.5,
+  "v2": 37,
+  "effect": {
+   "onPlay": {
+    "global": {
+     "temperature": 3
+    },
+    "stock": {
+     "megacredits": -5
+    }
+   }
+  },
+  "reason": "3 temperature steps (3 TR) minus the 5 M€ paid, all in effect"
+ },
+ "Eccentric Sponsor": {
+  "v8": 22,
+  "v5": 22,
+  "v2": 20,
+  "reason": "plays a card from hand 25 M€ cheaper; nearly always a 25+ card is available at the start, a little less than face value because it forces that card now"
+ },
+ "Ecology Experts": {
+  "v8": 19.5,
+  "v5": 14,
+  "v2": 6.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "plants": 1
+    }
+   }
+  },
+  "extra8": 8,
+  "extra5": 4,
+  "extra2": 1,
+  "reason": "+1 plant production (in effect); extra is playing one card from hand with its global requirement ignored (its cost is still paid): a production card several generations early when the hand holds one, about 8 at the start averaged over hands, nearly nothing late"
+ },
+ "Applied Science": {
+  "v8": 18,
+  "v5": 20,
+  "v2": 16,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Spend 1 science resource here to gain 1 standard resource",
+      "spend": {
+       "resourcesHere": 1
+      },
+      "standardResource": {
+       "count": 1,
+       "same": true
+      }
+     },
+     {
+      "title": "Spend 1 science resource here to gain 1 resource on ANY CARD WITH A RESOURCE.",
+      "spend": {
+       "resourcesHere": 1
+      },
+      "addResources": [
+       {
+        "count": 1,
+        "to": "any"
+       }
+      ]
+     }
+    ],
+    "orAutoSelect": true
+   }
+  },
+  "reason": "6 science resources, one spent per generation for a titanium (2.7) or, when the player holds a card scoring animals, a resource worth up to 1 VP: 6 uses from the start, 5 mid-game, 2 or 3 late"
+ },
+ "Atmospheric Enhancers": {
+  "v8": 26.5,
+  "v5": 30,
+  "v2": 35,
+  "effect": {
+   "onPlay": {
+    "or": [
+     {
+      "title": "Raise the temperature 2 steps",
+      "global": {
+       "temperature": 2
+      }
+     },
+     {
+      "title": "Raise the oxygen level 2 steps",
+      "global": {
+       "oxygen": 2
+      }
+     },
+     {
+      "title": "Raise the Venus scale level 2 steps",
+      "global": {
+       "venus": 2
+      }
+     }
+    ],
+    "drawCards": {
+     "count": 2,
+     "resource": "Floater"
+    }
+   }
+  },
+  "reason": "2 steps on temperature, oxygen or Venus (2 TR) and 2 cards with floater icons, all in effect"
+ },
+ "Board of Directors": {
+  "v8": 30,
+  "v5": 16,
+  "v2": 8,
+  "act8": 10,
+  "act5": 5,
+  "act2": 3,
+  "reason": "4 directors; action draws a prelude and either discards it or plays it for 12 M€ and a director: up to 4 extra preludes at about 22, 20, 18, 17 each minus 12 from the start, about 4 net each mid-game, and only the 1 in 3 that still beats 12 late"
+ },
+ "Colony Trade Hub": {
+  "v8": 25,
+  "v5": 20.5,
+  "v2": 11,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 1
+    },
+    "stock": {
+     "titanium": 2
+    }
+   }
+  },
+  "extra8": 13,
+  "extra5": 10,
+  "extra2": 4,
+  "reason": "+1 energy production and 2 titanium (in effect); extra is 2 M€ for every colony anyone places, about 1.25 a generation over the table, 2 left in the last two generations"
+ },
+ "Corridors of Power": {
+  "v8": 23,
+  "v5": 22.5,
+  "v2": 21,
+  "reason": "needs Turmoil, so rated for a Turmoil game (it is not dealt otherwise): 1 TR, 4 M€ and a card each time the player becomes a party leader, about every other generation; without that trigger it is 14, 15.5, 18"
+ },
+ "Early Colonization": {
+  "v8": 21,
+  "v5": 18,
+  "v2": 16,
+  "effect": {
+   "onPlay": {
+    "colonies": {
+     "buildColony": {}
+    },
+    "stock": {
+     "energy": 3
+    }
+   }
+  },
+  "extra8": 5,
+  "extra5": 3,
+  "extra2": 2,
+  "reason": "a colony and 3 energy (in effect); extra is every colony track moved up 2 steps, which the player is first to trade on, and the 3 energy being exactly a trade rather than 3 loose energy"
+ },
+ "Floating Trade Hub": {
+  "v8": 22,
+  "v5": 19,
+  "v2": 9,
+  "act8": 4,
+  "act5": 4.5,
+  "act2": 4,
+  "reason": "action: 2 floaters on any card, or cash in all floaters here for that many of one standard resource; cashing in costs a generation's action, so about 14 titanium or plants from the start (7 adds, 2 conversions), 8 mid-game, 2 to 4 late, more with a card that scores floaters"
+ },
+ "Focused Organization": {
+  "v8": 22,
+  "v5": 21,
+  "v2": 15,
+  "effect": {
+   "action": {
+    "spend": {
+     "cards": 1
+    },
+    "drawCards": {
+     "count": 1
+    }
+   }
+  },
+  "extra8": 6,
+  "extra5": 6,
+  "extra2": 4,
+  "reason": "a card and a standard resource on play; action swaps the worst card in hand for a fresh one (about 2.5) and a cheap resource such as heat for titanium or a plant (about 1.2), used about 4 generations in 5"
+ },
+ "High Circles": {
+  "v8": 28,
+  "v5": 28,
+  "v2": 27,
+  "reason": "needs Turmoil, so rated for a Turmoil game (it is not dealt otherwise): 1 TR, a card with a party requirement (3), 2 delegates in one party (about 8) and +1 influence for the rest of the game (about 1.5 a generation); without Turmoil only the TR"
+ },
+ "Industrial Complex": {
+  "v8": 21,
+  "v5": -12,
+  "v2": -15,
+  "reason": "pay 18 M€, every production below 1 goes to 1: at the start that is about 5 of the 6 (all six are worth 47.8, the corporation and other prelude usually cover one), about 39 minus 18; later the player already has every production but perhaps energy, so it is nearly a pure 18 M€ loss"
+ },
+ "Main Belt Asteroids": {
+  "v8": 33.5,
+  "v5": 31,
+  "v2": 21,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "megacredits": -5
+    }
+   },
+   "action": {
+    "addResources": [
+     {
+      "type": "Asteroid",
+      "count": 1,
+      "to": "self"
+     }
+    ],
+    "stock": {
+     "titanium": 1
+    }
+   }
+  },
+  "reason": "pay 5 M€; action adds an asteroid here, which also gives 1 titanium; 1 VP per 2 asteroids: about 9 uses from the start (4 VP, 9 titanium), 5 or 6 mid-game, 2 or 3 late"
+ },
+ "Nobel Prize": {
+  "v8": 22.5,
+  "v5": 28,
+  "v2": 36,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "megacredits": 5
+    },
+    "drawCards": {
+     "count": 2
+    }
+   }
+  },
+  "reason": "2 VP, 5 M€ and 2 cards (cards with requirements, taken as ordinary draws), all in effect"
+ },
+ "Old Mining Colony": {
+  "v8": 21.5,
+  "v5": 17.5,
+  "v2": 12,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "titanium": 1
+    },
+    "colonies": {
+     "buildColony": {}
+    }
+   }
+  },
+  "extra8": -2.5,
+  "extra5": -2,
+  "extra2": -1,
+  "reason": "+1 titanium production and a colony (in effect); extra is the card that must be discarded from hand, the worst one held"
+ },
+ "Planetary Alliance": {
+  "v8": 27,
+  "v5": 30.5,
+  "v2": 35.5,
+  "effect": {
+   "onPlay": {
+    "tr": 2,
+    "drawCards": {
+     "count": 2
+    }
+   }
+  },
+  "extra8": 0.5,
+  "extra5": 0.5,
+  "extra2": 0.5,
+  "reason": "2 TR and 2 cards (in effect); the draws are one Jovian and one Venus card, the Jovian one a little better than a random card (extra)"
+ },
+ "Preservation Program": {
+  "v8": 5,
+  "v5": 9,
+  "v2": 38,
+  "reason": "5 TR now (49, 57.5, 70), but the first TR gained in every later action phase is lost: about 6.5 TR over a whole game for a typical player (33.8 in VP and 13.6 in income not collected), 4.7 TR from mid-game, 2.5 TR late; better for a player who terraforms in bursts"
+ },
+ "Project Eden": {
+  "v8": 33,
+  "v5": 48.5,
+  "v2": 62.5,
+  "effect": {
+   "onPlay": {
+    "oceans": 1,
+    "cities": 1,
+    "greeneries": 1
+   }
+  },
+  "extra8": -9,
+  "extra5": -6,
+  "extra2": -4,
+  "reason": "ocean, city and greenery tiles (in effect); extra is the 3 cards discarded from hand: at the start three cards bought to be thrown away (9 M€), later the three worst cards held"
+ },
+ "Recession": {
+  "v8": 19.5,
+  "v5": 18.5,
+  "v2": 17,
+  "reason": "10 M€; every opponent loses 5 M€ and 1 M€ production (9.6, 8.6, 7 each), and harm done to all opponents alike counts once by the harm-over-opponents convention"
+ },
+ "Soil Bacteria": {
+  "v8": 23.5,
+  "v5": 24,
+  "v2": 24.5,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "plants": 4
+    },
+    "drawCards": {
+     "count": 2,
+     "tag": "microbe"
+    }
+   }
+  },
+  "extra8": 9,
+  "extra5": 7.5,
+  "extra2": 5,
+  "reason": "3 plants, 1 more for its own microbe tag, and 2 microbe cards (in effect); extra is 1 plant for each later plant or microbe tag, about 0.7 a generation counting the two cards drawn"
+ },
+ "Suitable Infrastructure": {
+  "v8": 20.5,
+  "v5": 14.5,
+  "v2": 10,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "steel": 5
+    }
+   }
+  },
+  "extra8": 12.5,
+  "extra5": 6.5,
+  "extra2": 2,
+  "reason": "5 steel (in effect); extra is 2 M€ for each action that raises a production, the other prelude included: about 1.5 a generation early, 0.8 mid-game, 0.4 late"
+ },
+ "Terraforming Deal": {
+  "v8": 25,
+  "v5": 25,
+  "v2": 17,
+  "reason": "2 M€ for each TR step the player gains in the action or prelude phase: about 23 steps over a game, weighted to the late generations (1 a generation early, 4 late), about 8 steps in the last two generations"
+ },
+ "Venus Contract": {
+  "v8": 22.5,
+  "v5": 21.5,
+  "v2": 21.5,
+  "effect": {
+   "onPlay": {
+    "drawCards": {
+     "count": 1,
+     "tag": "venus"
+    },
+    "tr": 1
+   }
+  },
+  "extra8": 9,
+  "extra5": 6.5,
+  "extra2": 4,
+  "reason": "1 TR and a Venus card (in effect); extra is 3 M€ for each Venus step the player raises, about 5 over a game with this card, 3 from mid-game, 1.3 late"
+ },
+ "World Government Advisor": {
+  "v8": 32,
+  "v5": 33.5,
+  "v2": 35.5,
+  "effect": {
+   "onPlay": {
+    "tr": 2,
+    "drawCards": {
+     "count": 1
+    }
+   }
+  },
+  "extra8": 9,
+  "extra5": 7,
+  "extra2": 4,
+  "act8": 1.5,
+  "act5": 1.5,
+  "act2": 1.5,
+  "reason": "2 TR and a card (in effect); extra is the action, one global step a generation with no TR and no bonus: worth about 1.5 a use for meeting own requirements, lining up bonus steps and timing the end"
+ },
+ "Beginner Corporation": {
+  "v8": 63,
+  "v5": 60,
+  "v2": 55,
+  "reason": "42 M€ plus 10 free cards where others choose from 10 at 3 M€ each: about 15 M€ saved on the five one would buy anyway and five marginal cards at about 1.5 (not 10 x 3.5, since every corporation gets the option to buy)"
+ },
+ "CrediCor": {
+  "v8": 77,
+  "v5": 73,
+  "v2": 67,
+  "reason": "57 M€, plus 4 M€ back after each card or standard project with printed cost 20 or more, about one a generation"
+ },
+ "Helion": {
+  "v8": 65,
+  "v5": 60,
+  "v2": 53,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "heat": 3
+    }
+   }
+  },
+  "extra8": 8,
+  "extra5": 6,
+  "extra2": 5,
+  "reason": "42 M€ and 3 heat production (effect); extra is heat spendable as M€: early tempo, and no stranded heat once the temperature is done"
+ },
+ "Interplanetary Cinematics": {
+  "v8": 72,
+  "v5": 70,
+  "v2": 65,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "steel": 20
+    }
+   }
+  },
+  "extra8": 10,
+  "extra5": 8,
+  "extra2": 5,
+  "reason": "30 M€ and 20 steel (effect); extra is 2 M€ per event played, about one a generation"
+ },
+ "Mining Guild": {
+  "v8": 61,
+  "v5": 52,
+  "v2": 43,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "steel": 1
+    },
+    "stock": {
+     "steel": 5
+    }
+   }
+  },
+  "extra8": 16,
+  "extra5": 8,
+  "extra2": 2,
+  "reason": "30 M€, 5 steel, 1 steel production (effect); extra is +1 steel production per own tile on a steel or titanium bonus space, 3 to 4 a game, discounted for late timing and steel saturation"
+ },
+ "Tharsis Republic": {
+  "v8": 88,
+  "v5": 83,
+  "v2": 72,
+  "effect": {
+   "firstAction": {
+    "cities": 1,
+    "production": {
+     "megacredits": 1
+    },
+    "stock": {
+     "megacredits": 3
+    }
+   }
+  },
+  "extra8": 27,
+  "extra5": 17,
+  "extra2": 5,
+  "reason": "40 M€, first-action city with its own +1 M€ production and 3 M€ (effect); extra is +1 M€ production per later city on Mars by anyone, about one a generation (18/12/3 as Immigrant City), and 3 M€ per own later city (9/5/2)"
+ },
+ "ThorGate": {
+  "v8": 66,
+  "v5": 62,
+  "v2": 55,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 1
+    }
+   }
+  },
+  "extra8": 1,
+  "extra5": 1,
+  "extra2": 0.5,
+  "reason": "48 M€, 1 energy production, 3 M€ off power cards (extracted discount, about 0.6 a generation); extra is the Power Plant standard project at 8 M€, seldom worth using"
+ },
+ "United Nations Mars Initiative": {
+  "v8": 72,
+  "v5": 77,
+  "v2": 73,
+  "effect": {
+   "action": {
+    "spend": {
+     "megacredits": 3
+    },
+    "tr": 1
+   }
+  },
+  "extra8": -5,
+  "extra5": -2,
+  "extra2": 0,
+  "reason": "40 M€ plus action 3 M€ for 1 TR each generation (effect); extra is the generations, mostly early, when TR was not raised first so the action is unavailable"
+ },
+ "Saturn Systems": {
+  "v8": 75,
+  "v5": 66,
+  "v2": 52,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "titanium": 1,
+     "megacredits": 1
+    }
+   }
+  },
+  "extra8": 16,
+  "extra5": 11,
+  "extra2": 3,
+  "reason": "42 M€, 1 titanium production, +1 M€ production for its own Jovian tag (effect); extra is +1 M€ production per later Jovian tag by anyone, a little under one a generation and weighted late"
+ },
+ "Arcadian Communities": {
+  "v8": 71,
+  "v5": 70,
+  "v2": 63,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "steel": 10
+    }
+   }
+  },
+  "extra8": 15,
+  "extra5": 14,
+  "extra2": 7,
+  "act8": 2.5,
+  "act5": 2.5,
+  "act2": 2,
+  "reason": "40 M€ and 10 steel (effect); extra is 3 M€ per tile placed on a marked area (most of the 6 or so tiles a game) plus the reserved spots; one action marks one more area, worth about 2.5"
+ },
+ "AstroDrill": {
+  "v8": 68,
+  "v5": 65,
+  "v2": 59,
+  "effect": {
+   "action": {
+    "or": [
+     {
+      "title": "Remove 1 asteroid here to gain 3 titanium",
+      "spend": {
+       "resourcesHere": 1
+      },
+      "stock": {
+       "titanium": 3
+      }
+     },
+     {
+      "title": "Add 1 asteroid to any card",
+      "addResources": [
+       {
+        "count": 1,
+        "to": "any",
+        "type": "Asteroid"
+       }
+      ]
+     },
+     {
+      "title": "Gain 1 standard resource",
+      "standardResource": {
+       "count": 1
+      }
+     }
+    ]
+   }
+  },
+  "reason": "35 M€ and 3 asteroids; one action a generation: cash an asteroid for 3 titanium (8.1) three times, then alternate add and cash (about 4 a use) or take 1 resource"
+ },
+ "Factorum": {
+  "v8": 58,
+  "v5": 49,
+  "v2": 43,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "steel": 1
+    }
+   }
+  },
+  "extra8": 14,
+  "extra5": 6,
+  "extra2": 3,
+  "act8": 4,
+  "act5": 1.5,
+  "act2": 0.5,
+  "reason": "37 M€ and 1 steel production (effect); extra is the action: +1 energy production in generation 1 (6.7) and whenever energy is at 0 later, otherwise a building card for 3 M€ (net about 1)"
+ },
+ "Pharmacy Union": {
+  "v8": 62,
+  "v5": 64,
+  "v2": 63,
+  "reason": "54 M€ less 8 for its own two microbe tags (starts with 2 diseases), a science card (4); then about 0.6 own science tags a generation each turning a disease into 1 TR, against 4 M€ lost per microbe tag anyone plays (about 0.9 a generation); the 3 TR flip rarely comes up at 4-5 players"
+ },
+ "Philares": {
+  "v8": 83.5,
+  "v5": 87,
+  "v2": 87.5,
+  "effect": {
+   "firstAction": {
+    "greeneries": 1
+   }
+  },
+  "extra8": 20,
+  "extra5": 19,
+  "extra2": 13,
+  "reason": "47 M€ and a first-action greenery (effect); extra is 1 standard resource of choice (about 2.8) per new adjacency with an opponent's tile, about 12 a game weighted to the crowded late board"
+ },
+ "Mons Insurance": {
+  "v8": 60.5,
+  "v5": 57.5,
+  "v2": 53,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 4
+    }
+   }
+  },
+  "extra8": -6,
+  "extra5": -5,
+  "extra2": -3,
+  "reason": "48 M€ and 4 M€ production (effect); extra is every opponent's -2 M€ production (worth one opponent's loss: 9.2/7.2/4) less 3 M€ paid on about one attack between opponents a generation (-15/-12/-7)"
+ },
+ "Recyclon": {
+  "v8": 65,
+  "v5": 55,
+  "v2": 44,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "steel": 1
+    }
+   }
+  },
+  "extra8": 20,
+  "extra5": 11,
+  "extra2": 2.5,
+  "reason": "38 M€ and 1 steel production (effect); extra is +1 plant production per three building cards (first after two, as its own tag gives a microbe): about 3 a game at 8 left, 2 at 5, under 1 at 2"
+ },
+ "Splice": {
+  "v8": 69.5,
+  "v5": 65.5,
+  "v2": 60.5,
+  "effect": {
+   "onPlay": {
+    "stock": {
+     "megacredits": 4
+    }
+   },
+   "firstAction": {
+    "drawCards": {
+     "count": 1,
+     "tag": "microbe"
+    }
+   }
+  },
+  "extra8": 18,
+  "extra5": 14,
+  "extra2": 9,
+  "reason": "44 M€, 4 M€ for its own microbe tag, a microbe card (effect); extra is 2 M€ per microbe tag opponents play (about 1 a generation, less their own 2 M€) and 4 M€ per own microbe tag (about 0.5 a generation)"
+ },
+ "Tycho Magnetics": {
+  "v8": 63,
+  "v5": 59,
+  "v2": 48,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 1
+    }
+   },
+   "action": {
+    "spend": {
+     "energy": 1
+    },
+    "drawCards": {
+     "count": 1
+    }
+   }
+  },
+  "reason": "42 M€, 1 energy production, action written as 1 energy for 1 card (really X energy to look at X and keep 1, so a little better with spare energy): net about 2.5 a use"
+ },
+ "Kuiper Cooperative": {
+  "v8": 68.5,
+  "v5": 65.5,
+  "v2": 55,
+  "reason": "33 M€, 1 titanium production, action adds an asteroid per space tag (its own 2 plus the player's: about 3 early, 5.5 mid, 6+ late), each 1 M€ toward the Aquifer or Asteroid standard projects only, worth about 0.75 early and 1 late"
+ },
+ "Aphrodite": {
+  "v8": 71.5,
+  "v5": 67.5,
+  "v2": 57.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "plants": 1
+    }
+   }
+  },
+  "extra8": 13,
+  "extra5": 10.5,
+  "extra2": 5,
+  "reason": "47 M€ and 1 plant production (effect); extra is 2 M€ per Venus step by anyone, about 1.3 steps a generation and 3 steps left at the end"
+ },
+ "Celestic": {
+  "v8": 68,
+  "v5": 67,
+  "v2": 60,
+  "effect": {
+   "firstAction": {
+    "drawCards": {
+     "count": 2,
+     "resource": "Floater"
+    }
+   }
+  },
+  "reason": "42 M€, first action draws 2 floater cards (effect), action adds a floater to any card each generation with 1 VP per 3 here (both extracted): about 3, 2 and 1 VP at 8, 5 and 2 left"
+ },
+ "Manutech": {
+  "v8": 76,
+  "v5": 60.5,
+  "v2": 44,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "steel": 1
+    },
+    "stock": {
+     "steel": 1
+    }
+   }
+  },
+  "extra8": 32,
+  "extra5": 18,
+  "extra2": 4,
+  "reason": "35 M€, 1 steel production and the steel it grants (effect); extra is one resource per later production step: a typical player raises about 43 M€ worth over a game, a quarter of it at once through preludes"
+ },
+ "Viron": {
+  "v8": 62,
+  "v5": 66,
+  "v2": 64,
+  "act8": 3,
+  "act5": 4.5,
+  "act2": 6,
+  "reason": "48 M€ plus a second use each generation of the best blue-card action: nothing until one is in play (about 70% of generations at 8 left), then about 4 to 6 a use (a VP action late)"
+ },
+ "Aridor": {
+  "v8": 77,
+  "v5": 47,
+  "v2": 41,
+  "reason": "40 M€, an extra colony tile of choice (3), +1 M€ production per new non-event tag type: about 5 types in generations 1-2 with preludes, 4 more by mid-game, 2 late; valued late most types are already in play and give nothing"
+ },
+ "Arklight": {
+  "v8": 72,
+  "v5": 72,
+  "v2": 64,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "megacredits": 2
+    },
+    "addResources": [
+     {
+      "count": 1,
+      "to": "self",
+      "type": "Animal"
+     }
+    ]
+   }
+  },
+  "extra8": 15,
+  "extra5": 16,
+  "extra2": 9,
+  "reason": "45 M€, 2 M€ production, an animal for its own tag at 1 VP per 2 (effect); extra is an animal per later animal or plant tag: about 6 more at 8 left, 4.5 at 5, 2 at 2"
+ },
+ "Poseidon": {
+  "v8": 81,
+  "v5": 69.5,
+  "v2": 58,
+  "effect": {
+   "firstAction": {
+    "colonies": {
+     "buildColony": {}
+    },
+    "production": {
+     "megacredits": 1
+    }
+   }
+  },
+  "extra8": 20,
+  "extra5": 11,
+  "extra2": 3,
+  "reason": "45 M€, a first-action colony and its +1 M€ production (effect); extra is +1 M€ production per later colony by anyone, about one a generation and front-loaded"
+ },
+ "Stormcraft Incorporated": {
+  "v8": 61,
+  "v5": 61,
+  "v2": 58,
+  "effect": {
+   "action": {
+    "addResources": [
+     {
+      "type": "Floater",
+      "count": 1,
+      "autoSelect": true,
+      "to": "any"
+     }
+    ]
+   }
+  },
+  "reason": "48 M€ plus the extracted action, a floater a generation to any card; here it is 2 heat (2 to 3 M€), about what the formula gives an unscored floater"
+ },
+ "Point Luna": {
+  "v8": 68,
+  "v5": 62.5,
+  "v2": 54,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "titanium": 1
+    },
+    "drawCards": {
+     "count": 1
+    }
+   }
+  },
+  "extra8": 14,
+  "extra5": 11.5,
+  "extra2": 7,
+  "reason": "38 M€, 1 titanium production, a card for its own Earth tag (effect); extra is a card per later Earth tag, about 0.8 a generation for a player who looks for them"
+ },
+ "Robinson Industries": {
+  "v8": 70,
+  "v5": 55.5,
+  "v2": 48.5,
+  "act8": 8,
+  "act5": 5.5,
+  "act2": 1.5,
+  "reason": "47 M€ plus action 4 M€ for +1 of a lowest production: titanium then plants in generations 1-2 (net 8.6 and 7), steel or energy next, little after; valued late the lowest is usually titanium once, then weak steps"
+ },
+ "Valley Trust": {
+  "v8": 73,
+  "v5": 63.5,
+  "v2": 54,
+  "effect": {
+   "cardDiscount": [
+    {
+     "tag": "science",
+     "amount": 2
+    }
+   ]
+  },
+  "extra8": 28,
+  "extra5": 20,
+  "extra2": 13,
+  "reason": "37 M€ and 2 M€ off per science tag (extracted discount); extra is the first action, the best of 3 more preludes"
+ },
+ "Vitor": {
+  "v8": 77,
+  "v5": 73.5,
+  "v2": 63,
+  "reason": "48 M€ (45 plus its own 3), a free award at the start (12: the 8 M€ fee and first pick; often none left to fund late), 3 M€ per card with a positive VP icon, about 1.1 a generation"
+ },
+ "Nirgal Enterprises": {
+  "v8": 77.5,
+  "v5": 75,
+  "v2": 52.5,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 1,
+     "plants": 1,
+     "steel": 1
+    }
+   }
+  },
+  "extra8": 22,
+  "extra5": 24,
+  "extra2": 12,
+  "reason": "30 M€, 1 energy, plant and steel production (effect); extra is free milestones and awards: about one milestone (8 M€ and the race edge of claiming at once) and one to two awards at 8-20 M€ each"
+ },
+ "Palladin Shipping": {
+  "v8": 73.5,
+  "v5": 75.5,
+  "v2": 70,
+  "effect": {
+   "action": {
+    "spend": {
+     "titanium": 2
+    },
+    "global": {
+     "temperature": 1
+    }
+   }
+  },
+  "extra8": 8,
+  "extra5": 6.5,
+  "extra2": 4,
+  "reason": "36 M€, 5 titanium, action 2 titanium for a temperature step when titanium allows, about two generations in three (effect); extra is 1 titanium per space event, about 0.6 a generation"
+ },
+ "Sagitta Frontier Services": {
+  "v8": 77,
+  "v5": 66,
+  "v2": 55,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "energy": 1,
+     "megacredits": 2
+    },
+    "drawCards": {
+     "count": 1
+    },
+    "stock": {
+     "megacredits": 4
+    }
+   }
+  },
+  "extra8": 22.5,
+  "extra5": 15.5,
+  "extra2": 10.5,
+  "reason": "31 M€, 1 energy and 2 M€ production, a no-tag card, 4 M€ for itself having no tags (effect); extra is 1 M€ per one-tag card (about 1.8 a generation) and 4 M€ per no-tag card (0.3 a generation, the drawn one, and at the start about one prelude)"
+ },
+ "EcoTec": {
+  "v8": 68,
+  "v5": 67,
+  "v2": 62,
+  "effect": {
+   "onPlay": {
+    "production": {
+     "plants": 1
+    },
+    "stock": {
+     "plants": 2
+    }
+   }
+  },
+  "extra8": 10.5,
+  "extra5": 10.5,
+  "extra2": 8.5,
+  "reason": "42 M€, 1 plant production, 2 plants for its own two bio tags as the engine plays it (effect); extra is a plant (or a microbe on any card) per later plant, microbe or animal tag, about 1.1 a generation"
+ },
+ "Spire": {
+  "v8": 68.5,
+  "v5": 67,
+  "v2": 63,
+  "effect": {
+   "firstAction": {
+    "drawCards": {
+     "count": 4,
+     "keep": 1
+    }
+   }
+  },
+  "extra8": 12,
+  "extra5": 11,
+  "extra2": 8,
+  "reason": "50 M€, first action draw 4 then discard 3 from hand, written as look at 4 keep 1 (effect); extra is a science resource (2 M€ toward standard projects only) for itself and per later card with 2+ tags, about 1.2 a generation"
+ },
+ "Dirigibles": {
+  "v8": 15,
+  "v5": 12,
+  "v2": 8,
+  "effect": {
+   "action": {
+    "addResources": [
+     {
+      "count": 1,
+      "to": "self",
+      "type": "Floater"
+     }
+    ]
+   }
+  },
+  "resourceWorth": 2.4,
+  "reason": "action: 1 floater a generation; a floater here pays 3 M€ of any Venus-tag card (the shared payment table, not the class), taken as 2.4 because Venus cards are not always there to buy"
+ },
+ "Psychrophiles": {
+  "v8": 7,
+  "v5": 6,
+  "v2": 4,
+  "effect": {},
+  "resourceWorth": 1.2,
+  "reason": "action: 1 microbe a generation; a microbe here pays 2 M€ of any plant-tag card (the shared payment table), taken as 1.2 because plant-tag cards are under a tenth of the deck"
+ }
+}

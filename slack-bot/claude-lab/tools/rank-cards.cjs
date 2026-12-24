@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Acceptance listing for value.js: every project card in the friends' expansions ranked by net value in a
 // neutral context, early (generation 2) and late (2 production phases left).
-//   node rank-cards.js [n=40] [--all]      --all prints the whole ranking instead of top and bottom n
+//   node rank-cards.cjs [n=40] [--all]      --all prints the whole ranking instead of top and bottom n
 const path = require('path');
-const SKILL = path.join(require('os').homedir(), 'src/terraforming-mars/slack-bot/claude-skill/terraforming-mars');
+const SKILL = path.join(__dirname, '..', '..', 'claude-skill', 'terraforming-mars');
 const V = require(path.join(SKILL, 'scripts/value.js'));
 const db = require(path.join(SKILL, 'references/card-effects.json'));
 const n = Number(process.argv[2]) || 40, all = process.argv.includes('--all');

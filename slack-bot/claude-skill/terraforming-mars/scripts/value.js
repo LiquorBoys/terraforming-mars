@@ -108,6 +108,10 @@ const WEIGHTS = {
   typicalMetalProd: {steel: 2, titanium: 1.5},
   metalGrowthGens: 6,
   metalBonusPerGen: {steel: 0.5, titanium: 0.5},
+  // Chance that a blue card's action really is used in a given later generation. Default 0.85: in the six
+  // audited games the seat left an action or the resource for it unused seven times, resources get removed, and
+  // the turn a use needs is sometimes better spent.
+  actionUseProb: 0.85,
   // Share of the steps left on a global track that one player's repeatable action gets to take.
   actionTrackShare: 0.35,
   // Production steps a player gains later that an action can then spend ("decrease energy production 1 step to...").
@@ -573,9 +577,9 @@ function effectParts(e, card, ctx, j, flags, self) {
       if (known === undefined) flags.estimated = true;
     } else {
       // The card being played can hold its own type too, once it is on the table.
-      const own = !played && card.resourceType && (a.type ? card.resourceType === a.type : (a.tag ? card.tags.includes(a.tag) : true)) && !a.excludeThis ? vpPerResource(card) : undefined;
+      const own = hostsOwn(card, a) ? Math.max(vpPerResource(card) !== undefined ? vpPerResource(card) * V.vp : 0, self?.resource ?? 0) || undefined : undefined;
       const r = resourceAnywhere(a.type, a.tag, ctx, V);
-      const value = own !== undefined ? Math.max(own * V.vp, r.sure ? r.value : 0) : r.value;
+      const value = own !== undefined ? Math.max(own, r.sure ? r.value : 0) : r.value;
       add(parts, 'res', k * value);
       if (own === undefined && !r.sure) flags.estimated = true;
     }
@@ -650,11 +654,22 @@ function spendCost(spend, card, ctx, V, self) {
 
 // An action option with "remove N resources of this card's own type from any card", when the option adds none,
 // read as spending N of the card's own resources: that is what it is when the card is the only host.
+//
+// Likewise "add N to ANY card" of a kind this card itself holds is read as adding to this card, the one host
+// certain to be there.
 function asSpend(o, card) {
+  if ((o.addResources || []).some((x) => hostsOwn(card, x))) {
+    o = {...o, addResources: o.addResources.map((x) => (hostsOwn(card, x) ? {...x, to: 'self'} : x))};
+  }
   const rm = o.removeResources;
   if (!rm || rm.source === 'opponents' || rm.type !== card.resourceType || (o.addResources || []).some((x) => x.to === 'self')) return o;
   const {removeResources, ...rest} = o;
   return {...rest, spend: {...(o.spend || {}), resourcesHere: (o.spend?.resourcesHere || 0) + (typeof rm.count === 'number' ? rm.count : 1)}};
+}
+// True when an "add to any card" clause can put its resources on `card` itself.
+function hostsOwn(card, x) {
+  return x.to === 'any' && !x.excludeThis && !!card.resourceType && (x.type ? x.type === card.resourceType : true) &&
+    (x.tag ? card.tags.includes(x.tag) : true);
 }
 
 // One option of an action split into what it does to the resources on its own card and everything else:
@@ -737,7 +752,9 @@ function actionTotal(card, ctx, j, flags) {
     if (weight <= 1e-9) continue;
     const use = bestActionUse(card, ctx, i, flags);
     if (!use || use.net <= 0) continue;
-    uses.push(weight * use.net * sustainable(use.spend, ctx, j) * m(i) / m(j));
+    // The use in the current generation is in the player's hands; each later one happens with actionUseProb.
+    const happens = i >= j - 1e-9 ? 1 : WEIGHTS.actionUseProb;
+    uses.push(weight * happens * use.net * sustainable(use.spend, ctx, j) * m(i) / m(j));
     for (const [r, c] of Object.entries(use.production || {})) {
       const d = count(c, card, ctx, true);
       if (d < 0) limit = Math.min(limit, (ctx.production[r] + (r === 'megacredits' ? 5 : 0) + WEIGHTS.actionProdGrowth) / -d);
@@ -1013,8 +1030,8 @@ function grossParts(card, ctx, j, flags) {
   if (PROJECT.has(card.type)) {
     // Steel and titanium in hand are priced below face value; paying with them recovers the difference.
     const cost = playCost(card, ctx);
-    if (card.tags.includes('building')) add(parts, 'metal', Math.min(ctx.stock.steel, Math.ceil(cost / ctx.steelValue)) * ctx.steelValue * (1 - WEIGHTS.steelUse));
-    else if (card.tags.includes('space')) add(parts, 'metal', Math.min(ctx.stock.titanium, Math.ceil(cost / ctx.titaniumValue)) * ctx.titaniumValue * (1 - WEIGHTS.titaniumUse));
+    if (card.tags.includes('building')) add(parts, 'pay', Math.min(ctx.stock.steel, Math.ceil(cost / ctx.steelValue)) * ctx.steelValue * (1 - WEIGHTS.steelUse));
+    else if (card.tags.includes('space')) add(parts, 'pay', Math.min(ctx.stock.titanium, Math.ceil(cost / ctx.titaniumValue)) * ctx.titaniumValue * (1 - WEIGHTS.titaniumUse));
   }
   return parts;
 }
@@ -1096,7 +1113,7 @@ function valueAction(name, ctx, opts = {}) {
 }
 
 const LABEL = {prod: 'prod', TR: 'TR', VP: 'VP', cards: 'cards', res: 'res', 'M€': 'M€', tiles: 'tiles', tags: 'tags',
-  action: 'action', discount: 'discount', attack: 'attack', colony: 'colony', metal: 'metal', rated: 'rated', spend: 'spend'};
+  action: 'action', discount: 'discount', attack: 'attack', colony: 'colony', metal: 'metal', pay: 'metal', rated: 'rated', spend: 'spend'};
 
 /** One short suffix for a card line: `worth ~31 now (prod 18, TR 9, tags 4) vs cost 9+3: +19 | conf high`. */
 function valueLine(name, ctx, opts = {}) {
