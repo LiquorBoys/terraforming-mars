@@ -3,8 +3,9 @@
 //   node live.mjs [--players 3] [--board Tharsis] [--from-gen 1] [--out dir]
 // Compared per move: TR gained (always), and VP gained outside awards and milestones when the option is `sure`
 // and places no tile (the bot picks its own spaces). Start the server with ~/tm-claude-spike/lab/tools/server.sh
-// and wipe its saves afterwards: one game writes a few hundred megabytes.
-import {mkdirSync, writeFileSync} from 'node:fs';
+// (never any other way). One game writes about 40 MB of saves to the capped volume; this script deletes its own
+// game's saves when it finishes and refuses to start with less than 1 GB free there.
+import {mkdirSync, readdirSync, statfsSync, unlinkSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
@@ -19,6 +20,15 @@ const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ?
 const base = 'http://127.0.0.1:8090', players = Number(arg('players', 3)), fromGen = Number(arg('from-gen', 1));
 const out = arg('out', join(homedir(), 'tm-claude-spike', 'lab', 'out', 'endgame', 'live'));
 mkdirSync(out, {recursive: true});
+const dbDir = arg('db-dir', join(homedir(), 'tm-claude-spike', 'lab', 'server', 'db', 'files'));
+const free = statfsSync(dbDir);
+if (free.bavail * free.bsize < 1e9) { console.error(`stopping: under 1 GB free on the server's capped volume (${dbDir}); run tools/server.sh wipe between batches`); process.exit(1); }
+/** Deletes every save of `gameId`; the server keeps a live game in memory, and this one is over. */
+function purge(gameId) {
+  let n = 0;
+  for (const dir of [dbDir, join(dbDir, 'history')]) for (const f of readdirSync(dir)) if (f.startsWith(gameId)) { unlinkSync(join(dir, f)); n++; }
+  return n;
+}
 
 const db = loadCardDb(), effects = E.loadEffects();
 const SP = {'Asteroid:SP': 'sp:asteroid', 'Aquifer': 'sp:aquifer', 'Greenery': 'sp:greenery', 'City': 'sp:city', 'Air Scrapping': 'sp:air'};
@@ -78,4 +88,5 @@ const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 42
 const seats = game.players.map((p, i) => new Seat(base, p.id, {color: p.color, label: names[i], moves: 0, rejected: 0,
   policy: new (i === 0 ? Checked : SimplePolicy)({db, rng})}));
 const rec = await playGame({base, game, seats});
+stats.savesDeleted = purge(game.id);
 console.log(JSON.stringify({game: game.id, generations: rec.generations ?? rec.generation, stalled: rec.stalled, players: (rec.players || []).map((p) => `${p.policy} ${p.vp}`), ...stats}, null, 1));

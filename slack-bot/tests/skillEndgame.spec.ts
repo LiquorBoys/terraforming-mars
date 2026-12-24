@@ -59,7 +59,7 @@ function view(setup: Setup = {}): View {
     game: {generation: 9, phase: 'action', temperature: 8, oxygenLevel: 14, oceans: 9, venusScaleLevel: 30, spaces: spaces(setup.tiles), milestones: [], awards: [],
       colonies: [], passedPlayers: [], gameOptions: {boardName: 'Tharsis', expansions: {venus: true}}, ...setup.game}};
   if (setup.menu) {
-    const sp = {'Asteroid:SP': 14, 'Aquifer': 18, 'Greenery': 23, 'City': 25, 'Air Scrapping': 15, ...setup.menu.sp};
+    const sp: Record<string, number | 'disabled'> = {'Asteroid:SP': 14, 'Aquifer': 18, 'Greenery': 23, 'City': 25, 'Air Scrapping': 15, ...setup.menu.sp};
     v.waitingFor = {type: 'or', title: 'Take your first action', options: [
       {type: 'projectCard', title: 'Play project card', paymentOptions: {heat: false}, cards: hand.map((c) => ({...c, isDisabled: !(setup.menu?.playable ?? []).includes(c.name)}))},
       {type: 'projectCard', title: 'Standard projects', cards: Object.entries(sp).map(([name, c]) => ({name, calculatedCost: c === 'disabled' ? 0 : c, isDisabled: c === 'disabled', standardProjectCanPayWith: {}}))},

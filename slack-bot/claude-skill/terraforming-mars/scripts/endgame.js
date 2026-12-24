@@ -991,7 +991,7 @@ function sellWarnings(view, names, db, effects = loadEffects()) {
   const P = build(view, db, effects, {immediate: 99, sell: false}), out = [];
   for (const name of names) {
     const best = P.options.filter((o) => o.kind === 'card' && o.card === name).map((o) => ({o, r: apply(P, P.S0, o)[0]}))
-      .filter((x) => x.r && x.r.vp + x.r.tr > 0 && !(P.menu.has && !x.o.sure && !P.menu.play)).sort((a, b) => b.r.vp + b.r.tr - a.r.vp - a.r.tr)[0];
+      .filter((x) => x.r && x.r.vp + x.r.tr > 0).sort((a, b) => b.r.vp + b.r.tr - a.r.vp - a.r.tr)[0];
     if (best) out.push(`${name}: playable now for ${fmtPay(best.r.pay, best.o) || 'nothing'} and worth +${best.r.vp + best.r.tr} VP${best.o.sure ? '' : ' (effects not fully modelled)'}: play it, do not sell it`);
   }
   return out;
