@@ -80,10 +80,35 @@ function awardWinners(award) {
   return award.scores.filter((s) => s.score === top).map((s) => s.color);
 }
 
+/**
+ * Where a valuation model and the league's own results disagree most about a card. Only cards the league has
+ * played at least `minPlays` times and the model prices are compared. Each card gets its rank among those,
+ * once by the model's mid-game net worth and once by the league's against-expectation score, both as a
+ * fraction from 0 (lowest) to 1 (highest); `gap` is model minus league. `modelHigher` lists the cards the model
+ * rates well above how their players did, `leagueHigher` the reverse, each with the largest gap first.
+ */
+export function disagreements(leagueCards, modelCards, minPlays = THIN_PLAYS) {
+  const model = new Map((modelCards ?? []).map((c) => [c.name, c]));
+  const both = leagueCards.filter((c) => c.plays >= minPlays && model.get(c.name)?.middle).map((c) => ({name: c.name, plays: c.plays, score: c.score, net: model.get(c.name).middle.net}));
+  if (both.length < 2) return {compared: both.length, modelHigher: [], leagueHigher: []};
+  const fraction = (key) => {
+    const order = [...both].sort((a, b) => a[key] - b[key] || a.name.localeCompare(b.name));
+    return new Map(order.map((c, i) => [c.name, i / (order.length - 1)]));
+  };
+  const byNet = fraction('net'), byScore = fraction('score');
+  const rows = both.map((c) => ({...c, gap: byNet.get(c.name) - byScore.get(c.name)}));
+  return {
+    compared: both.length,
+    modelHigher: rows.filter((r) => r.gap > 0).sort((a, b) => b.gap - a.gap || a.name.localeCompare(b.name)),
+    leagueHigher: rows.filter((r) => r.gap < 0).sort((a, b) => a.gap - b.gap || a.name.localeCompare(b.name)),
+  };
+}
+
 export function computeLeague(games) {
   const sorted = [...games].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   const players = new Map();
   const corps = new Map();
+  const cards = new Map(); // every non-corporation card anyone had in play at the end of a game
   const earned = new Map(ACHIEVEMENTS.map((a) => [a.id, new Map()])); // achievement -> player key -> {count, lastGame}
   const person = (p) => {
     if (!players.has(p.key)) {
@@ -124,6 +149,13 @@ export function computeLeague(games) {
         who.set(p.key, {count: (who.get(p.key)?.count ?? 0) + 1, lastGame: g.name, lastDate: g.createdAt});
       }
 
+      for (const name of p.cards ?? []) {
+        if ((p.corps ?? []).includes(name)) continue;
+        if (!cards.has(name)) cards.set(name, {name, plays: 0, wins: 0, rankSum: 0, surpriseSum: 0, people: new Set()});
+        const c = cards.get(name);
+        c.plays += 1; c.rankSum += p.rank; c.surpriseSum += r.surprise; c.people.add(p.key);
+        if (p.rank === 1) c.wins += 1;
+      }
       for (const corp of p.corps ?? []) {
         if (!corps.has(corp)) corps.set(corp, {name: corp, plays: 0, wins: 0, rankSum: 0, surpriseSum: 0});
         const c = corps.get(corp);
@@ -157,10 +189,18 @@ export function computeLeague(games) {
     thin: c.plays < THIN_PLAYS,
   })).sort((a, b) => b.score - a.score || b.plays - a.plays);
 
+  // Same measure as the corporations: how much better than their rating predicted the people who played the
+  // card did, pulled toward zero by SHRINK pseudo-plays. It says who plays a card as much as what the card does.
+  const playedCards = [...cards.values()].map((c) => ({
+    name: c.name, plays: c.plays, wins: c.wins, people: c.people.size,
+    avgRank: c.rankSum / c.plays, rawSurprise: c.surpriseSum / c.plays,
+    score: c.surpriseSum / (c.plays + SHRINK), thin: c.plays < THIN_PLAYS,
+  })).sort((a, b) => b.plays - a.plays || b.score - a.score || a.name.localeCompare(b.name));
+
   const achievements = ACHIEVEMENTS.map(({id, name, text}) => ({
     id, name, text,
     holders: [...earned.get(id)].map(([key, v]) => ({key, name: players.get(key).name, ...v})).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
   }));
 
-  return {games: rated, players: people, corporations, achievements};
+  return {games: rated, players: people, corporations, achievements, cards: playedCards};
 }

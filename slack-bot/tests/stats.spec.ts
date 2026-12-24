@@ -8,11 +8,14 @@ type League = {
   players: Array<{key: string; name: string; rating: number; games: number; wins: number; unspentAvg: number; unspentMax: number;
     awardsFunded: number; awardsGifted: number; secondsPerAction: number | null; history: Array<{rating: number}>}>;
   corporations: Array<{name: string; plays: number; wins: number; score: number; thin: boolean; surpriseSum: number}>;
+  cards: Array<{name: string; plays: number; wins: number; people: number; avgRank: number; rawSurprise: number; score: number; thin: boolean}>;
 };
 const load = async () => {
   const path = '../public/stats/compute.js';
   return await import(/* @vite-ignore */ path) as {
     computeLeague: (games: Array<Game>) => League; START_RATING: number; K: number; THIN_PLAYS: number; SHRINK: number;
+    disagreements: (league: Array<{name: string; plays: number; score: number}>, model: Array<{name: string; middle?: {net: number}}>, minPlays?: number) =>
+      {compared: number; modelHigher: Array<{name: string; gap: number}>; leagueHigher: Array<{name: string; gap: number}>};
     rateGame: (players: Array<Player>, ratingOf: (key: string) => number) => Array<{key: string; delta: number; surprise: number}>;
   };
 };
@@ -81,6 +84,37 @@ describe('corporations', () => {
     expect(helion.score).toBeGreaterThan(0);
     expect(league.corporations[0]!.name).toBe('Helion');
     expect(THIN_PLAYS).toBeGreaterThan(1);
+  });
+});
+
+describe('cards', () => {
+  it('counts each card a player had in play, leaving corporations out', async () => {
+    const {computeLeague, SHRINK} = await load();
+    // Two unrated players: the winner beats a 50% expectation by half a game, the loser falls short by half.
+    const league = computeLeague([game(1, [p('a', 1, {cards: ['Corp a', 'Ants', 'Pets']}), p('b', 2, {cards: ['Corp b', 'Ants']})])]);
+    expect(league.cards.map((c) => c.name)).toEqual(['Ants', 'Pets']);
+    const [ants, pets] = league.cards;
+    expect(ants).toMatchObject({plays: 2, wins: 1, people: 2, avgRank: 1.5, thin: true});
+    expect(ants!.rawSurprise).toBeCloseTo(0);
+    expect(pets).toMatchObject({plays: 1, wins: 1, people: 1, avgRank: 1});
+    expect(pets!.rawSurprise).toBeCloseTo(0.5);
+    expect(pets!.score).toBeCloseTo(0.5 / (1 + SHRINK));
+  });
+});
+
+describe('model against league', () => {
+  it('ranks each card both ways and lists the widest gaps in each direction', async () => {
+    const {disagreements} = await load();
+    const league = [
+      {name: 'A', plays: 6, score: -0.2}, {name: 'B', plays: 6, score: 0}, {name: 'C', plays: 6, score: 0.2},
+      {name: 'Thin', plays: 2, score: 0.9}, {name: 'Unpriced', plays: 9, score: 0.5},
+    ];
+    const model = [{name: 'A', middle: {net: 20}}, {name: 'B', middle: {net: 5}}, {name: 'C', middle: {net: -3}}, {name: 'Thin', middle: {net: 30}}];
+    const d = disagreements(league, model, 5);
+    // A is the model's top (1) and the league's bottom (0); C the reverse; B is in the middle on both.
+    expect(d.compared).toBe(3);
+    expect(d.modelHigher).toMatchObject([{name: 'A', gap: 1}]);
+    expect(d.leagueHigher).toMatchObject([{name: 'C', gap: -1}]);
   });
 });
 
