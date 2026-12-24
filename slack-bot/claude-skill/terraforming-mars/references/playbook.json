@@ -19,12 +19,69 @@
     "expireGames: on trial -> retired when 6 audited games have been applied since it went on trial without promoting it. This is what keeps the file from only growing. For the principles seeded from the first six audits the count starts after those six, because they were audited before the playbook existed.",
     "maxActive: render-playbook --check fails above it. An active principle is moved only by a person."
   ],
-  "games": [],
+  "games": [
+    {
+      "key": "2026-12-06 Rarefied Neutron Signal",
+      "name": "Rarefied Neutron Signal",
+      "date": "2026-12-06",
+      "decisions": 10,
+      "counted": 9,
+      "untagged": 1,
+      "result": {
+        "claudeVp": 70,
+        "rank": 4,
+        "of": 4,
+        "winnerVp": 82
+      }
+    },
+    {
+      "key": "2026-12-06 Volatile Matter Stream",
+      "name": "Volatile Matter Stream",
+      "date": "2026-12-06",
+      "decisions": 13,
+      "counted": 13,
+      "untagged": 0,
+      "result": {
+        "claudeVp": 89,
+        "rank": 4,
+        "of": 4,
+        "winnerVp": 122
+      }
+    },
+    {
+      "key": "2026-12-13 Dense Plasma Source",
+      "name": "Dense Plasma Source",
+      "date": "2026-12-13",
+      "decisions": 19,
+      "counted": 15,
+      "untagged": 4,
+      "result": {
+        "claudeVp": 72,
+        "rank": 3,
+        "of": 4,
+        "winnerVp": 85
+      }
+    },
+    {
+      "key": "2026-12-13 Silent Quartz Unit",
+      "name": "Silent Quartz Unit",
+      "date": "2026-12-13",
+      "decisions": 11,
+      "counted": 11,
+      "untagged": 0,
+      "result": {
+        "claudeVp": 71,
+        "rank": 5,
+        "of": 5,
+        "winnerVp": 103
+      }
+    }
+  ],
   "principles": [
     {
       "id": "stock-needs-sink",
       "moment": "opening",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "a corporation, prelude or card would add steel, titanium, energy or card resources (floaters, microbes) every generation",
       "do": "Before taking it, name the cards in hand or on offer that turn that resource into VP or TR; with none, count the income as nothing. Put free card resources on the card where they score",
@@ -36,16 +93,36 @@
         "lessons.md 9 (convert everything)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 5,
+          "ref": "E9",
+          "what": "Local Shading given a floater seven times and never cashed (1 floater for +1 M€ production); it ended with 11 floaters worth nothing.",
+          "followed": false,
+          "vp": 1.5
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 1,
+          "ref": "E5",
+          "what": "Took Mining Operations (steel production) with few building cards on offer: 40 steel received, 27 spent, 13 left at the end.",
+          "followed": false,
+          "vp": 1.5
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 2,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -3,
+        "value": 3,
+        "games": 2,
         "unpriced": 0
-      }
+      },
+      "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
     },
     {
       "id": "open-milestone-tags",
@@ -64,21 +141,31 @@
       ],
       "enforcedBy": "`ma` and `races` at setup (each seat's count per milestone); nothing checks the hand at `initial`",
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": 1,
+          "ref": "E1",
+          "what": "Kept 2 of 10 starting cards and discarded Giant Space Mirror and Power Supply Consortium while the plan named a tag milestone it held one tag for; blue claimed V. Electrician 16 s before a fourth power tag would have landed.",
+          "followed": false,
+          "vp": 5
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 1,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -5,
+        "value": 5,
+        "games": 1,
         "unpriced": 0
       }
     },
     {
       "id": "draft-own-net",
       "moment": "draft",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "choosing a card from a draft pack",
       "do": "Take the highest net on the » lines among the cards the line says we can play, and pay for, by the forecast last generation. A card we cannot play in time or will not have the cash for is worth nothing to us: spend that pick on what the receiver wants most",
@@ -88,46 +175,140 @@
         "lessons.md 3 (let strong cards steer the plan; minimum requirements open later, maximum ones expire)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": 2,
+          "ref": "E6",
+          "what": "Took Terraforming Ganymede (33 M€, never bought) and passed AI Central and Toll Station; 11 of 24 picks in the game were never bought.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": 8,
+          "ref": "E7",
+          "what": "Took Space Mirrors (not bought) over Neutralizer Factory (1 TR for 10 M€ all-in); blue played it for the TR.",
+          "followed": false,
+          "vp": 1
+        },
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 5,
+          "ref": "E4",
+          "what": "Picked Mohole Lake (31 M€, never bought) in 5 s over Shipment to Earth (+3 TR, payable with idle titanium and steel); black played it.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 2,
+          "ref": "E4",
+          "what": "Kept Hermetic Order of Mars and passed Luna Metropolis (2 VP and +3 M€ production for this seat, titanium-payable) four seconds after the pack appeared.",
+          "followed": false,
+          "vp": 1.5
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 8,
+          "ref": "E8",
+          "what": "Kept Tundra Farming (needs -6 C at -14 C; bought, never played) and passed Subterranean Reservoir (an ocean for 11 M€) to yellow.",
+          "followed": false,
+          "vp": 0.5
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 10,
+          "ref": "E5",
+          "what": "In the last generation picked Quantum Communications (1 VP) over Greenhouses (9 plants with 8 in stock: a second greenery worth 4 VP), 2 s after the pack appeared.",
+          "followed": false,
+          "vp": 3
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 8,
+          "ref": "E6",
+          "what": "Picked Corroder Suits over Trees (1 VP and +3 plant production); green took Trees and played it the same generation.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 3,
+          "ref": "E9",
+          "what": "Picked Big Asteroid (27 M€, never bought) over Jovian Embassy (1 VP and 1 TR for 17 all-in) with 28 M€ and a city queued; 9 of 27 picks were never bought.",
+          "followed": false,
+          "vp": 2
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 8,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -14,
+        "value": 14,
+        "games": 4,
         "unpriced": 0
-      }
+      },
+      "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
     },
     {
       "id": "draft-receiver",
       "moment": "draft",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "about to pass the rest of a pack",
       "do": "Read on each » line what the card nets the seat receiving the pack. Take a card marked `!!`, or one that completes that seat's milestone or feeds its corporation or an award it leads, unless our own best card nets more than the difference",
-      "why": "Denial costs nothing when our own pick is marginal: five packs in four games gave the receiver 17 VP, 11 of them to the winner of one game",
+      "why": "Denial costs nothing when our own pick is marginal: in four games the cards passed on were worth 17 VP to the seats that got them, 11 of them to the winner of one game",
       "enforcedBy": "the receiver part of the » line and its `!!` mark; `pick` records what we pass in passed.md and `rivals` reads it back",
       "origin": [
         "lessons.md 8 (pick by delta: our gain plus denial of the receiver)",
         "lessons.md 4 (draft memory)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": 4,
+          "ref": "E4",
+          "what": "Took Artificial Lake (unplayable, not bought) and passed Power Infrastructure to blue, who stood at 3 of 4 power tags and claimed V. Electrician two seconds later.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 9,
+          "ref": "E5",
+          "what": "Picked Venus Governor and passed Fish to black (Arklight, with the animal award funded); black scored 4 VP on it.",
+          "followed": false,
+          "vp": 2
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 2,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -4,
+        "value": 4,
+        "games": 2,
         "unpriced": 0
-      }
+      },
+      "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
     },
     {
       "id": "buy-by-net",
       "moment": "purchase",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "buying cards at the research purchase ({cardBuy} M€ each)",
       "do": "Buy each card whose » line shows a positive net and that has a generation in which it will be played (requirement met by then on the forecast, cash or metal in the rolling schedule); buy nothing else. An empty purchase with such a card on offer needs a written reason",
@@ -145,16 +326,54 @@
         "lessons.md 8 (every buy must be a likely play; under-buying is as bad as over-buying)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": 7,
+          "ref": "E5",
+          "what": "Drafted Magnetic Shield (4 TR for 24 M€) first and did not pay the 3 M€ to keep it; the third power tag it needed arrived the next generation.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 7,
+          "ref": "E9",
+          "what": "Bought and played Search For Life and paid three reveals, 9 M€ in all, for nothing.",
+          "followed": false,
+          "vp": 0.5
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 6,
+          "ref": "E2",
+          "what": "Drafted Arctic Algae (16 plants from the 8 oceans still to be placed) and did not buy it; bought Imported GHG and Martian Lumber Corp instead.",
+          "followed": false,
+          "vp": 4
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 7,
+          "ref": "E10",
+          "what": "Dead purchases: Peroxide Power bought and discarded, Small Animals kept from gen 1 and discarded in gen 9, Zeppelins held ten generations.",
+          "followed": false,
+          "vp": 1
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 4,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -7.5,
+        "value": 7.5,
+        "games": 3,
         "unpriced": 0
-      }
+      },
+      "statusNote": "promoted when Silent Quartz Unit (2026-12-13) was applied: applied in 3 games with a value of 7.5 VP (needs 2 games and 3)"
     },
     {
       "id": "production-cutoff",
@@ -218,21 +437,31 @@
         "lessons.md 2 (compare cost per unit across all routes)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": 6,
+          "ref": "E2",
+          "what": "Bought and played House Printing and Urban Decomposers (22 M€) for 1 VP and two production steps where the greenery project on space 28 was 3 VP for 23.",
+          "followed": false,
+          "vp": 2
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 1,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -2,
+        "value": 2,
+        "games": 1,
         "unpriced": 0
       }
     },
     {
       "id": "action-cards-used",
       "moment": "action",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "a blue card with an action is in play, or about to be played",
       "do": "Use every action each generation that the pass refusal does not mark \"not worth it\", and keep the resource it spends (do not pay the last titanium or steel into a card). Do not play an action card without a rule for its action in the tree",
@@ -243,21 +472,68 @@
         "lessons.md 3 (pair every capacity with its fuel)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": 6,
+          "ref": "E3",
+          "what": "Rotator Impacts bought and played (9 M€) and never activated in gens 6 to 9; Aquifer Pumping used in two of four possible generations.",
+          "followed": false,
+          "vp": 1
+        },
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 4,
+          "ref": "E8",
+          "what": "Water Import From Europa played for 25 M€; its ocean action was used once in six generations with 5 to 6 ocean slots open.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 9,
+          "ref": "E10",
+          "what": "Paid Asteroid Hollowing with all 4 titanium, so its own action (1 titanium) could not run that generation.",
+          "followed": false,
+          "vp": 1
+        },
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 3,
+          "ref": "E13",
+          "what": "Small skips: the Electro Catapult action in gen 3, Floater Technology in gens 7 and 8, and a card bought whose requirement rivals broke first.",
+          "followed": false,
+          "vp": 1
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": "7-9",
+          "ref": "K7",
+          "what": "The pass refusal fired twice on unused card actions: one skipped on purpose (not worth its cost), one then used.",
+          "followed": true,
+          "vp": null
+        }
+      ],
       "ledger": {
-        "applied": 0,
-        "followed": 0,
+        "applied": 5,
+        "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
-        "unpriced": 0
-      }
+        "vpNotFollowed": -5,
+        "value": 5,
+        "games": 3,
+        "unpriced": 1
+      },
+      "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
     },
     {
       "id": "trade-idle-fleet",
       "moment": "action",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "our menu offers a trade and a fleet is idle",
       "do": "Price the best colony track net of the fee (9 M€, 3 energy or 3 titanium) and with our colony bonus; trade before a marginal card play when it nets {tradeNet} M€ or more, or when a seat ahead of us can take that track. Count only what still converts before the end",
@@ -285,16 +561,54 @@
         "lessons.md 7 (trade only with cheap fuel, for resources that convert)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 8,
+          "ref": "E7",
+          "what": "Fleet unused in gens 1 to 10 (rivals traded 6 to 7 times each); the Ganymede trade for 6 plants was named in gens 7 and 8 and never made.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 3,
+          "ref": "E2",
+          "what": "Did not trade with Io at the top of its track (13 heat for 3 titanium); one trade all game against 8, 5 and 3 for the rivals.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 1,
+          "ref": "K8",
+          "what": "Gen-1 Ceres trade: 9 M€ for 8 steel, spent the same generation.",
+          "followed": true,
+          "vp": null
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 7,
+          "ref": "E4",
+          "what": "Fleet idle in gens 7 to 10 with 4 energy in stock each time; three trades all game against 11, 8, 8 and 5.",
+          "followed": false,
+          "vp": 3
+        }
+      ],
       "ledger": {
-        "applied": 0,
-        "followed": 0,
+        "applied": 4,
+        "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
-        "unpriced": 0
-      }
+        "vpNotFollowed": -7,
+        "value": 7,
+        "games": 3,
+        "unpriced": 1
+      },
+      "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
     },
     {
       "id": "accumulator-early",
@@ -309,14 +623,33 @@
         "lessons.md 2 (accumulators scale with the clock)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 5,
+          "ref": "E2",
+          "what": "Cloud Tourism (1 VP per 3 floaters) drawn in gen 5 and played in gen 9, ranked after production and draw cards; it ended on 24 floaters where 35 were to be had.",
+          "followed": false,
+          "vp": 3
+        },
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 11,
+          "ref": "E11",
+          "what": "Livestock, playable since gen 10, stayed in hand in gen 11 while 13 M€ went on another card; it scored 1 animal instead of 2.",
+          "followed": false,
+          "vp": 1
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 2,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -4,
+        "value": 4,
+        "games": 1,
         "unpriced": 0
       }
     },
@@ -330,14 +663,24 @@
       "why": "One city card took a rival's Vermin to 10 animals, which costs every player 1 VP per city: 6 VP for our six cities",
       "enforcedBy": "`brief` lists RIVAL CARDS THAT REACT TO WHAT ANYONE DOES; nothing refuses the play",
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 10,
+          "ref": "E1",
+          "what": "Played Ganymede Colony (a city), which took red's Vermin to exactly 10 animals: minus 1 VP per city, 6 for our six cities.",
+          "followed": false,
+          "vp": 6
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 1,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -6,
+        "value": 6,
+        "games": 1,
         "unpriced": 0
       }
     },
@@ -354,15 +697,34 @@
         "lessons.md 4 (exposed stock is a target)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": "1-9",
+          "ref": "K6",
+          "what": "Plants and heat converted on the turn they reached 8.",
+          "followed": true,
+          "vp": null
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 8,
+          "ref": "E8",
+          "what": "Played Eos Chasma National Park to reach 7 plants and left them through the rivals' turns; a rival's asteroid removed 6.",
+          "followed": false,
+          "vp": 2
+        }
+      ],
       "ledger": {
-        "applied": 0,
-        "followed": 0,
+        "applied": 2,
+        "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
-        "unpriced": 0
+        "vpNotFollowed": -2,
+        "value": 2,
+        "games": 2,
+        "unpriced": 1
       }
     },
     {
@@ -396,15 +758,25 @@
         "lessons.md 3 (diversify VP)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 5,
+          "ref": "K5",
+          "what": "City placed by gen 5 of 9, and all three greeneries put beside it: 3 TR + 3 + 3 VP.",
+          "followed": true,
+          "vp": null
+        }
+      ],
       "ledger": {
-        "applied": 0,
-        "followed": 0,
+        "applied": 1,
+        "followed": 1,
         "vpFollowed": 0,
         "vpNotFollowed": 0,
         "value": 0,
-        "games": 0,
-        "unpriced": 0
+        "games": 1,
+        "unpriced": 1
       }
     },
     {
@@ -420,25 +792,62 @@
         "lessons.md 11 (read every returned prompt; when a plan's premise breaks mid-turn, stop and re-decide)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": "all",
+          "ref": "E10",
+          "what": "Draft picks sent 3 to 8 s after each pack; `races` run twice at setup and not again until gen 8, `synergy` and `stocks` never.",
+          "followed": false,
+          "vp": null
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": "2-9",
+          "ref": "E10",
+          "what": "Picked each draft card 2 to 5 s after the pack appeared, before the analysis it had asked for could report.",
+          "followed": false,
+          "vp": null
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 9,
+          "ref": "E11",
+          "what": "Final pass chained blind onto a wait after reading one line of the brief; 15 commands in the game chained a wait to a game action.",
+          "followed": false,
+          "vp": 0
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 1,
+          "ref": "E11",
+          "what": "Corporation, preludes and hand sent 17 s after the options appeared; all 27 draft picks made in 2 to 7 s.",
+          "followed": false,
+          "vp": null
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 4,
         "followed": 0,
         "vpFollowed": 0,
         "vpNotFollowed": 0,
         "value": 0,
-        "games": 0,
-        "unpriced": 0
+        "games": 3,
+        "unpriced": 3
       }
     },
     {
       "id": "milestone-first",
       "moment": "awards",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "`races` shows an open milestone as claimable now, BUYABLE, or one or two short",
       "do": "Add up the M€ to finish it from card actions and playable cards in hand, the {claimCost} M€ claim included. If that gets there before the nearest rival's next turn, make those plays and the claim the first actions of the turn",
-      "why": "5 VP for 8 M€ is 1.6 M€ a point against about {vpEnd} for anything else, and only three milestones are ever claimed: 13 VP went in three games to a claim queued second, a race dropped one floater short, and one that was for sale at 30 M€ with 32 in hand",
+      "why": "5 VP for 8 M€ is 1.6 M€ a point against about {vpEnd} for anything else, and only three milestones are ever claimed: 11 VP went in three games to a claim queued second, a race dropped one floater short, and one that was for sale at 30 M€ with 32 in hand",
       "numbers": [
         {
           "name": "claimCost",
@@ -459,21 +868,41 @@
         "lessons.md 5 (only 3 milestones)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 2,
+          "ref": "E1",
+          "what": "First gen-2 turn went on Moss and Artificial Photosynthesis with the Hoverlord claim queued for a later turn; blue went from 2 to 7 floaters and claimed it first.",
+          "followed": false,
+          "vp": 5
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 5,
+          "ref": "E1",
+          "what": "Never priced Gambler (fund two awards and claim: 30 M€ with 32 in hand); chased Builder to 6 of 8 and ended with no milestone.",
+          "followed": false,
+          "vp": 3
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 2,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -8,
+        "value": 8,
+        "games": 2,
         "unpriced": 0
-      }
+      },
+      "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 8 VP (needs 2 games and 3)"
     },
     {
       "id": "award-fund-lead",
       "moment": "awards",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "thinking of `fund`, or leading an unfunded award while the slots run out",
       "do": "Fund what `awards` marks FUND. On WAIT, fund it as the last action of the last generation if still ahead, or at once when it is the last slot and a rival can pay for it. Never fund what it marks NEVER",
@@ -497,16 +926,36 @@
         "lessons.md Closing protocol (4)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 9,
+          "ref": "E12",
+          "what": "Put off the advice to fund Tourist and funded nothing all game; Tourist would have ended blue 9, black 9, yellow 5, us 3.",
+          "followed": true,
+          "vp": 0
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 8,
+          "ref": "E3",
+          "what": "Held Biologist, which it led 5-3-3, \"until the last gen\" with one slot left; green funded the last slot. Final Biologist: us 12, next 10.",
+          "followed": false,
+          "vp": 3
+        }
+      ],
       "ledger": {
-        "applied": 0,
-        "followed": 0,
+        "applied": 2,
+        "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -3,
+        "value": 3,
+        "games": 2,
         "unpriced": 0
-      }
+      },
+      "statusNote": "promoted when Silent Quartz Unit (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
     },
     {
       "id": "award-contest-funded",
@@ -522,21 +971,31 @@
         "lessons.md 5 (ties score first for everyone)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 12,
+          "ref": "E6",
+          "what": "Spent 1 steel on Electro Catapult for 7 M€ that were never needed and placed the last greenery off the steel bonus space; lost second in Industrialist 3 to 4.",
+          "followed": false,
+          "vp": 2
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 1,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -2,
+        "value": 2,
+        "games": 1,
         "unpriced": 0
       }
     },
     {
       "id": "endgame-solver",
       "moment": "endgame",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "the driver prints `!! LAST GENERATION` or `!! ONE MORE GENERATION`",
       "do": "Run `endgame` before the first action and follow its order; buy nothing it does not list unless that gives more VP per M€ than what it does list. Convert card resources, plants and heat, and play the cards held longest",
@@ -547,21 +1006,59 @@
         "lessons.md 9 (endgame: convert everything; never spend an action on gains that cannot become VP)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Rarefied Neutron Signal",
+          "date": "2026-12-06",
+          "gen": 9,
+          "ref": "E8",
+          "what": "Spent the last 23 M€ on Earth Catapult (2 VP) with 7 plants in stock, where the greenery project made two greeneries: 6 VP against 5.",
+          "followed": false,
+          "vp": 1
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 8,
+          "ref": "E3",
+          "what": "Held Imported Hydrogen (an ocean and 3 plants for 16 M€) from gen 3 and never played it; the last 19 M€ of gen 8 went on three lesser plays.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": 9,
+          "ref": "E6",
+          "what": "With 24 M€ in the final generation spent 21 on a science tag, a 2 VP card and a reveal, expecting a tenth generation; an Io trade and Tundra Farming were 3 VP.",
+          "followed": false,
+          "vp": 1
+        },
+        {
+          "game": "Silent Quartz Unit",
+          "date": "2026-12-13",
+          "gen": 10,
+          "ref": "E7",
+          "what": "Spent 27 M€ on three cards for 2 VP in the last generation where a greenery project at space 49 was 4 VP for 23.",
+          "followed": false,
+          "vp": 2
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 4,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "vpNotFollowed": -6,
+        "value": 6,
+        "games": 3,
         "unpriced": 0
-      }
+      },
+      "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
     },
     {
       "id": "last-gen-reading",
       "moment": "endgame",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "a decision rests on this being, or not being, the last generation: selling the hand, holding a card for later, passing with cash",
       "do": "Take it from the driver (`clock` THIS TABLE'S HISTORY and the `!!` stage line), not from the plan's first forecast or from tracks that look nearly full. When the two forecasts disagree plan for the earlier, and keep playable cards until the game-end prompt",
@@ -584,16 +1081,36 @@
         "lessons.md 1 (misses run both ways)"
       ],
       "trialFromGame": 6,
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Volatile Matter Stream",
+          "date": "2026-12-06",
+          "gen": 11,
+          "ref": "E3",
+          "what": "Sold six cards for 6 M€ and passed, taking gen 11 for the last with oxygen two steps short; gen 12 was played, and Research Colony alone would have tied second in Physicist.",
+          "followed": false,
+          "vp": 3
+        },
+        {
+          "game": "Dense Plasma Source",
+          "date": "2026-12-13",
+          "gen": "2-9",
+          "ref": "E7",
+          "what": "Replaced its own forecast of 9 generations with the clock tool's 11; the tool read 10 to 13 all game and the game ended in 9.",
+          "followed": false,
+          "vp": null
+        }
+      ],
       "ledger": {
-        "applied": 0,
+        "applied": 2,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
-        "unpriced": 0
-      }
+        "vpNotFollowed": -3,
+        "value": 3,
+        "games": 2,
+        "unpriced": 1
+      },
+      "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
     }
   ],
   "retired": [

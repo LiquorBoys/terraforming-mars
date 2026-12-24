@@ -1,0 +1,148 @@
+{
+ "game": {
+  "name": "Volatile Matter Stream",
+  "date": "2026-12-06",
+  "generations": 12,
+  "players": 4
+ },
+ "result": {
+  "claudeVp": 89,
+  "rank": 4,
+  "of": 4,
+  "winnerVp": 122
+ },
+ "source": "claude-lab/audits/volatile-matter-stream.json and .md (branch seat-lab), audited 2026-12-21 before the playbook existed; converted by hand on 2026-12-24. Decision ids are the original audit's; \"what\" is shortened, and the stronger play, the arithmetic and the log lines are in the original.",
+ "decisions": [
+  {
+   "id": "E1",
+   "kind": "error",
+   "gen": 2,
+   "what": "First gen-2 turn went on Moss and Artificial Photosynthesis with the Hoverlord claim queued for a later turn; blue went from 2 to 7 floaters and claimed it first.",
+   "principle": "milestone-first",
+   "applies": true,
+   "followed": false,
+   "vp": 5
+  },
+  {
+   "id": "E2",
+   "kind": "error",
+   "gen": 5,
+   "what": "Cloud Tourism (1 VP per 3 floaters) drawn in gen 5 and played in gen 9, ranked after production and draw cards; it ended on 24 floaters where 35 were to be had.",
+   "principle": "accumulator-early",
+   "applies": true,
+   "followed": false,
+   "vp": 3
+  },
+  {
+   "id": "E3",
+   "kind": "error",
+   "gen": 11,
+   "what": "Sold six cards for 6 M€ and passed, taking gen 11 for the last with oxygen two steps short; gen 12 was played, and Research Colony alone would have tied second in Physicist.",
+   "principle": "last-gen-reading",
+   "applies": true,
+   "followed": false,
+   "vp": 3
+  },
+  {
+   "id": "E4",
+   "kind": "error",
+   "gen": 5,
+   "what": "Picked Mohole Lake (31 M€, never bought) in 5 s over Shipment to Earth (+3 TR, payable with idle titanium and steel); black played it.",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E5",
+   "kind": "error",
+   "gen": 9,
+   "what": "Picked Venus Governor and passed Fish to black (Arklight, with the animal award funded); black scored 4 VP on it.",
+   "principle": "draft-receiver",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E6",
+   "kind": "error",
+   "gen": 12,
+   "what": "Spent 1 steel on Electro Catapult for 7 M€ that were never needed and placed the last greenery off the steel bonus space; lost second in Industrialist 3 to 4.",
+   "principle": "award-contest-funded",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E7",
+   "kind": "error",
+   "gen": 8,
+   "what": "Fleet unused in gens 1 to 10 (rivals traded 6 to 7 times each); the Ganymede trade for 6 plants was named in gens 7 and 8 and never made.",
+   "principle": "trade-idle-fleet",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E8",
+   "kind": "error",
+   "gen": 4,
+   "what": "Water Import From Europa played for 25 M€; its ocean action was used once in six generations with 5 to 6 ocean slots open.",
+   "principle": "action-cards-used",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E9",
+   "kind": "error",
+   "gen": 5,
+   "what": "Local Shading given a floater seven times and never cashed (1 floater for +1 M€ production); it ended with 11 floaters worth nothing.",
+   "principle": "stock-needs-sink",
+   "applies": true,
+   "followed": false,
+   "vp": 1.5
+  },
+  {
+   "id": "E10",
+   "kind": "error",
+   "gen": 9,
+   "what": "Paid Asteroid Hollowing with all 4 titanium, so its own action (1 titanium) could not run that generation.",
+   "principle": "action-cards-used",
+   "applies": true,
+   "followed": false,
+   "vp": 1
+  },
+  {
+   "id": "E11",
+   "kind": "error",
+   "gen": 11,
+   "what": "Livestock, playable since gen 10, stayed in hand in gen 11 while 13 M€ went on another card; it scored 1 animal instead of 2.",
+   "principle": "accumulator-early",
+   "applies": true,
+   "followed": false,
+   "vp": 1
+  },
+  {
+   "id": "E12",
+   "kind": "error",
+   "gen": 9,
+   "what": "Put off the advice to fund Tourist and funded nothing all game; Tourist would have ended blue 9, black 9, yellow 5, us 3.",
+   "principle": "award-fund-lead",
+   "applies": true,
+   "followed": true,
+   "vp": 0,
+   "vpNote": "followed by deferral rather than by decision; the audit finds nothing was lost"
+  },
+  {
+   "id": "E13",
+   "kind": "error",
+   "gen": 3,
+   "what": "Small skips: the Electro Catapult action in gen 3, Floater Technology in gens 7 and 8, and a card bought whose requirement rivals broke first.",
+   "principle": "action-cards-used",
+   "applies": true,
+   "followed": false,
+   "vp": 1
+  }
+ ]
+}

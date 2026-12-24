@@ -7,7 +7,7 @@
 //   {game: {name, date: "YYYY-MM-DD"}, decisions: [{id, gen, what, principle, applies, followed, vp, ...}]}
 // where each decision, an error or a good one, names the playbook principle it is a case of:
 //   principle  the id of a principle in playbook.json, or null when none applies (a driver fault, say)
-//   new        instead of `principle`, a proposal: {id, moment, when, do, why, enforcedBy?, numbers?}
+//   new        instead of `principle`, a proposal: {id, moment, when, do, why, enforcedBy?, numbers?, origin?}
 //   applies    true when the situation in the principle's `when` really arose at this decision
 //   followed   whether the seat did what the principle says
 //   vp         the auditor's estimate, in VP, of what following the principle was worth at this decision: positive
@@ -138,6 +138,7 @@ export function applyAudit(playbook, audit) {
       p = {id: n.id, moment: n.moment, status: 'trial', basis: 'evidence', when: n.when, do: n.do, why: n.why};
       if (n.numbers) p.numbers = n.numbers;
       if (n.enforcedBy) p.enforcedBy = n.enforcedBy;
+      if (n.origin) p.origin = n.origin;
       Object.assign(p, {proposedBy: key, trialFromGame: trialClock[n.id] ?? pb.games.length, evidence: []});
       pb.principles.push(p);
       report.added.push(p.id);

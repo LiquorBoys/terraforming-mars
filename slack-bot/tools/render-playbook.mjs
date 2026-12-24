@@ -68,7 +68,7 @@ export function ledgerOf(evidence = []) {
 
 const signed = (n) => (n > 0 ? '+' : n < 0 ? '-' : '') + String(Math.abs(n));
 
-/** The ledger as the seat reads it, e.g. `[applied 5, followed 2: +9 VP when followed, -14 when not]`. */
+/** The ledger as the seat reads it, e.g. `[applied 5, followed 2: +9 VP when followed, -14 when not; 1 not estimated]`. */
 export function ledgerText(l) {
   if (!l.applied) return '[no audited case yet]';
   const head = `applied ${l.applied}, followed ${l.followed}`;
@@ -76,7 +76,7 @@ export function ledgerText(l) {
   const parts = [];
   if (l.followed > 0) parts.push(`${signed(l.vpFollowed)} VP when followed`);
   if (l.applied > l.followed) parts.push(`${signed(l.vpNotFollowed)}${parts.length ? '' : ' VP'} when not`);
-  return `[${head}: ${parts.join(', ')}]`;
+  return `[${head}: ${parts.join(', ')}${l.unpriced ? `; ${l.unpriced} not estimated` : ''}]`;
 }
 
 /**
