@@ -65,6 +65,23 @@ function races(T) {
     const rows = m.scores.map((s) => ({c: s.color, s: s.score, d: Number.isFinite(need) ? Math.max(0, need - s.score) : '?', ok: s.claimable}))
       .sort((a, b) => (a.d === '?' ? 99 : a.d) - (b.d === '?' ? 99 : b.d));
     L.push(`  ${m.name} (need ${Number.isFinite(need) ? need : '?'}): ` + rows.map((r) => `${r.c}${r.c === me ? '*' : ''} ${r.s}${r.ok ? '!' : ` (-${r.d})`}`).join(', '));
+    // What the numbers mean for this turn. Two milestones were lost by one step or one turn (Hoverlord, twice), and
+    // one that could simply be bought (Gambler: 30 M€ with 32 in hand) was read as a race and never priced.
+    const mine = rows.find((r) => r.c === me), rivalsReady = rows.filter((r) => r.c !== me && r.ok).map((r) => r.c);
+    const rivalsNear = rows.filter((r) => r.c !== me && !r.ok && r.d !== '?' && r.d <= 1).map((r) => r.c);
+    const mc = v.thisPlayer.megacredits, last = claimed === 2 ? ' It is the LAST slot.' : '';
+    if (mine?.ok) L.push(`    >>> YOU CAN CLAIM ${m.name} NOW: 8 M€ for 5 VP (you have ${mc}).${rivalsReady.length ? ` ${rivalsReady.join(', ')} can too: claim it as your FIRST action this turn.` : ''}${last}`);
+    else if (rivalsReady.length) L.push(`    !! ${rivalsReady.join(', ')} can claim ${m.name} on their next turn.${last}`);
+    const fundN = /^Fund (\d+) awards/i.exec(T.ma?.[m.name] || '');
+    if (fundN && mine && !mine.ok) {
+      const fundedNow = g.awards.filter((a) => a.color).length, missing = Number(fundN[1]) - mine.s;
+      const price = [8, 14, 20].slice(fundedNow, fundedNow + missing).reduce((x, y) => x + y, 0);
+      if (missing > 0 && fundedNow + missing <= 3) L.push(`    BUYABLE: fund ${missing} award(s) for ${price} M€, then claim for 8 = ${price + 8} M€ for 5 VP plus whatever the awards pay (you have ${mc}).`);
+    } else if (mine && !mine.ok && mine.d === 0) {
+      L.push(`    the count meets the number in the rule but the server says it is not claimable: read the rule again (${T.ma?.[m.name] ?? 'no description'}).`);
+    } else if (mine && !mine.ok && mine.d !== '?' && mine.d <= 2) {
+      L.push(`    you are ${mine.d} short${rivalsNear.length ? `; ${rivalsNear.join(', ')} within 1` : ''}: count the card actions and playable hand cards that close it, and the turn order, before anything else this turn.${last}`);
+    }
   }
   const funded = g.awards.filter((a) => a.color).length;
   L.push(`AWARDS (${funded}/3 funded, next costs ${[8, 14, 20][funded] ?? '-'} M€):`);
@@ -74,8 +91,16 @@ function races(T) {
     const mine = a.scores.find((x) => x.color === me)?.score ?? 0;
     const lead = s[0].score, rank = 1 + s.filter((x) => x.score > mine).length;
     const margin = rank === 1 ? mine - (s.find((x) => x.color !== me)?.score ?? 0) : mine - lead;
-    L.push(`  ${a.name}${a.color ? ' [FUNDED ' + a.color + ']' : ''}: ` + s.map((x) => `${x.color}${x.color === me ? '*' : ''} ${x.score}`).join(', ') +
+    L.push(`  ${a.name}${a.color ? ' [FUNDED ' + a.color + ']' : ''} (${T.ma?.[a.name] ?? 'no description'}): ` + s.map((x) => `${x.color}${x.color === me ? '*' : ''} ${x.score}`).join(', ') +
       ` | us rank ${rank}, margin ${margin >= 0 ? '+' : ''}${margin}`);
+    // Awards were funded while behind and left unfunded while leading with one slot open (2026-12-13, 2026-12-20).
+    const price = [8, 14, 20][funded], canPay = (o) => o.megacredits >= price;
+    if (!a.color && funded < 3 && rank === 1 && margin > 0) {
+      const others = v.players.filter((o) => o.color !== me && canPay(o)).map((o) => o.color);
+      L.push(`    you lead by ${margin}: funding costs ${price} M€ for 5 VP if the lead holds.${funded === 2 ? ` LAST slot${others.length ? `, and ${others.join(', ')} can afford to take it for something else` : ''}.` : ''}`);
+    } else if (a.color && rank > 2) {
+      L.push(`    funded and you are ${rank}${rank === 3 ? 'rd' : 'th'}: second place is ${s[1].score}; reaching it is worth 2 VP.`);
+    }
   }
   return L.join('\n');
 }

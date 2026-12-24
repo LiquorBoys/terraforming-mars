@@ -386,7 +386,7 @@
     L.push(`  tableau: ${tableau(p)}`);
     if (hand) {
       L.push(`HAND (${v.cardsInHand.length}):`);
-      v.cardsInHand.forEach((c) => L.push('  - ' + T.cardLine(c)));
+      v.cardsInHand.forEach((c) => L.push('  - ' + T.cardLine(c) + (T.heldNote?.(c.name) ?? '')));
       if (v.preludeCardsInHand?.length) L.push('PRELUDES IN HAND: ' + v.preludeCardsInHand.map((c) => c.name).join(', '));
       if (v.draftedCards?.length) L.push('DRAFTED SO FAR: ' + v.draftedCards.map((c) => c.name).join(', '));
     }
@@ -397,6 +397,18 @@
         if (T.compact) L.push(`  tags: ${tags(o)} | tableau ${o.tableau.length} cards`);
         else { L.push(`  tags: ${tags(o)}`); L.push(`  tableau: ${tableau(o)}`); }
       });
+    }
+    if (opp) {
+      // A rival's card that reacts to what ANY player does is part of the price of our own plays. In the 2026-12-13
+      // game a late play fed a rival's Vermin to exactly ten animals, about 6 VP, and the compact brief (tableaus as
+      // counts) never showed the card.
+      const react = [];
+      for (const o of v.players.filter((x) => x.color !== p.color)) for (const c of o.tableau) {
+        const txt = T.cardText(T.cardDef(c.name), 2000);
+        const m = txt.split(' | ').find((part) => /^(Effect|Action)/i.test(part) && /\b(any|ANY|opponent|opponents|all players|each player|other player)\b/.test(part));
+        if (m) react.push(`  ${o.color} ${c.name}${c.resources ? `[${c.resources}]` : ''}: ${m.slice(0, 170)}`);
+      }
+      if (react.length) L.push('RIVAL CARDS THAT REACT TO WHAT ANYONE DOES (count them before a city, greenery, ocean or tag play):', ...react);
     }
     L.push('MILESTONES (8 MC, 5VP; ! = claimable): ' + g.milestones.map((m) => `${m.name}${m.color ? ' CLAIMED by ' + m.color : ' {' + m.scores.map((s) => `${s.color}:${s.score}${s.claimable ? '!' : ''}`).join(' ') + '}'}`).join('; '));
     L.push('AWARDS (8/14/20 MC; 5VP 1st, 2VP 2nd): ' + g.awards.map((a) => `${a.name}${a.color ? ' FUNDED by ' + a.color : ''} {${a.scores.map((s) => `${s.color}:${s.score}`).join(' ')}}`).join('; '));
@@ -654,6 +666,25 @@ Follow-ups (pending input is itself the prompt):
 
   // Several Claude sessions may run this concurrently: shared files are written atomically (tmp + rename), and a
   // bare player id argument never touches the shared session file.
+  // First generation each card was seen in this seat's hand, so a card that has sat there for generations says so.
+  // Cloud Tourism was held four generations with its engine in play (2026-12-06); Imported Hydrogen six (2026-12-13).
+  const heldFile = () => path.join(CACHE, `held-${T.pid}.json`);
+  T.trackHand = () => {
+    try {
+      if (!T.v?.cardsInHand || !T.pid) return;
+      let held = {}; try { held = JSON.parse(fs.readFileSync(heldFile(), 'utf8')); } catch { /* first look */ }
+      const now = new Set(T.v.cardsInHand.map((c) => c.name)), gen = T.v.game.generation;
+      let changed = false;
+      for (const n of now) if (held[n] === undefined) { held[n] = gen; changed = true; }
+      for (const n of Object.keys(held)) if (!now.has(n)) { delete held[n]; changed = true; }
+      T.held = held;
+      if (changed) fs.writeFileSync(heldFile(), JSON.stringify(held));
+    } catch { /* a read-only cache must not break the command */ }
+  };
+  T.heldNote = (name) => {
+    const since = T.held?.[name], gen = T.v?.game?.generation;
+    return since !== undefined && gen - since >= 2 ? ` [IN HAND SINCE GEN ${since}: play it, plan it, or sell it]` : '';
+  };
   const writeAtomic = (f, data) => {
     const tmp = `${f}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, data);
@@ -704,6 +735,7 @@ Follow-ups (pending input is itself the prompt):
     // The card db (~700 KB JSON) is only needed to render cards; skip it for commands that never do.
     if (!['log', 'wait', 'waitturn', 'prewatch', 'watch', 'map', 'board', 'seats', 'plan'].includes(cmd)) await T.loadDb();
     if (needState) await T.state();
+    { const state0 = T.state; T.state = async (...x) => { const v = await state0(...x); T.trackHand(); return v; }; if (T.v) T.trackHand(); }
     const pendingText = () => (T.v.waitingFor ? T.render(T.v.waitingFor) : 'no pending input (waiting for others)');
     // Variables for ["guard","<js expr>"] batch steps, e.g. 'gen==7 && phase=="action" && mc>=14 && hand.includes("Bushes")'
     const guardEnv = (v) => {
@@ -991,7 +1023,20 @@ ${fs.readFileSync(f, 'utf8')}` :
       case 'sp': out = await T.sp(a[0], J(a[1])); break;
       case 'action': out = await T.action(a[0]); break;
       case 'claim': out = await T.claim(a[0]); break;
-      case 'fund': out = await T.fund(a[0]); break;
+      case 'fund': {
+        // Funding an award we do not lead pays 8 to 20 M€ to hand a rival 5 VP. Excentric was funded at 10 to 6 and
+        // lost 37 to 39 (2026-12-20); Benefactor was funded from third. --force only as a command of its own.
+        if (!T.v) await T.state();
+        const aw = T.v.game.awards.find((x) => x.name.toLowerCase() === String(a[0]).toLowerCase());
+        const me = T.v.thisPlayer.color, sc = aw?.scores || [];
+        const mine = sc.find((x) => x.color === me)?.score ?? 0, best = Math.max(0, ...sc.filter((x) => x.color !== me).map((x) => x.score));
+        const force = a.includes('--force') && !T.inBatch;
+        if (aw && !aw.color && mine < best && !force) {
+          const order = [...sc].sort((x, y) => y.score - x.score).map((x) => `${x.color}${x.color === me ? ' (us)' : ''} ${x.score}`).join(', ');
+          out = `${T.inBatch ? 'ERROR: ' : ''}NOT FUNDED: you do not lead ${aw.name} (${T.ma?.[aw.name] ?? 'no description'}): ${order}. Funding now pays for a rival's 5 VP unless you can overtake and hold it; say how, then run fund "${aw.name}" --force as its own command`;
+        } else out = await T.fund(a[0]);
+        break;
+      }
       case 'heat': out = await T.heat(); break;
       case 'greenery': out = await T.greenery(a[0]); break;
       case 'trade': out = await T.trade(a[0], a[1]); break;

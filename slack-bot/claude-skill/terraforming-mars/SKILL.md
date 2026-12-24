@@ -305,7 +305,8 @@ repeat until output says "no input pending" -> `wait` (blocks until GO/END; defa
 ## Commands
 
 State: `brief [--nohand] [--noopp]`, `pending`, `map`, `board [id ...]`, `log [n] | log gen <N> | log all`, `cards "A" "B"`,
-`stocks` (every stockpile + its VP sink, NO SINK / 8+ plants flags), `races` (all corps with forced first actions,
+`brief` also lists RIVAL CARDS THAT REACT TO WHAT ANYONE DOES (count them before a city, greenery, ocean or tag play) and marks
+hand cards held two or more generations. `stocks` (every stockpile + its VP sink, NO SINK / 8+ plants flags), `races` (all corps with forced first actions,
 open milestones as distance-to-threshold, awards with our rank/margin and the next funding price), `ma` (milestones/awards with
 descriptions + scores), `clock` (capacity-based game-end forecast: earliest/likely/slowest last gen, per-player capacity), `synergy` (payoffs for our tags, tag-req unlocks, resource links, steel/Ti sinks, hunt.md status
 with unseen/passed/in-play) and `synergy "A" "B" …` (what in the remaining pool links to those cards: one call per
@@ -326,7 +327,7 @@ Main menu:
 | `play "Card" ['{"steel":2,"megacredits":5}']` | Play a project card. Omit payment → auto: steel on building tags, titanium on space tags, rest M€ |
 | `sp "City"` / `"Greenery"` / `"Aquifer"` / `"Asteroid:SP"` / `"Power Plant:SP"` / `"Air Scrapping"` / `"Build Colony"` | Standard project (also answers "Select your first standard project" prompts) |
 | `action "Card"` | Blue card action (then answer its follow-up) |
-| `claim "Milestone"` / `fund "Award"` | Milestone / award (fund may be followed by a `pay` prompt) |
+| `claim "Milestone"` / `fund "Award"` | Milestone / award (fund may be followed by a `pay` prompt). `fund` refuses an award you do not currently lead and shows the standings; if you can overtake and hold it, say how and run `fund "Award" --force` as its own command. `races` says when a milestone is claimable now (claim it as the FIRST action if a rival can too), when it is simply buyable (Gambler), and which awards you lead with a slot left. |
 | `heat` / `greenery <spaceId>` | 8 heat → temperature / 8 plants → greenery |
 | `trade "Colony" [feeText]` | Trade; feeText matches the fee option ("M€", "energy", "titanium"); default first |
 | `sell "A" "B"` / `pass` / `endturn` / `undo` | `pass` refuses while a card action, a trade, a plant or heat conversion or a claimable milestone is still on offer, and names them; do them, or run `pass --force` as its own command. A `["pass"]` step in a batch or tree stops the batch the same way (BATCH STOPPED), and `--force` is ignored there |
