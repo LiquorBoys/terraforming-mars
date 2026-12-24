@@ -132,10 +132,14 @@ modules, two games per deal that start identically.
 | Comparison | Pairs | Claude's VP | Difference | Other |
 |---|---|---|---|---|
 | The skill as it played on 2026-12-20, against the skill on `main` after this sprint | 10 | 74.2 against 77.9 | +3.7 ± 2.3 | ahead on 8 of 10 deals; mean place 1.90 against 1.50; about 16 against 12 minutes a game; about $3.7 against $4.8 where the cost was reported |
-| The skill on `main`, against the lean variant without subagents | 4 so far | 72.8 against 74.0 | +1.3 ± 6.1 | the lean seat made no subagent calls; cost and time not distinguishable |
+| The skill on `main`, against the lean variant without subagents | 12 | 78.1 against 78.0 | -0.1 ± 3.2 | ahead on 6 of 12; the lean seat made no subagent calls (the other made 2 to 7 a game); about $4.5 against $4.0 a game; 11 minutes each |
+
+![Per-deal differences for the two comparisons](paired-comparisons.png)
 
 What that says, and does not: the new skill is not worse and is probably a few VP better against these
-opponents, in less table time and at somewhat higher cost; ten pairs do not establish the size. The opponents
+opponents, in less table time and at somewhat higher cost; ten pairs do not establish the size. Dropping the Analyst and Planner subagents changes the score by
+nothing that twelve pairs can see (a difference of six points either way is not excluded) and costs about an
+eighth less. The opponents
 are bots that Claude beats more often than not, so none of this says how it will do against the people it
 plays. That is measured on Sundays.
 
