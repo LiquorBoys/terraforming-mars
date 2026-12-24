@@ -5,6 +5,17 @@ import {describe, expect, it} from 'vitest';
 const D = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/driver.js') as {
   layout: (notices: Array<string>, pointers: Array<string>, result: string) => string;
 };
+type Card = {tags?: Array<string>; type?: string; requirements?: Array<unknown>};
+type Group = {names: Array<string>; max?: number};
+type Supply = Array<{name: string; n: number}>;
+type MilestoneRow = {name: string; label: string; threshold: number; total: number; projects: Supply; preludes: Supply; corporations: Supply};
+type Defs = Record<string, {description: string; threshold: number | null; tags: Array<string> | null}>;
+const R = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/report.js') as {
+  openingMilestones: (view: {game: {milestones: Array<{name: string; color?: string}>}}, offer: {corporations?: Group; preludes?: Group; projects?: Group},
+    cardOf: (name: string) => Card | undefined, defs: Defs) => Array<MilestoneRow>;
+  openingMilestoneLines: (rows: Array<MilestoneRow>) => Array<string>;
+};
+const MA = createRequire(import.meta.url)('../claude-skill/terraforming-mars/references/ma-effects.json') as {milestones: Defs};
 
 describe('where the driver puts its notices (skill script driver.js)', () => {
   const NOTICE = ['=== GENERATION 7 has started: the gen-start routine is due (notice 1 of 3) ===', '  1. races and clock.'];
@@ -55,5 +66,71 @@ describe('where the driver puts its notices (skill script driver.js)', () => {
   it('does not take a card line that mentions an error for a refusal', () => {
     const text = D.layout(NOTICE, POINTER, 'OK\n  - Trial and ERROR $3\nNOT A REFUSAL');
     expect(last(text, 1)).toEqual(['[notice above: generation 7 routine due: races, clock, schedule]']);
+  });
+});
+
+describe('the opening offer against the milestones (skill script report.js)', () => {
+  // Tags and types as the recorded prompt printed them (rarefied-neutron-signal, 2026-12-06); Thorgate, Power
+  // Generation and Research Coordination from the card sources.
+  const CARDS: Record<string, Card> = {
+    'PolderTECH Dutch': {type: 'corporation', tags: ['earth']}, 'Recyclon': {type: 'corporation', tags: ['microbe', 'building']},
+    'Morning Star Inc.': {type: 'corporation', tags: ['venus']}, 'Thorgate': {type: 'corporation', tags: ['power']},
+    'Biosphere Support': {type: 'prelude', tags: ['plant']}, 'Head Start': {type: 'prelude', tags: []},
+    'Suitable Infrastructure': {type: 'prelude', tags: ['building']}, 'Colony Trade Hub': {type: 'prelude', tags: ['space']},
+    'Power Generation': {type: 'prelude', tags: ['power']},
+    'Sulphur Exports': {type: 'automated', tags: ['venus', 'space']}, 'Gyropolis': {type: 'automated', tags: ['city', 'building']},
+    'Trans-Neptune Probe': {type: 'automated', tags: ['science', 'space']}, 'Gene Repair': {type: 'automated', tags: ['science'], requirements: [{tag: 'science', count: 3}]},
+    'Ants': {type: 'active', tags: ['microbe'], requirements: [{oxygen: 4}]}, 'Giant Space Mirror': {type: 'automated', tags: ['power', 'space']},
+    'Aqueduct Systems': {type: 'automated', tags: ['building'], requirements: [{cities: 1}, {oceans: 1}]}, 'Law Suit': {type: 'event', tags: ['earth']},
+    'Power Supply Consortium': {type: 'automated', tags: ['power'], requirements: [{tag: 'power', count: 2}]},
+    'Orbital Cleanup': {type: 'active', tags: ['earth', 'space']}, 'Research Coordination': {type: 'automated', tags: ['wild']},
+  };
+  const cardOf = (name: string) => CARDS[name];
+  const game = (...names: Array<string>) => ({game: {milestones: names.map((name) => ({name}))}});
+  const PROJECTS = ['Sulphur Exports', 'Gyropolis', 'Trans-Neptune Probe', 'Gene Repair', 'Ants', 'Giant Space Mirror', 'Aqueduct Systems', 'Law Suit',
+    'Power Supply Consortium', 'Orbital Cleanup'];
+  const RECORDED = {corporations: {names: ['PolderTECH Dutch', 'Recyclon', 'Morning Star Inc.'], max: 1},
+    preludes: {names: ['Biosphere Support', 'Head Start', 'Suitable Infrastructure', 'Colony Trade Hub'], max: 2}, projects: {names: PROJECTS}};
+  const lines = (view: ReturnType<typeof game>, offer: Parameters<typeof R.openingMilestones>[1]) => R.openingMilestoneLines(R.openingMilestones(view, offer, cardOf, MA.milestones));
+
+  it('names the two power cards that were discarded 29 seconds into the recorded game', () => {
+    // That game's six milestones. Agronomist has 1 of 4 on offer (Biosphere Support) and Terran 2 of 5 (Orbital
+    // Cleanup and the corporation; Law Suit is an event, whose tags do not count): both under half, both left out.
+    expect(lines(game('V. Electrician', 'Tropicalist', 'Generalist', 'T. Spacefarer', 'Agronomist', 'Terran'), RECORDED)).toEqual([
+      'V. Electrician (4 power tags): Giant Space Mirror 1, Power Supply Consortium 1 -> 2 of 4 on offer',
+      'T. Spacefarer (6 space tags): Sulphur Exports 1, Trans-Neptune Probe 1, Giant Space Mirror 1, Orbital Cleanup 1; prelude Colony Trade Hub 1 -> 5 of 6 on offer',
+    ]);
+  });
+
+  it('counts one corporation and as many preludes as may be kept', () => {
+    const offer = {corporations: {names: ['Thorgate', 'Recyclon'], max: 1}, preludes: {names: ['Power Generation', 'Head Start'], max: 2},
+      projects: {names: ['Giant Space Mirror', 'Power Supply Consortium']}};
+    expect(lines(game('V. Electrician'), offer)).toEqual([
+      'V. Electrician (4 power tags): Giant Space Mirror 1, Power Supply Consortium 1; prelude Power Generation 1; corporation Thorgate 1 -> 4 of 4 on offer']);
+    // Two corporations with the tag are one tag: only one of them is kept.
+    const two = R.openingMilestones(game('Builder'), {corporations: {names: ['Recyclon', 'Recyclon'], max: 1}, projects: {names: ['Gyropolis', 'Aqueduct Systems', 'Gyropolis']}}, cardOf, MA.milestones);
+    expect(two[0].total).toBe(4);
+    expect(R.openingMilestoneLines(two)[0]).toMatch(/corporation Recyclon 1 or Recyclon 1 -> 4 of 8 on offer$/);
+  });
+
+  it('counts a wild tag toward any tag milestone and an event tag toward none', () => {
+    expect(lines(game('Terran'), {projects: {names: ['Law Suit', 'Orbital Cleanup', 'Research Coordination']}, corporations: {names: ['PolderTECH Dutch'], max: 1}})).toEqual([
+      'Terran (5 earth tags): Orbital Cleanup 1, Research Coordination 1; corporation PolderTECH Dutch 1 -> 3 of 5 on offer']);
+  });
+
+  it('leaves out a milestone the offer carries less than half way, one already claimed, and one that counts neither tags nor card types', () => {
+    const three = {projects: {names: ['Giant Space Mirror']}};
+    expect(lines(game('V. Electrician'), three)).toEqual([]); // 1 of 4
+    expect(lines({game: {milestones: [{name: 'V. Electrician', color: 'red'}]}}, RECORDED)).toEqual([]);
+    // T. Collector counts sets of green, blue and red cards, and Planetologist the fewest of three tags: neither is a sum.
+    expect(lines(game('Mayor', 'Gardener', 'Hoverlord', 'Planetologist', 'Diversifier', 'T. Collector'), RECORDED)).toEqual([]);
+  });
+
+  it('counts card types where the rule does: events, cards with requirements, blue and green cards', () => {
+    expect(lines(game('Legend'), {projects: {names: ['Law Suit', 'Law Suit', 'Law Suit']}})).toEqual(['Legend (5 events): Law Suit 1, Law Suit 1, Law Suit 1 -> 3 of 5 on offer']);
+    expect(lines(game('Tactician'), RECORDED)).toEqual(['Tactician (5 cards with requirements): Gene Repair 1, Ants 1, Aqueduct Systems 1, Power Supply Consortium 1 -> 4 of 5 on offer']);
+    // Nine of the ten are blue or green (Law Suit is an event); six are named and the rest counted.
+    expect(lines(game('Tycoon'), RECORDED)).toEqual([
+      'Tycoon (15 blue or green cards): Sulphur Exports 1, Gyropolis 1, Trans-Neptune Probe 1, Gene Repair 1, Ants 1, Giant Space Mirror 1 and 3 more -> 9 of 15 on offer']);
   });
 });

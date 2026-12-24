@@ -312,6 +312,20 @@
         break;
       case 'initialCards':
         L.push(head + ' — use `initial`');
+        // Milestones that count tags or card types, against what is on offer: in one audited game two power cards
+        // were discarded 29 seconds in and the milestone they would have completed went to a rival.
+        if (T.v && isNode) {
+          try {
+            const R = require('./report.js'), offer = {};
+            for (const o of wf.options) {
+              const title = t(o).toLowerCase();
+              const kind = title.includes('corporation') ? 'corporations' : title.includes('prelude') ? 'preludes' : title.includes('ceo') ? undefined : 'projects';
+              if (kind && Array.isArray(o.cards)) offer[kind] = {names: o.cards.map((c) => c.name), max: kind === 'projects' ? undefined : o.max};
+            }
+            const lines = R.openingMilestoneLines(R.openingMilestones(T.v, offer, T.cardDef, require('../references/ma-effects.json').milestones));
+            if (lines.length) L.push(`${pad}  MILESTONES THIS OFFER BUILDS TOWARD (5 VP for 8 M€; what each offered card would supply):`, ...lines.map((l) => `${pad}    ${l}`));
+          } catch (e) { L.push(`${pad}  (no milestone lines: ${e.message})`); }
+        }
         wf.options.forEach((o, i) => L.push(T.render(o, `${path}#${i}`, depth + 1)));
         break;
       case 'card': {

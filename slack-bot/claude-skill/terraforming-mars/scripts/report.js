@@ -130,4 +130,67 @@ function rivals(T) {
   return L.join('\n');
 }
 
-module.exports = {stocks, races, rivals};
+// What a milestone counts, when that is something printed on a card: {label, of(card)} where of() is how many a
+// card adds once played, or undefined for a milestone that counts anything else (tiles, production, resources).
+// The rules are the engine's (src/server/milestones): a tag milestone counts the listed tags and every wild tag,
+// never an event's tags; Legend counts events; Tactician counts cards with requirements that are neither events
+// nor preludes; Tycoon counts blue and green cards.
+function milestoneCount(def) {
+  if (!def || !def.threshold) return undefined;
+  const d = def.description || '';
+  if (def.tags) {
+    if (/\d+ \w+ tags?,/i.test(d)) return undefined; // "2 Earth tags, 2 Venus tags, and 2 Jovian tags": a minimum, not a sum
+    const tags = def.tags.filter((t) => t !== 'wild');
+    return {label: `${def.threshold} ${tags.join('/')} tags`,
+      of: (c) => (c.type === 'event' ? 0 : (c.tags || []).filter((t) => tags.includes(t) || t === 'wild').length)};
+  }
+  if (/event pile/i.test(d)) return {label: `${def.threshold} events`, of: (c) => (c.type === 'event' ? 1 : 0)};
+  if (/cards with requirements/i.test(d)) {
+    return {label: `${def.threshold} cards with requirements`, of: (c) => (c.type !== 'event' && c.type !== 'prelude' && (c.requirements || []).length ? 1 : 0)};
+  }
+  // Not T. Collector ("3 sets of automated, active and event project cards in play"): that one counts sets.
+  if (/^Have \d+ (project cards in play|blue and green cards)/i.test(d)) return {label: `${def.threshold} blue or green cards`, of: (c) => (c.type === 'active' || c.type === 'automated' ? 1 : 0)};
+  return undefined;
+}
+
+/**
+ * The opening offer against this game's milestones that count tags or card types: how many of the needed tags
+ * each offered corporation, prelude and project card would supply.
+ *
+ * `offer` is `{corporations, preludes, projects}`, each `{names, max}` (max = how many may be kept; every project
+ * card may be bought). `cardOf(name)` returns `{tags, type, requirements}`; `defs` is ma-effects.json's
+ * `milestones`. Returns one row per milestone the offer could carry at least half way:
+ * `{name, label, threshold, total, projects, preludes, corporations}`, the last three `[{name, n}]`. `total` is
+ * every project card, plus the best `max` preludes and corporations.
+ *
+ * In one audited game two power cards were discarded 29 seconds in, and V. Electrician, which they would have
+ * completed, went to a rival: about 5 VP.
+ */
+function openingMilestones(view, offer, cardOf, defs) {
+  const rows = [];
+  for (const m of view.game.milestones || []) {
+    const count = milestoneCount((defs || {})[m.name]);
+    if (!count || m.color || m.playerName) continue;
+    const supply = (group) => (group?.names || []).map((name) => ({name, n: count.of(cardOf(name) || {})})).filter((x) => x.n > 0);
+    const best = (list, max) => [...list].sort((a, b) => b.n - a.n).slice(0, max ?? list.length).reduce((s, x) => s + x.n, 0);
+    const projects = supply(offer.projects), preludes = supply(offer.preludes), corporations = supply(offer.corporations);
+    const threshold = (defs || {})[m.name].threshold;
+    const total = best(projects) + best(preludes, offer.preludes?.max) + best(corporations, offer.corporations?.max);
+    if (total * 2 >= threshold) rows.push({name: m.name, label: count.label, threshold, total, projects, preludes, corporations});
+  }
+  return rows;
+}
+
+/** The rows of `openingMilestones` as lines: `V. Electrician (4 power tags): A 1, B 1; corporation Thorgate 1 -> 3 of 4 on offer`. */
+function openingMilestoneLines(rows) {
+  const list = (xs, sep = ', ') => xs.slice(0, 6).map((x) => `${x.name} ${x.n}`).join(sep) + (xs.length > 6 ? ` and ${xs.length - 6} more` : '');
+  return rows.map((r) => {
+    const parts = [];
+    if (r.projects.length) parts.push(list(r.projects));
+    if (r.preludes.length) parts.push(`prelude ${list(r.preludes)}`);
+    if (r.corporations.length) parts.push(`corporation ${list(r.corporations, ' or ')}`);
+    return `${r.name} (${r.label}): ${parts.join('; ')} -> ${r.total} of ${r.threshold} on offer`;
+  });
+}
+
+module.exports = {stocks, races, rivals, openingMilestones, openingMilestoneLines, milestoneCount};

@@ -323,6 +323,10 @@ moment of choosing. Use it first; overrule it when you can name what it cannot s
   what it nets the player who receives the rest of the pack, with the reason when it is high (`!!` when they gain
   clearly more than we do). A card we will not buy is still a good pick if it is the one that seat wants. The
   model is an estimate: hand-rated for cards with unusual text, blind to combinations in hand and to the board.
+- **The opening prompt** prices each corporation and prelude (`» model: worth ~N M€`), and opens with `MILESTONES THIS
+  OFFER BUILDS TOWARD` when the offer covers at least half of a milestone that counts tags or card types: one line
+  per milestone with what each offered corporation, prelude and card would supply. Discard one of those cards only
+  after saying why that milestone is out of reach.
 - **The hand** in `brief` carries the same `»` line per card, plus `IN HAND SINCE GEN n` for cards held two
   generations or more.
 - **Tile prompts** open with `RANKED`: the legal spaces scored, best first.
