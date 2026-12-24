@@ -344,8 +344,8 @@
  },
  "Ecology Research": {
   "v8": 7,
-  "v5": 23,
-  "v2": 35.5,
+  "v5": 20.5,
+  "v2": 21.5,
   "effect": {
    "onPlay": {
     "production": {
@@ -369,7 +369,7 @@
     ]
    }
   },
-  "reason": "1 VP, +1 plant production per colony you own (0, 1, 2), 1 animal and 2 microbes on other cards when you have hosts for them"
+  "reason": "1 VP, +1 plant production per colony you own (0, 1, 2), 1 animal and 2 microbes on other cards (worth little without hosts for them, which the typical player lacks)"
  },
  "Energy Market": {
   "v8": 7,

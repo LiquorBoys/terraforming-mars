@@ -1237,8 +1237,8 @@ function grossParts(card, ctx, j, flags) {
     add(parts, 'VP', expectedVp(card, ctx, j, flags) * V.vp);
     if (card.action) {
       add(parts, 'action', actionTotal(card, ctx, j, flags));
-    } else if (card.hasAction) {
-      flags.unmodelled = 'custom action';
+    } else if (card.hasAction && card.customLevel !== 'patched') {
+      flags.unmodelled = 'custom action'; // a hand-described card carries its hand-written action in `extra`
     }
   }
   parts.push(...tagParts(card, ctx, j, V, flags));
