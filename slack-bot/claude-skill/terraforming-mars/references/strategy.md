@@ -87,8 +87,8 @@ vanished, and the planned Polar Explorer route died. A plan written at the start
 our second turn. So:
 - Treat every plan as conditional: "if X still holds, do Y; else Z". Write down the assumptions it depends on.
 - Re-check those assumptions against the log right before acting. Never execute a stale plan because it was written.
-- The Analyst (SKILL.md) refreshes the picture at each generation start and on big events, off the game clock; the
-  main agent re-checks the live log and decides at the moment we move.
+- Refresh the picture at each generation start (SKILL.md, gen-start routine) and on big events, off the game clock;
+  re-check the live log and decide at the moment we move.
 - Fluid is not aimless. The win model (final VP margin, game-length forecast) stays fixed; subgoals, targets and
   move order change as the game does.
 
