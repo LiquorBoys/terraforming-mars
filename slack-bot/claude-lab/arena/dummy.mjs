@@ -1,10 +1,11 @@
 // A stand-in opponent for testing: answers every prompt with the first legal choice and passes
 // whenever it may. It plays no cards beyond what the game forces (corporation, preludes).
 // Usage: node dummy.mjs <base url> <player id>
+// (The gate-test dummy, plus an answer for a forced card or standard project, which Established Methods asks for.)
 const [base, id] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const title = (o) => (typeof o.title === 'string' ? o.title : o.title?.message ?? '');
-const ZERO = {megaCredits: 0, heat: 0, steel: 0, titanium: 0, plants: 0, microbes: 0, floaters: 0, lunaArchivesScience: 0,
+const ZERO = {megacredits: 0, heat: 0, steel: 0, titanium: 0, plants: 0, microbes: 0, floaters: 0, lunaArchivesScience: 0,
   spireScience: 0, seeds: 0, auroraiData: 0, graphene: 0, kuiperAsteroids: 0};
 
 function answer(wf) {
@@ -24,7 +25,12 @@ function answer(wf) {
     case 'amount': return {type: 'amount', amount: wf.min ?? 0};
     case 'player': return {type: 'player', player: wf.players[0]};
     case 'colony': return {type: 'colony', colonyName: wf.coloniesModel[0].name};
-    case 'payment': return {type: 'payment', payment: {...ZERO, megaCredits: wf.amount}};
+    case 'projectCard': {
+      // Forced (a prelude that makes you play a card or a standard project): the cheapest one the seat can pay for.
+      const c = wf.cards.filter((x) => !x.isDisabled && (x.calculatedCost ?? 0) <= megacredits).sort((a, b) => (a.calculatedCost ?? 0) - (b.calculatedCost ?? 0))[0] ?? wf.cards[0];
+      return {type: 'projectCard', card: c.name, payment: {...ZERO, megacredits: c.calculatedCost ?? 0}};
+    }
+    case 'payment': return {type: 'payment', payment: {...ZERO, megacredits: wf.amount}};
     case 'party': return {type: 'party', partyName: wf.parties[0]};
     case 'delegate': return {type: 'delegate', player: wf.players[0]};
     case 'resource': return {type: 'resource', resource: wf.include[0]};
@@ -34,10 +40,12 @@ function answer(wf) {
 }
 
 let lastError = '';
+let megacredits = 0;
 for (;;) {
   try {
     const v = await (await fetch(`${base}/api/player?id=${id}`)).json();
     if (v.game?.phase === 'end') break;
+    megacredits = v.thisPlayer?.megacredits ?? 0;
     if (v.waitingFor) {
       const r = await fetch(`${base}/player/input?id=${id}`, {method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({requestId: v.requestId, ...answer(v.waitingFor)})});
