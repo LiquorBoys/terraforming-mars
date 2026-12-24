@@ -75,6 +75,20 @@
         "of": 5,
         "winnerVp": 103
       }
+    },
+    {
+      "key": "2026-12-20 Erratic Vacuum Charge",
+      "name": "Erratic Vacuum Charge",
+      "date": "2026-12-20",
+      "decisions": 14,
+      "counted": 12,
+      "untagged": 2,
+      "result": {
+        "claudeVp": 64,
+        "rank": 5,
+        "of": 5,
+        "winnerVp": 79
+      }
     }
   ],
   "principles": [
@@ -292,16 +306,45 @@
           "what": "Picked Venus Governor and passed Fish to black (Arklight, with the animal award funded); black scored 4 VP on it.",
           "followed": false,
           "vp": 2
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": 3,
+          "ref": "E1",
+          "what": "Two packs passed to black (Saturn Systems): kept Bushes and passed Stratopolis, kept Floating Refinery and passed Stratospheric Expedition; black played Stratopolis that generation.",
+          "followed": false,
+          "vp": 8,
+          "vpBasis": "relative"
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": 7,
+          "ref": "E3",
+          "what": "Kept Ice Moon Colony (not bought) and passed Red Spot Observatory to black, who played it 2.5 minutes later.",
+          "followed": false,
+          "vp": 3,
+          "vpBasis": "relative"
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": 3,
+          "ref": "N3",
+          "what": "Third pack of gen 3: kept Nitrogen from Titan, which was worth more to Saturn Systems, and let Titanium Mine go to black instead.",
+          "followed": true,
+          "vp": null
         }
       ],
       "ledger": {
-        "applied": 2,
-        "followed": 0,
+        "applied": 5,
+        "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": -4,
-        "value": 4,
-        "games": 2,
-        "unpriced": 0
+        "vpNotFollowed": -15,
+        "value": 15,
+        "games": 3,
+        "unpriced": 1
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
     },
@@ -362,15 +405,33 @@
           "what": "Dead purchases: Peroxide Power bought and discarded, Small Animals kept from gen 1 and discarded in gen 9, Zeppelins held ten generations.",
           "followed": false,
           "vp": 1
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": 4,
+          "ref": "E4",
+          "what": "Bought none of four cards at the research purchase: Windmills (1 VP, steel-payable) and Livestock (1 VP per animal) left, with 3 steel flagged NO SINK.",
+          "followed": false,
+          "vp": 1.5
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": "3-5",
+          "ref": "E8",
+          "what": "Dead purchases: Floating Refinery (10 M€ and five actions for 2 titanium and 4 M€) and Space Port Colony (1 VP for 27 M€ with two colonies in play); 9 of 21 draft picks were never bought.",
+          "followed": false,
+          "vp": 1
         }
       ],
       "ledger": {
-        "applied": 4,
+        "applied": 6,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": -7.5,
-        "value": 7.5,
-        "games": 3,
+        "vpNotFollowed": -10,
+        "value": 10,
+        "games": 4,
         "unpriced": 0
       },
       "statusNote": "promoted when Silent Quartz Unit (2026-12-13) was applied: applied in 3 games with a value of 7.5 VP (needs 2 games and 3)"
@@ -517,15 +578,24 @@
           "what": "The pass refusal fired twice on unused card actions: one skipped on purpose (not worth its cost), one then used.",
           "followed": true,
           "vp": null
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": "1-8",
+          "ref": "E5",
+          "what": "Underground Detonations bought and played (9 M€) after the milestone it was for had gone; its action was never used, no tree held a rule for it, and all eight passes were forced.",
+          "followed": false,
+          "vp": 2
         }
       ],
       "ledger": {
-        "applied": 5,
+        "applied": 6,
         "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": -5,
-        "value": 5,
-        "games": 3,
+        "vpNotFollowed": -7,
+        "value": 7,
+        "games": 4,
         "unpriced": 1
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
@@ -597,15 +667,24 @@
           "what": "Fleet idle in gens 7 to 10 with 4 energy in stock each time; three trades all game against 11, 8, 8 and 5.",
           "followed": false,
           "vp": 3
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": "1-8",
+          "ref": "E9",
+          "what": "No trade in eight generations with one fleet, two from gen 6; in gen 3 Luna paid 10 plus a 2 M€ colony bonus for the 9 M€ fee, and black took it at 13 a generation later.",
+          "followed": false,
+          "vp": 0.5
         }
       ],
       "ledger": {
-        "applied": 4,
+        "applied": 5,
         "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": -7,
-        "value": 7,
-        "games": 3,
+        "vpNotFollowed": -7.5,
+        "value": 7.5,
+        "games": 4,
         "unpriced": 1
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
@@ -767,16 +846,25 @@
           "what": "City placed by gen 5 of 9, and all three greeneries put beside it: 3 TR + 3 + 3 VP.",
           "followed": true,
           "vp": null
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": 3,
+          "ref": "N1",
+          "what": "First city, by standard project, in gen 3 of 8 at space 44, chosen for room; all six neighbours ended as our own greeneries.",
+          "followed": true,
+          "vp": null
         }
       ],
       "ledger": {
-        "applied": 1,
-        "followed": 1,
+        "applied": 2,
+        "followed": 2,
         "vpFollowed": 0,
         "vpNotFollowed": 0,
         "value": 0,
-        "games": 1,
-        "unpriced": 1
+        "games": 2,
+        "unpriced": 2
       }
     },
     {
@@ -828,16 +916,25 @@
           "what": "Corporation, preludes and hand sent 17 s after the options appeared; all 27 draft picks made in 2 to 7 s.",
           "followed": false,
           "vp": null
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": "all",
+          "ref": "E7",
+          "what": "Setup sent before any analysis, draft picks 8 to 12 s after each generation start, buys answered in 5 to 10 s; no synergy, rivals or stocks call by the main thread all game.",
+          "followed": false,
+          "vp": null
         }
       ],
       "ledger": {
-        "applied": 4,
+        "applied": 5,
         "followed": 0,
         "vpFollowed": 0,
         "vpNotFollowed": 0,
         "value": 0,
-        "games": 3,
-        "unpriced": 3
+        "games": 4,
+        "unpriced": 4
       }
     },
     {
@@ -944,15 +1041,24 @@
           "what": "Held Biologist, which it led 5-3-3, \"until the last gen\" with one slot left; green funded the last slot. Final Biologist: us 12, next 10.",
           "followed": false,
           "vp": 3
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": 1,
+          "ref": "E6",
+          "what": "Funded Benefactor from 3 TR behind, as the second award that locked Gambler; it paid green 5 and blue 2.",
+          "followed": false,
+          "vp": 0
         }
       ],
       "ledger": {
-        "applied": 2,
+        "applied": 3,
         "followed": 1,
         "vpFollowed": 0,
         "vpNotFollowed": -3,
         "value": 3,
-        "games": 2,
+        "games": 3,
         "unpriced": 0
       },
       "statusNote": "promoted when Silent Quartz Unit (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
@@ -960,7 +1066,7 @@
     {
       "id": "award-contest-funded",
       "moment": "awards",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "an award is funded and we hold first narrowly, or first or second is within reach",
       "do": "Each generation find the cheapest way to hold or take the place (a card in hand, a card action, a trade, paying in M€ instead of the resource it counts) and take it while it costs less than the place is worth; do not spend the counted resource on anything else",
@@ -980,17 +1086,27 @@
           "what": "Spent 1 steel on Electro Catapult for 7 M€ that were never needed and placed the last greenery off the steel bonus space; lost second in Industrialist 3 to 4.",
           "followed": false,
           "vp": 2
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": "5-8",
+          "ref": "E2",
+          "what": "Industrialist, a funded award, never contested: tied first in gen 4, then 4 steel and two steps of energy production spent on Domed Crater and Shuttles; finished 1 against 6 and 6.",
+          "followed": false,
+          "vp": 3
         }
       ],
       "ledger": {
-        "applied": 1,
+        "applied": 2,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": -2,
-        "value": 2,
-        "games": 1,
+        "vpNotFollowed": -5,
+        "value": 5,
+        "games": 2,
         "unpriced": 0
-      }
+      },
+      "statusNote": "promoted when Erratic Vacuum Charge (2026-12-20) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
     },
     {
       "id": "endgame-solver",
@@ -1042,16 +1158,25 @@
           "what": "Spent 27 M€ on three cards for 2 VP in the last generation where a greenery project at space 49 was 4 VP for 23.",
           "followed": false,
           "vp": 2
+        },
+        {
+          "game": "Erratic Vacuum Charge",
+          "date": "2026-12-20",
+          "gen": 8,
+          "ref": "N4",
+          "what": "The gen-8 line bought VP at about 10.6 M€ each with what was in hand; the audit lists it as not an error.",
+          "followed": true,
+          "vp": null
         }
       ],
       "ledger": {
-        "applied": 4,
-        "followed": 0,
+        "applied": 5,
+        "followed": 1,
         "vpFollowed": 0,
         "vpNotFollowed": -6,
         "value": 6,
-        "games": 3,
-        "unpriced": 0
+        "games": 4,
+        "unpriced": 1
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
     },
