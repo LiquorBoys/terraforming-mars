@@ -9,15 +9,20 @@
 // The token `open` (or --open-seat NAME) leaves a seat for an outside player: its URL is printed, the bots
 // answer instantly and the game waits for that seat however long it takes.
 //
-// Disk. The server writes every save of every game (about 500 files and 60 MB per four-player bot game), so
-// the arena deletes the saves of each game it finished, keeping the server's completed-game summary, the seed
-// templates, stalled games and games with an open seat. --keep-saves leaves everything.
+// Disk. The server writes the whole game to disk after every move and never deletes anything; left alone that
+// is hundreds of megabytes per bot game, and on 2026-12-21 it filled the machine. So the arena
+// - refuses to run unless the server's data directory is its own small (capped) volume,
+// - trims a game's saves while it is played and deletes every file of the game when it ends, however it ends,
+// - checks the volume before each game and starts no more once less than --min-free-gb (1) is free,
+// - prints the volume's use (start, peak, end) with the summary.
+// Only the seed templates (one small save each) stay. --keep-saves turns the deleting off for a game or two
+// that somebody wants to look at; it still stops at the free-space floor.
 //
 // Seeds. This server ignores the `seed` of /api/creategame (it draws from the OS), so a seed here names a
 // template game: created once, never played, listed in seeds.json, and cloned for every game played on that
 // seed. A clone has the same board, milestones, awards, colonies, deck order and dealt hands. Policies rotate
 // over the seats by game index, so each policy meets each deal from different seats.
-import {appendFileSync, existsSync, readFileSync, unlinkSync, writeFileSync} from 'node:fs';
+import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, statfsSync, unlinkSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -31,8 +36,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function parseArgs(argv) {
   const a = {games: 10, players: 4, policies: 'simple,simple,simple,simple', concurrency: 6, 'seed-base': 1, out: undefined,
     base: 'http://127.0.0.1:8090', 'stall-ms': 30000, weights: [], 'open-seat': undefined, undo: undefined, 'keep-saves': false,
-    'db-dir': join(homedir(), 'tm-claude-spike/lab/server/db/files'), 'seeds-file': join(HERE, 'seeds.json'), quiet: false,
-    'max-tries': 40, boards: BOARDS.join(','), fresh: false};
+    'db-dir': join(homedir(), 'tm-claude-spike/lab/server/db/files'), 'seeds-file': join(homedir(), 'tm-claude-spike/lab/bot/seeds.json'), quiet: false,
+    'max-tries': 40, boards: BOARDS.join(','), fresh: false, 'min-free-gb': 1, 'allow-uncapped': false};
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!(k in a)) throw new Error(`unknown option ${argv[i]}`);
@@ -93,7 +98,7 @@ async function post(base, path, body) {
 
 /** Seed -> template game id, kept in a file so that later runs replay the same deals. */
 class Seeds {
-  constructor(file, base) { this.file = file; this.base = base; this.map = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; this.pending = new Map(); }
+  constructor(file, base, disk) { this.file = file; this.base = base; this.disk = disk; this.map = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; this.pending = new Map(); }
   key(seed, players, undo, board) { return `${this.base}|${players}p|${board}|undo=${undo}|${seed}`; }
   /** Creates a game for `names` that is a clone of the seed's template, making the template first if needed. */
   async create(seed, names, {undo, board}) {
@@ -104,6 +109,9 @@ class Seeds {
         if (!this.pending.has(key)) {
           this.pending.set(key, post(this.base, '/api/creategame', gameConfig(names.map((_, i) => `T${i}`), {board, undo})).then((g) => {
             this.map[key] = g.id; writeFileSync(this.file, JSON.stringify(this.map, null, 1)); this.pending.delete(key);
+            // A clone reads only the template's save number 0 from history/; its current-state file is dead weight.
+            const main = join(this.disk.dir, `${g.id}.json`);
+            for (const ms of [0, 2000]) setTimeout(() => { try { unlinkSync(main); } catch { /* not there */ } }, ms).unref();
           }));
         }
         await this.pending.get(key);
@@ -130,7 +138,7 @@ const compact = (wf) => {
  * Plays one game to the end. `seats` are Seat objects carrying `policy` (undefined for an open seat),
  * `color` and `label`. Returns the result record.
  */
-export async function playGame({base, game, seats, stallMs = 30000, maxTries = 40, maxMoves = 6000, log = () => {}}) {
+export async function playGame({base, game, seats, stallMs = 30000, maxTries = 40, maxMoves = 6000, log = () => {}, onProgress}) {
   const started = Date.now();
   const bots = seats.filter((s) => s.policy), byColor = new Map(seats.map((s) => [s.color, s]));
   const rejections = [];
@@ -167,6 +175,7 @@ export async function playGame({base, game, seats, stallMs = 30000, maxTries = 4
         if (tries.length > maxTries) { stalled = stall(seat, `${tries.length} answers rejected; last: ${r.error}`, v); break outer; }
       }
       last = v; gameAge = v.game.gameAge; undoCount = v.game.undoCount;
+      onProgress?.();
       if (v.game.phase === 'end') break outer;
     }
     // Who has a prompt now? The spectator's waitingfor lists the colours without building any views.
@@ -232,16 +241,49 @@ export function summarize(results) {
   return lines.join('\n');
 }
 
-/** Deletes the server's saves of a finished game, keeping its completed-game summary. Seed templates are never deleted. */
-function purge(dbDir, gameId, keep) {
-  if (keep.has(gameId)) return;
-  // Saves are numbered from 0 without gaps worth mentioning; stop after a run of missing numbers.
-  for (let i = 0, missing = 0; missing < 50; i++) {
-    const f = join(dbDir, 'history', `${gameId}-${String(i).padStart(5, '0')}.json`);
-    if (existsSync(f)) { unlinkSync(f); missing = 0; } else missing++;
+/**
+ * The server's data directory, which must be a small volume of its own.
+ *
+ * `trim` and `remove` delete the saves of one game; `free`, `used` and `peak` report on the volume.
+ */
+export class Disk {
+  constructor(dir, {allowUncapped = false} = {}) {
+    this.dir = dir; this.history = join(dir, 'history'); this.peak = 0; this.cursors = new Map();
+    if (!existsSync(this.history)) throw new Error(`${this.history} does not exist: start the server with tools/server.sh (it mounts the capped volume)`);
+    const fs = statfsSync(dir), total = fs.blocks * fs.bsize;
+    this.capped = statSync(dir).dev !== statSync(homedir()).dev && total < 20 * 2 ** 30;
+    if (!this.capped && !allowUncapped) {
+      throw new Error(`${dir} is not on a capped volume of its own (it is on a ${(total / 2 ** 30).toFixed(0)} GB volume). ` +
+        'Start the server with tools/server.sh; refusing to play games that would fill the machine\'s disk.');
+    }
+    this.start = this.used();
   }
-  const f = join(dbDir, `${gameId}.json`);
-  if (existsSync(f)) unlinkSync(f);
+  free() { const fs = statfsSync(this.dir); return fs.bavail * fs.bsize; }
+  used() { const fs = statfsSync(this.dir); const u = (fs.blocks - fs.bfree) * fs.bsize; if (u > this.peak) this.peak = u; return u; }
+  file(gameId, n) { return join(this.history, `${gameId}-${String(n).padStart(5, '0')}.json`); }
+  /** Deletes all but the newest `keep` numbered saves of a game that is still being played. */
+  trim(gameId, keep = 3) {
+    const c = this.cursors.get(gameId) ?? {low: 0, top: -1};
+    this.cursors.set(gameId, c);
+    this.used();
+    while (existsSync(this.file(gameId, c.top + 1))) c.top++;
+    for (; c.low <= c.top - keep; c.low++) { try { unlinkSync(this.file(gameId, c.low)); } catch { /* already gone */ } }
+  }
+  /** Deletes every file the server wrote for a game. Returns the number deleted. */
+  remove(gameId) {
+    this.used();
+    this.cursors.delete(gameId);
+    let n = 0;
+    const rm = (f) => { try { unlinkSync(f); n++; } catch { /* not there */ } };
+    for (const f of readdirSync(this.history)) if (f.startsWith(gameId + '-')) rm(join(this.history, f));
+    rm(join(this.dir, `${gameId}.json`));
+    rm(join(this.dir, 'completed', `${gameId}.json`));
+    return n;
+  }
+  report() {
+    const gb = (x) => (x / 2 ** 30).toFixed(2);
+    return `server volume ${this.dir}: ${gb(this.start)} GB used at start, peak ${gb(this.peak)} GB, ${gb(this.used())} GB at end, ${gb(this.free())} GB free`;
+  }
 }
 
 async function main() {
@@ -257,7 +299,15 @@ async function main() {
   const weightsByLabel = Object.fromEntries(a.weights.map((w) => { const [label, file] = w.split('='); return [label, JSON.parse(readFileSync(file, 'utf8'))]; }));
   const boards = a.boards.split(',');
   const db = loadCardDb();
-  const seeds = new Seeds(a['seeds-file'], a.base);
+  const disk = new Disk(a['db-dir'], {allowUncapped: a['allow-uncapped']});
+  const minFree = a['min-free-gb'] * 2 ** 30;
+  const live = new Set(), ended = [];
+  let stopped;
+  // Whatever ends the run, the games in flight leave nothing behind.
+  const cleanup = () => { if (!a['keep-saves']) for (const id of [...live, ...ended]) disk.remove(id); };
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); console.error(`\n${sig}: stopped; ${disk.report()}`); process.exit(130); });
+  mkdirSync(dirname(a['seeds-file']), {recursive: true});
+  const seeds = new Seeds(a['seeds-file'], a.base, disk);
   const results = [];
   const t0 = Date.now();
   let next = 0, finished = 0;
@@ -268,17 +318,32 @@ async function main() {
     const names = order.map((t, i) => (t === 'open' ? openName : `${t.replace(/[^\w]/g, '-').slice(0, 14)}-${i}`));
     const board = boards[seed % boards.length];
     const rec = {seed, k, policies: order};
+    let gameId;
     try {
       const game = a.fresh ? await post(a.base, '/api/creategame', gameConfig(names, {board, undo})) : await seeds.create(seed, names, {undo, board});
+      gameId = game.id; live.add(gameId);
       const seats = [];
       for (const [i, p] of game.players.entries()) {
         const policy = order[i] === 'open' ? undefined : await makePolicy(order[i], {db, rng: rngFrom(seed * 131 + i * 7 + 1), weightsByLabel});
         seats.push(new Seat(a.base, p.id, {color: p.color, label: names[i], policy, moves: 0, rejected: 0}));
         if (!policy) console.log(`OPEN SEAT  game ${game.id}  seed ${seed}  ${names[i]} (${p.color}): ${a.base}/player?id=${p.id}`);
       }
-      Object.assign(rec, await playGame({base: a.base, game, seats, stallMs: a['stall-ms'], maxTries: a['max-tries']}));
+      // With an open seat undo is on, and undo reads the save from two back; keep a margin.
+      const onProgress = a['keep-saves'] ? undefined : () => disk.trim(game.id, hasOpen ? 30 : 3);
+      Object.assign(rec, await playGame({base: a.base, game, seats, stallMs: a['stall-ms'], maxTries: a['max-tries'], onProgress}));
     } catch (e) {
       rec.error = String(e.stack ?? e).slice(0, 600);
+    } finally {
+      if (gameId) {
+        live.delete(gameId);
+        if (!a['keep-saves']) {
+          // The server writes one more save just after it reports the end of the game, so delete now and again later.
+          disk.remove(gameId);
+          ended.push(gameId);
+          setTimeout(() => disk.remove(gameId), 3000).unref();
+        }
+      }
+      disk.used();
     }
     results.push(rec);
     finished++;
@@ -288,18 +353,31 @@ async function main() {
         `gen ${rec.generations}  ` + rec.players.map((p) => `${p.policy} ${p.vp}`).join(', ') + (rec.rejections.length ? `  [${rec.rejections.length} rejected]` : '');
       console.log(`${String(finished).padStart(4)}/${a.games}  seed ${seed}  ${(rec.ms / 1000 || 0).toFixed(1)}s  ${what}`);
     }
-    if (!a['keep-saves'] && !hasOpen && rec.gameId && !rec.stalled) purge(a['db-dir'], rec.gameId, seeds.templates());
   };
-  const worker = async () => { while (next < a.games) await one(next++); };
+  const worker = async () => {
+    while (next < a.games && !stopped) {
+      const free = disk.free();
+      if (free < minFree) {
+        stopped = `STOPPED before game ${next + 1} of ${a.games}: ${(free / 2 ** 30).toFixed(2)} GB free on the server's volume, less than the ${a['min-free-gb']} GB floor. ` +
+          'Nothing was lost; free space (tools/server.sh wipe, between batches) and rerun with --seed-base ' + (a['seed-base'] + next) + '.';
+        break;
+      }
+      await one(next++);
+    }
+  };
   await Promise.all(Array.from({length: Math.min(concurrency, a.games)}, worker));
 
   const wall = (Date.now() - t0) / 1000;
+  if (ended.length) { await sleep(1500); cleanup(); }
   console.log('\n' + summarize(results));
   console.log(`${results.length} games in ${wall.toFixed(1)} s = ${(results.length / wall * 60).toFixed(1)} games/minute at concurrency ${concurrency}`);
+  console.log(disk.report());
+  if (stopped) console.log(stopped);
   const rej = new Map();
   for (const r of results) for (const x of r.rejections ?? []) { const key = `${x.policy} | <${x.promptType}> ${x.promptTitle} | ${x.error ?? x.threw?.split('\n')[0]}`; rej.set(key, (rej.get(key) ?? 0) + 1); }
   if (rej.size) { console.log('\nrejected responses:'); for (const [k, n] of [...rej].sort((x, y) => y[1] - x[1]).slice(0, 40)) console.log(`${String(n).padStart(5)}  ${k}`); }
   const bad = results.filter((r) => r.stalled || r.error);
+  if (stopped) process.exitCode = 3;
   if (bad.length) { console.log('\nstalled or failed games:'); for (const r of bad.slice(0, 20)) console.log(`  seed ${r.seed} game ${r.gameId}: ${r.error ?? JSON.stringify(r.stalled).slice(0, 700)}`); }
 }
 
