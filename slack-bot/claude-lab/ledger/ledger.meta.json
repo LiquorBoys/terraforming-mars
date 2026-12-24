@@ -52,7 +52,13 @@
      "oceans": 9,
      "venus": 12
     }
-   ]
+   ],
+   "trades": 20,
+   "citiesPlaced": 11,
+   "coloniesBuilt": 9,
+   "projectCardsPlayed": 111,
+   "claudeSeat": null,
+   "claudeModel": null
   },
   {
    "id": "g283b1fdc0309",
@@ -123,7 +129,13 @@
      "oceans": 9,
      "venus": 30
     }
-   ]
+   ],
+   "trades": 35,
+   "citiesPlaced": 13,
+   "coloniesBuilt": 7,
+   "projectCardsPlayed": 191,
+   "claudeSeat": "orange",
+   "claudeModel": "opus"
   },
   {
    "id": "g290325b2986d",
@@ -188,7 +200,13 @@
      "oceans": 9,
      "venus": 30
     }
-   ]
+   ],
+   "trades": 22,
+   "citiesPlaced": 12,
+   "coloniesBuilt": 9,
+   "projectCardsPlayed": 137,
+   "claudeSeat": "orange",
+   "claudeModel": "sonnet"
   },
   {
    "id": "g3d690060904d",
@@ -253,7 +271,13 @@
      "oceans": 11,
      "venus": 33
     }
-   ]
+   ],
+   "trades": 20,
+   "citiesPlaced": 8,
+   "coloniesBuilt": 4,
+   "projectCardsPlayed": 151,
+   "claudeSeat": null,
+   "claudeModel": null
   },
   {
    "id": "g3e541e64f822",
@@ -318,7 +342,13 @@
      "oceans": 9,
      "venus": 18
     }
-   ]
+   ],
+   "trades": 19,
+   "citiesPlaced": 13,
+   "coloniesBuilt": 4,
+   "projectCardsPlayed": 125,
+   "claudeSeat": "orange",
+   "claudeModel": "opus"
   },
   {
    "id": "g49878dc34cc0",
@@ -383,7 +413,13 @@
      "oceans": 9,
      "venus": 30
     }
-   ]
+   ],
+   "trades": 17,
+   "citiesPlaced": 12,
+   "coloniesBuilt": 4,
+   "projectCardsPlayed": 119,
+   "claudeSeat": "orange",
+   "claudeModel": "opus"
   },
   {
    "id": "g4a795f8530a0",
@@ -442,7 +478,13 @@
      "oceans": 9,
      "venus": 20
     }
-   ]
+   ],
+   "trades": 17,
+   "citiesPlaced": 10,
+   "coloniesBuilt": 2,
+   "projectCardsPlayed": 114,
+   "claudeSeat": "orange",
+   "claudeModel": "opus"
   },
   {
    "id": "g55519321551",
@@ -501,7 +543,13 @@
      "oceans": 9,
      "venus": 30
     }
-   ]
+   ],
+   "trades": 13,
+   "citiesPlaced": 9,
+   "coloniesBuilt": 2,
+   "projectCardsPlayed": 113,
+   "claudeSeat": null,
+   "claudeModel": null
   },
   {
    "id": "g73740e84b671",
@@ -560,7 +608,13 @@
      "oceans": 9,
      "venus": 16
     }
-   ]
+   ],
+   "trades": 13,
+   "citiesPlaced": 6,
+   "coloniesBuilt": 8,
+   "projectCardsPlayed": 95,
+   "claudeSeat": "orange",
+   "claudeModel": "sonnet"
   },
   {
    "id": "g922df0c7a586",
@@ -619,7 +673,13 @@
      "oceans": 9,
      "venus": 14
     }
-   ]
+   ],
+   "trades": 22,
+   "citiesPlaced": 13,
+   "coloniesBuilt": 8,
+   "projectCardsPlayed": 138,
+   "claudeSeat": null,
+   "claudeModel": null
   },
   {
    "id": "g9a59a6d805bd",
@@ -678,7 +738,13 @@
      "oceans": 9,
      "venus": 30
     }
-   ]
+   ],
+   "trades": 23,
+   "citiesPlaced": 8,
+   "coloniesBuilt": 3,
+   "projectCardsPlayed": 115,
+   "claudeSeat": null,
+   "claudeModel": null
   },
   {
    "id": "gb6a1d9a7405b",
@@ -761,7 +827,13 @@
      "oceans": 9,
      "venus": 30
     }
-   ]
+   ],
+   "trades": 21,
+   "citiesPlaced": 10,
+   "coloniesBuilt": 4,
+   "projectCardsPlayed": 152,
+   "claudeSeat": "orange",
+   "claudeModel": "opus"
   },
   {
    "id": "gd123388316b2",
@@ -826,7 +898,13 @@
      "oceans": 9,
      "venus": 30
     }
-   ]
+   ],
+   "trades": 32,
+   "citiesPlaced": 17,
+   "coloniesBuilt": 5,
+   "projectCardsPlayed": 146,
+   "claudeSeat": null,
+   "claudeModel": null
   },
   {
    "id": "gebe1c82d671d",
@@ -885,7 +963,13 @@
      "oceans": 9,
      "venus": 30
     }
-   ]
+   ],
+   "trades": 22,
+   "citiesPlaced": 10,
+   "coloniesBuilt": 5,
+   "projectCardsPlayed": 153,
+   "claudeSeat": "orange",
+   "claudeModel": "opus"
   }
  ],
  "unattributed": {

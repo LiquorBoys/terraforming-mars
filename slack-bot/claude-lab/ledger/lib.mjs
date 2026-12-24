@@ -82,7 +82,7 @@ const STANDARD_GLOBAL = {'Asteroid:SP': ['temperature', 1], 'Convert Heat': ['te
 function newBlock(kind, player, card, gen, index) {
   return {kind, player, card, gen, index, stock: zero(), prod: zero(), bonus: zero(), bonusCards: 0, cards: 0, cardsBought: 0,
     tiles: [], selfAdd: 0, selfSpend: 0, otherAdd: {}, attack: [], colonies: 0, trDirect: 0, steps: {}, trFromSteps: 0,
-    textGain: null, afterTile: false, lines: 0, stepsDeclared: 0};
+    textGain: null, afterTile: false, tileAt: 0, lines: 0, stepsDeclared: 0};
 }
 
 /**
@@ -201,6 +201,9 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
       const msg = line.message, d = line.data || [];
       const who = d[0]?.type === 2 ? d[0].value : null;
       const mine = cur && who === cur.player;
+      // A placement bonus is logged in the same instant as its tile; a gain that comes later is the card's own
+      // (a choice the player made after placing).
+      if (cur && cur.afterTile && Math.abs((line.timestamp ?? 0) - cur.tileAt) > 20) cur.afterTile = false;
       const inCard = cur && (cur.kind === 'play' || cur.kind === 'action' || cur.kind === 'corpAction');
 
       if (PLAY.has(msg)) {
@@ -217,6 +220,8 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
           else for (const t of card.tags) p.tags[t] = (p.tags[t] || 0) + 1;
           if (['automated', 'active', 'event'].includes(card.type)) counts[who].played++;
           const e = card.onPlay;
+          // A city on an off-board space (Ganymede, Phobos, ...) gets no "placed" line; it is counted here.
+          if (e?.cities && e.citySpace !== undefined) { board.cities += e.cities; p.cities += e.cities; }
           if (e?.steelValue) p.steelValue += e.steelValue;
           if (e?.titaniumValue) p.titaniumValue += e.titaniumValue;
         }
@@ -333,7 +338,7 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
           tr += raise('temperature', 1, who).tr;
           spaceBonusRaises.push({gen, key: `${gen}:${space}`});
         }
-        if (mine && inCard) { cur.tiles.push({what, space, tr}); cur.trFromSteps += tr; cur.afterTile = true; }
+        if (mine && inCard) { cur.tiles.push({what, space, tr}); cur.trFromSteps += tr; cur.afterTile = true; cur.tileAt = line.timestamp ?? 0; }
         continue;
       }
       if (msg === '${0} raised the Venus scale ${1} step(s)' || msg === '${0} raised the temperature ${1} step(s)') {
@@ -569,7 +574,8 @@ export function buildRows(rec) {
       const each = a.card ? vpPerResource(a.card) * U.vp : a.prod ? U[a.unit + 'Prod'] ?? 0 : stockPrice(U, a.unit);
       put('attack', a.n * each / Math.max(1, nPlayers - 1));
     }
-    return {parts: out, greeneries, cityPoints, cityUnknown};
+    const bonusValue = UNITS.reduce((x, u) => x + b.bonus[u] * stockPrice(U, u), 0) + b.bonusCards * U.card;
+    return {parts: out, greeneries, cityPoints, cityUnknown, bonusValue, cities: b.tiles.filter((t) => t.what === 'city tile').length};
   };
 
   const rows = [];
@@ -636,8 +642,12 @@ export function buildRows(rec) {
         try {
           const v = V.valueCard(name, c, {ignoreRequirements: true});
           const parts = Object.fromEntries(v.parts.map((x) => [x.what, x.value]));
+          // Left out of the comparison: parts with no realized column (tags, the metal-payment credit, and a
+          // colony part that is a trade fleet or a trade discount; a colony built is counted).
+          const col = card.onPlay?.colonies;
+          const fleetOnly = col && !col.buildColony;
           return {value: v.value, cost: v.cost, parts, confidence: v.confidence,
-            comparable: round2(v.value - (parts.tags || 0) - (parts.pay || 0))};
+            comparable: round2(v.value - (parts.tags || 0) - (parts.pay || 0) - (fleetOnly ? parts.colony || 0 : 0))};
         } catch (e) { return {error: String(e.message || e)}; }
       };
       row.forecast = fc;
@@ -673,16 +683,22 @@ export function buildRows(rec) {
       }
       put('VP', (row.vpNetOfGifts ?? row.vp) * U.vp);
       if (type === 'corporation') put('M€', raw.startingMegaCredits || 0);
-      row.tiles = {greeneries: w0.greeneries + (w1?.greeneries || 0), cityVp: w0.cityPoints + (w1?.cityPoints || 0),
-        cityVpUnknown: w0.cityUnknown + (w1?.cityUnknown || 0)};
+      row.tiles = {greeneries: w0.greeneries + (w1?.greeneries || 0), cities: w0.cities + (w1?.cities || 0), cityVp: w0.cityPoints + (w1?.cityPoints || 0),
+        cityVpUnknown: w0.cityUnknown + (w1?.cityUnknown || 0), bonusValue: round2(w0.bonusValue + (w1?.bonusValue || 0))};
 
       // Action uses after the play.
       const uses = (g.uses[playedBy][name] || []).filter((u) => u.index > play.index);
       if (card.hasAction) {
         const byGen = {};
         let net = 0, costUnknown = 0;
-        const options = {};
+        const options = {}, gained = {};
         for (const u of uses) {
+          for (const unit of UNITS) {
+            if (u.stock[unit]) gained[unit] = (gained[unit] || 0) + u.stock[unit];
+            if (u.prod[unit]) gained[`${unit} production`] = (gained[`${unit} production`] || 0) + u.prod[unit];
+          }
+          if (u.cards) gained.cards = (gained.cards || 0) + u.cards;
+          if (u.trFromSteps + u.trDirect) gained.TR = (gained.TR || 0) + u.trFromSteps + u.trDirect;
           byGen[u.gen] = (byGen[u.gen] || 0) + 1;
           const Uu = pricesAt(u.gen, u.globals, snap), f = m(L - u.gen) / m(j);
           const w = blockWorth(u, Uu, creditGift);
@@ -698,7 +714,7 @@ export function buildRows(rec) {
         const gensUsed = Object.keys(byGen).map(Number);
         row.action = {uses: uses.length, usesByGeneration: byGen, generationsAvailable: j + 1, generationsUsed: gensUsed.length,
           usedWhenPlayed: gensUsed.includes(gen), laterGenerations: j, laterGenerationsUsed: gensUsed.filter((x) => x > gen).length,
-          options, costNotInLog: costUnknown > 0 || undefined,
+          options, gained, costNotInLog: costUnknown > 0 || undefined,
           resourcesAdded: uses.reduce((s, u) => s + u.selfAdd, 0), resourcesSpent: uses.reduce((s, u) => s + u.selfSpend, 0)};
       }
 

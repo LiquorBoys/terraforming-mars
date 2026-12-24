@@ -23,7 +23,11 @@ for (const f of files) {
   rows.push(...r);
   const fin = rec.final;
   meta.games.push({id: rec.summary.id, name: rec.summary.name, board: rec.summary.board, generations: parsed.L, players: fin.players.length,
-    endedAt: rec.summary.endedAt, rows: r.length, globalsPerGeneration: fin.game.globalsPerGeneration});
+    endedAt: rec.summary.endedAt, rows: r.length, globalsPerGeneration: fin.game.globalsPerGeneration,
+    // Table pace, all measured: counts of log lines.
+    trades: parsed.blocks.filter((b) => b.kind === 'trade').length, citiesPlaced: parsed.board.cities, coloniesBuilt: parsed.board.colonies,
+    projectCardsPlayed: Object.values(parsed.counts).reduce((s, c) => s + c.played, 0),
+    claudeSeat: rec.summary.players.find((x) => x.claudeModel)?.color ?? null, claudeModel: rec.summary.players.find((x) => x.claudeModel)?.claudeModel ?? null});
   for (const [k, v] of Object.entries(parsed.unattributed)) {
     if (typeof v === 'number') bump(meta.unattributed, k, v);
     else for (const [c, n] of Object.entries(v)) bump(meta.unattributed[k] = meta.unattributed[k] || {}, c, n);
