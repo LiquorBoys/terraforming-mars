@@ -13,9 +13,11 @@
 # Environment:
 #   ARENA_HOME    where runs/ and seeds/ live (default ~/tm-claude-spike/lab/arena, outside the checkout)
 #   TM_BUDGET_USD the cap passed to --max-budget-usd (default 25)
-#   ARENA_POSTMORTEM=1 keeps the seat running after the game ends so it writes its postmortem and
-#                 lessons as in production (default: stop as soon as the server reports the end, since
-#                 the score is final by then and the lessons of an arena game are thrown away)
+#   ARENA_GRACE_MINUTES  how long the seat may go on after the server reports the end of the game
+#                 (default 10). Claude Code reports the cost only when the model's turn ends, and a
+#                 whole game can be one turn, so the seat is left to finish it (in practice it writes
+#                 its postmortem, as in production) and is stopped the moment the turn ends. 0 stops
+#                 it at once: the score is final by then, but the cost will be missing.
 #   CLAUDE_BIN    the claude executable, as in production; fake-claude.sh stands in for it in tests
 # Running it again with the same label resumes that seat's session.
 #
@@ -24,7 +26,7 @@
 # localhost, so clients try those directly and are refused (EPERM). The IPv4-mapped form is not in
 # NO_PROXY, goes through the proxy, and the proxy allows exactly that host and port (ARENA.md).
 set -u
-[ $# -ge 3 ] || { sed -n '2,20p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,22p' "$0"; exit 2; }
 LABEL="$1"; URL="$2"; SKILL="$3"; MODEL="${4:-opus}"; MAXMIN="${5:-240}"
 ARENA="$(cd "$(dirname "$0")" && pwd)"
 ARENA_HOME="${ARENA_HOME:-$HOME/tm-claude-spike/lab/arena}"; export ARENA_HOME
@@ -66,12 +68,17 @@ stop() {
 }
 trap 'stop; exit 143' TERM INT
 
-T0=$(date +%s); WHY=
+turns() { cat "$GAME"/logs/*.jsonl 2>/dev/null | grep '"type":"result"' | grep -c '"total_cost_usd"'; }   # finished turns
+T0=$(date +%s); WHY=; ENDED=; GRACE="${ARENA_GRACE_MINUTES:-10}"
 while kill -0 "$SUP" 2>/dev/null; do
-  if [ "${ARENA_POSTMORTEM:-0}" != 1 ] && [ "$(node "$ARENA/seat-result.mjs" phase "$BASE" "$PLAYER")" = end ]; then WHY="game ended"; break; fi
+  if [ -n "$ENDED" ] || [ "$(node "$ARENA/seat-result.mjs" phase "$BASE" "$PLAYER")" = end ]; then
+    [ -z "$ENDED" ] && { ENDED=$(date +%s); TURNS=$(turns); }
+    [ "$(turns)" -gt "$TURNS" ] && { WHY="game ended"; break; }
+    [ "$(date +%s)" -ge $(( ENDED + GRACE * 60 )) ] && { WHY="game ended (last turn cut off after $GRACE min)"; break; }
+  fi
   m=$(cat "$ROOT/max_minutes" 2>/dev/null); case "$m" in ''|*[!0-9]*) ;; *) MAXMIN="$m" ;; esac
   [ "$(date +%s)" -ge $(( T0 + MAXMIN * 60 )) ] && { WHY="time limit of $MAXMIN minutes"; break; }
-  sleep 10
+  if [ -n "$ENDED" ]; then sleep 3; else sleep 10; fi
 done
 if [ -n "$WHY" ]; then stop; else wait "$SUP"; WHY="supervisor exited with status $?"; fi
 MINUTES=$(( ($(date +%s) - T0 + 30) / 60 ))

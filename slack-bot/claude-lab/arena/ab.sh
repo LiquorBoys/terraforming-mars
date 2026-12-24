@@ -25,7 +25,7 @@
 #                    if its saves are to be purged), and plays the other three seats until the game
 #                    ends or it is killed. Two runs of it with one seed must produce identical games
 #                    (ab.sh checks the deal and refuses the seed if not).
-#   ARENA_HOME, TM_BUDGET_USD, ARENA_POSTMORTEM, CLAUDE_BIN   as in claude-seat.sh
+#   ARENA_HOME, TM_BUDGET_USD, ARENA_GRACE_MINUTES, CLAUDE_BIN   as in claude-seat.sh
 # Disk: the local server's data volume is small. ab.sh stops before a seed when it has less than
 # 1 GB free, and deletes each game's saves once its result is recorded (templates are kept).
 # Cost and time per seed: see ARENA.md.

@@ -12,4 +12,5 @@ node "$(dirname "$0")/dummy.mjs" "${URL%%/player*}" "${URL##*id=}" > /dev/null 2
 CHILD=$!
 trap 'kill $CHILD 2>/dev/null; exit 143' TERM INT
 wait $CHILD
+sleep "${FAKE_LINGER:-0}"   # stands for the end-of-game turn (postmortem) of a real seat
 echo '{"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.02,"duration_ms":2000}'
