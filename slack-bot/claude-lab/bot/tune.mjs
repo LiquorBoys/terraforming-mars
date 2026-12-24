@@ -46,7 +46,7 @@
 // THE SERVER. Games run through arena.mjs, so its disk rules hold (saves deleted as games end, stop under 1 GB
 // free). The server keeps every finished game in memory unless it was started with
 // GAME_CACHE="sweep=auto;eviction_age=1m;sweep_freq=1m" in the environment of tools/server.sh start; the arena
-// stops when the server passes 3.2 GB and this script then waits and retries, and gives up after an hour.
+// stops when the server passes 3.6 GB and this script then waits and retries, and gives up after an hour.
 // Load is two arena processes with two games each, niced; the server's answer time is logged with every batch.
 import {spawn} from 'node:child_process';
 import {appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync} from 'node:fs';

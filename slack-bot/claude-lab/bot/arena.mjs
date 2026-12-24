@@ -43,7 +43,7 @@ function parseArgs(argv) {
     base: 'http://127.0.0.1:8090', 'stall-ms': 30000, weights: [], 'open-seat': undefined, undo: undefined, 'keep-saves': false,
     'db-dir': join(homedir(), 'tm-claude-spike/lab/server/db/files'), 'seeds-file': join(homedir(), 'tm-claude-spike/lab/bot/seeds.json'), quiet: false,
     'max-tries': 40, boards: BOARDS.join(','), fresh: false, 'min-free-gb': 1, 'allow-uncapped': false, procs: 1, shard: '', rotations: 1,
-    'server-pid-file': join(homedir(), 'tm-claude-spike/lab/out/server.pid'), 'max-server-gb': 3.2};
+    'server-pid-file': join(homedir(), 'tm-claude-spike/lab/out/server.pid'), 'max-server-gb': 3.6};
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!(k in a)) throw new Error(`unknown option ${argv[i]}`);
