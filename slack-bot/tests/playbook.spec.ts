@@ -1,4 +1,5 @@
 import {execFileSync, spawnSync} from 'node:child_process';
+import {createRequire} from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,10 +7,10 @@ import {fileURLToPath} from 'node:url';
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 
 // The playbook tools are plain JavaScript outside the TypeScript project; load them by path.
-type Evidence = {game: string; date: string; gen: number | string; ref?: string; what: string; followed: boolean; vp: number | null};
-type Ledger = {applied: number; followed: number; vpFollowed: number; vpNotFollowed: number; value: number; games: number; unpriced: number};
+type Evidence = {game: string; date: string; gen: number | string; ref?: string; what: string; followed: boolean; vp: number | null; vpBasis?: string};
+type Ledger = {applied: number; followed: number; vpFollowed: number; vpNotFollowed: number; value: number; games: number; unpriced: number; relative: number};
 type Principle = {id: string; moment: string; status: string; basis?: string; when: string; do: string; why: string;
-  numbers?: Array<{name: string; value: unknown; source: string}>; enforcedBy?: string; evidence: Array<Evidence>; ledger: Ledger;
+  numbers?: Array<{name: string; value: unknown; source: string}>; enforcedBy?: string; driverText?: Array<string>; evidence: Array<Evidence>; ledger: Ledger;
   trialFromGame?: number; proposedBy?: string; statusNote?: string; retiredReason?: string};
 type Playbook = {thresholds?: Record<string, number>; games: Array<{key: string; name: string; date: string; decisions: number; counted: number; untagged: number}>;
   principles: Array<Principle>; retired?: Array<{id: string; origin?: string; text: string; reason: string}>};
@@ -60,7 +61,7 @@ describe('the ledger', () => {
       ev('Alpha', '2026-01-04', false, 6), ev('Beta', '2026-01-11', false, 8), ev('Beta', '2026-01-11', false, null),
     ]);
     // followed: 4 + 5 = 9. Not followed: 6 + 8 = 14 lost, written -14. Value: 9 + 14 = 23. Two games. One case unpriced.
-    expect(l).toEqual({applied: 5, followed: 2, vpFollowed: 9, vpNotFollowed: -14, value: 23, games: 2, unpriced: 1});
+    expect(l).toEqual({applied: 5, followed: 2, vpFollowed: 9, vpNotFollowed: -14, value: 23, games: 2, unpriced: 1, relative: 0});
     expect(R.ledgerText(l)).toBe('[applied 5, followed 2: +9 VP when followed, -14 when not; 1 not estimated]');
     expect(R.ledgerText({...l, unpriced: 0})).toBe('[applied 5, followed 2: +9 VP when followed, -14 when not]');
   });
@@ -70,6 +71,15 @@ describe('the ledger', () => {
     const l = R.ledgerOf([ev('Alpha', '2026-01-04', true, -1), ev('Alpha', '2026-01-04', false, -2)]);
     expect(l).toMatchObject({vpFollowed: -1, vpNotFollowed: 2, value: -3, games: 1});
     expect(R.ledgerText(l)).toBe('[applied 2, followed 1: -1 VP when followed, +2 when not]');
+  });
+
+  it('says how much of the total is VP a rival gained rather than VP the seat lost', () => {
+    // 8 and 3 went to a rival; 2 came out of our own score. 13 lost in all, 11 of it relative.
+    const l = R.ledgerOf([
+      {...ev('Alpha', '2026-01-04', false, 8), vpBasis: 'relative'}, {...ev('Beta', '2026-01-11', false, 3), vpBasis: 'relative'},
+      ev('Beta', '2026-01-11', false, 2)]);
+    expect(l).toMatchObject({vpNotFollowed: -13, relative: 11});
+    expect(R.ledgerText(l)).toBe('[applied 3, followed 0: -13 VP when not; 11 of it VP rivals gained, not VP we lost]');
   });
 
   it('says so when there is no case, or no estimate', () => {
@@ -166,6 +176,19 @@ describe('the playbook in the skill', () => {
     for (const p of pb.principles) if (p.basis === 'evidence' && p.status === 'active') expect(p.ledger.games, p.id).toBeGreaterThanOrEqual(2);
     expect(JSON.stringify(pb)).not.toMatch(/\b[pgs][0-9a-f]{10,40}\b/);
   });
+
+  it('cites only driver output that the driver really prints, and numbers that are what their source says', () => {
+    const pb = JSON.parse(fs.readFileSync(R.JSON_PATH, 'utf8')) as Playbook;
+    const scripts = path.join(path.dirname(R.JSON_PATH), '..', 'scripts');
+    const code = fs.readdirSync(scripts).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(scripts, f), 'utf8')).join('\n');
+    const cited = pb.principles.filter((p) => p.status !== 'retired').flatMap((p) => (p.driverText ?? []).map((text) => ({id: p.id, text})));
+    expect(cited.length).toBeGreaterThan(20);
+    for (const c of cited) expect(code.includes(c.text), `${c.id} cites "${c.text}", which no script in the skill contains`).toBe(true);
+    const weights = (createRequire(import.meta.url)(path.join(scripts, 'value.js')) as {WEIGHTS: Record<string, unknown>}).WEIGHTS;
+    const fromModel = pb.principles.flatMap((p) => (p.numbers ?? []).map((n) => ({id: p.id, n, key: /^scripts\/value\.js WEIGHTS\.(\w+)/.exec(n.source)?.[1]}))).filter((x) => x.key);
+    expect(fromModel.length).toBeGreaterThanOrEqual(5);
+    for (const x of fromModel) expect(weights[x.key!], `${x.id}: ${x.n.name} is ${String(x.n.value)} but value.js WEIGHTS.${x.key} is not`).toBe(x.n.value);
+  });
 });
 
 describe('applying an audit', () => {
@@ -185,7 +208,7 @@ describe('applying an audit', () => {
     ]));
     const pick = pb.principles.find((p) => p.id === 'pick-well')!, trade = pb.principles.find((p) => p.id === 'trade-often')!;
     // pick-well: 2 (Alpha) + 1.5 (Beta) = 3.5 lost by not following, in two games: over the bar of 2 games and 3 VP.
-    expect(pick.ledger).toEqual({applied: 2, followed: 0, vpFollowed: 0, vpNotFollowed: -3.5, value: 3.5, games: 2, unpriced: 0});
+    expect(pick.ledger).toEqual({applied: 2, followed: 0, vpFollowed: 0, vpNotFollowed: -3.5, value: 3.5, games: 2, unpriced: 0, relative: 0});
     expect(pick.status).toBe('active');
     expect(pick.statusNote).toMatch(/^promoted when Beta \(2026-01-11\) was applied/);
     expect(pick.evidence[1]).toEqual({game: 'Beta', date: '2026-01-11', gen: 4, ref: 'E1', what: 'Picked the wrong card.', followed: false, vp: 1.5});

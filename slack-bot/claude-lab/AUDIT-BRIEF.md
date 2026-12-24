@@ -57,7 +57,9 @@ number you cannot support is worse than no number. Everything is read-only excep
      alternative play would have displaced. Positive when following it gained that much or not following it lost
      it; **negative when following it cost** (that is how a bad principle shows); `null` when you cannot estimate,
      or when the cost is already counted in another decision (say which in `vpNote`). VP that went to a rival
-     rather than out of Claude's score: add `"vpBasis": "relative"`.
+     rather than out of Claude's score: add `"vpBasis": "relative"`, and say where that rival and Claude stood
+     (the driver's `RACE` line, if the transcript has it): a rival's gain costs Claude a place only if they were
+     racing, and the ledger reports relative VP apart for that reason.
    - Go the other way as well: for every active and trial principle, look for the moments its `when` arose in
      this game, and record the ones where the seat followed it (`"kind": "good"`). A ledger fed only with errors
      says every principle is never followed.

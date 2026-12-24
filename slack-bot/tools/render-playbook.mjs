@@ -51,6 +51,9 @@ export const gameKey = (e) => `${e.date} ${e.game}`;
  * value          vpFollowed - vpNotFollowed = the sum of vp over all entries: the evidence that it is worth following
  * games          distinct audited games among the entries
  * unpriced       entries with no estimate
+ * relative       of the VP counted above, the part that is VP a rival gained rather than VP the seat lost
+ *                (entries with vpBasis "relative"). Whether a rival's gain counts as our loss depends on whether we
+ *                are racing that rival, so the ledger says how much of its total rests on it.
  */
 export function ledgerOf(evidence = []) {
   const sum = (xs) => xs.reduce((s, e) => s + (e.vp ?? 0), 0);
@@ -63,6 +66,7 @@ export function ledgerOf(evidence = []) {
     value: round1(sum(evidence)),
     games: new Set(evidence.map(gameKey)).size,
     unpriced: evidence.filter((e) => e.vp == null).length,
+    relative: round1(evidence.filter((e) => e.vpBasis === 'relative').reduce((s, e) => s + Math.abs(e.vp ?? 0), 0)),
   };
 }
 
@@ -76,7 +80,10 @@ export function ledgerText(l) {
   const parts = [];
   if (l.followed > 0) parts.push(`${signed(l.vpFollowed)} VP when followed`);
   if (l.applied > l.followed) parts.push(`${signed(l.vpNotFollowed)}${parts.length ? '' : ' VP'} when not`);
-  return `[${head}: ${parts.join(', ')}${l.unpriced ? `; ${l.unpriced} not estimated` : ''}]`;
+  const notes = [];
+  if (l.relative) notes.push(`${l.relative} of it VP rivals gained, not VP we lost`);
+  if (l.unpriced) notes.push(`${l.unpriced} not estimated`);
+  return `[${head}: ${[parts.join(', '), ...notes].join('; ')}]`;
 }
 
 /**
@@ -113,6 +120,7 @@ export function problems(pb) {
     for (const n of p.numbers ?? []) {
       if (!n.name || n.value === undefined || !n.source) out.push(`${at}: every number needs a name, a value and a source (${JSON.stringify(n)})`);
     }
+    if (p.driverText != null && !(Array.isArray(p.driverText) && p.driverText.every((x) => typeof x === 'string' && x))) out.push(`${at}: "driverText" must be a list of strings the driver prints`);
     if (p.status === 'retired' && !p.retiredReason) out.push(`${at}: a retired principle needs "retiredReason"`);
     for (const e of p.evidence ?? []) {
       const where = `${at}, evidence ${e.game ?? '?'} ${e.ref ?? ''}`.trim();
@@ -120,6 +128,7 @@ export function problems(pb) {
       if (typeof e.what !== 'string' || !e.what.trim()) out.push(`${where}: "what" is missing`);
       if (typeof e.followed !== 'boolean') out.push(`${where}: "followed" must be true or false`);
       if (e.vp != null && !Number.isFinite(e.vp)) out.push(`${where}: "vp" must be a number or null`);
+      if (e.vpBasis != null && e.vpBasis !== 'relative') out.push(`${where}: "vpBasis" can only be "relative" (VP a rival gained) or absent (our own VP)`);
       if (ID_PATTERN.test(`${e.game} ${e.what}`)) out.push(`${where}: the text carries what looks like a player or game id; name the game by its name and date`);
     }
     const want = JSON.stringify(ledgerOf(p.evidence));

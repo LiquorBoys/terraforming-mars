@@ -7,12 +7,13 @@
 //   {game: {name, date: "YYYY-MM-DD"}, decisions: [{id, gen, what, principle, applies, followed, vp, ...}]}
 // where each decision, an error or a good one, names the playbook principle it is a case of:
 //   principle  the id of a principle in playbook.json, or null when none applies (a driver fault, say)
-//   new        instead of `principle`, a proposal: {id, moment, when, do, why, enforcedBy?, numbers?, origin?}
+//   new        instead of `principle`, a proposal: {id, moment, when, do, why, enforcedBy?, driverText?, numbers?, origin?}
 //   applies    true when the situation in the principle's `when` really arose at this decision
 //   followed   whether the seat did what the principle says
 //   vp         the auditor's estimate, in VP, of what following the principle was worth at this decision: positive
 //              when following it gained or not following it lost that much, negative when following it cost; null
 //              when no estimate can be made
+//   vpBasis    "relative" when that VP is what a rival gained rather than what the seat lost; absent otherwise
 //
 // What it does: appends one evidence entry per decision that applies, recomputes every ledger, moves principles
 // that are on trial by the thresholds in playbook.json, and rewrites playbook.md. A principle that is active is never
@@ -76,6 +77,7 @@ export function auditProblems(audit, pb) {
     if (d.applies !== false) {
       if (typeof d.followed !== 'boolean') out.push(`${at}: "followed" must be true or false`);
       if (d.vp !== null && !Number.isFinite(d.vp)) out.push(`${at}: "vp" must be a number, or null when no estimate can be made`);
+      if (d.vpBasis != null && d.vpBasis !== 'relative') out.push(`${at}: "vpBasis" can only be "relative" (VP a rival gained rather than VP the seat lost) or absent`);
     }
   });
   return out;
@@ -139,6 +141,7 @@ export function applyAudit(playbook, audit) {
       if (n.numbers) p.numbers = n.numbers;
       if (n.enforcedBy) p.enforcedBy = n.enforcedBy;
       if (n.origin) p.origin = n.origin;
+      if (n.driverText) p.driverText = n.driverText;
       Object.assign(p, {proposedBy: key, trialFromGame: trialClock[n.id] ?? pb.games.length, evidence: []});
       pb.principles.push(p);
       report.added.push(p.id);

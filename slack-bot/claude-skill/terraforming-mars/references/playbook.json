@@ -115,6 +115,10 @@
       "do": "Name the cards in hand or on offer that turn that resource into VP or TR before taking it; with none, count the income as nothing. Put free card resources on a card where they score",
       "why": "Steel and titanium pay only for building and space cards: 13 steel and 11 floaters were left at the end of two games",
       "enforcedBy": "`stocks` (NO SINK, repeated as STOCK ALERTS on our turn)",
+      "driverText": [
+        "NO SINK",
+        "STOCK ALERTS"
+      ],
       "origin": [
         "lessons.md Checklist 3 (every stockpile has a sink)",
         "lessons.md 2 (price cards in what we would pay with)",
@@ -148,7 +152,8 @@
         "vpNotFollowed": -3,
         "value": 3,
         "games": 2,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
     },
@@ -167,7 +172,7 @@
           "source": "the audit of Rarefied Neutron Signal (2026-12-06), E1; a judgment, not measured"
         }
       ],
-      "enforcedBy": "`ma` and `races` at setup; nothing checks the hand at `initial`",
+      "enforcedBy": "the opening prompt's `MILESTONES THIS OFFER BUILDS TOWARD` block, `ma` and `races`; nothing refuses `initial`",
       "trialFromGame": 6,
       "evidence": [
         {
@@ -187,7 +192,8 @@
         "vpNotFollowed": -5,
         "value": 5,
         "games": 1,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       }
     },
     {
@@ -198,7 +204,10 @@
       "when": "choosing a card from a draft pack",
       "do": "Take the highest net on the » lines among the cards we can play and pay for by the forecast last generation. A card we cannot play in time is worth nothing to us: spend that pick on what the receiver wants most",
       "why": "9 to 11 of the 21 to 27 picks in each of three games were never bought; nine picks priced by eye cost 14.5 VP",
-      "enforcedBy": "the `MODEL` summary and the » line under each pack card (net M€; playable now, or what is missing)",
+      "enforcedBy": "the `MODEL` summary and the » line under each pack card (net M€; playable now, or what is missing); `brief` counts the picks drafted and not bought",
+      "driverText": [
+        "MODEL"
+      ],
       "origin": [
         "lessons.md 3 (let strong cards steer the plan; minimum requirements open later, maximum ones expire)"
       ],
@@ -211,7 +220,8 @@
           "ref": "E6",
           "what": "Took Terraforming Ganymede (33 M€, never bought) and passed AI Central and Toll Station; 11 of 24 picks in the game were never bought.",
           "followed": false,
-          "vp": 2
+          "vp": 2,
+          "vpBasis": "relative"
         },
         {
           "game": "Rarefied Neutron Signal",
@@ -220,7 +230,8 @@
           "ref": "E7",
           "what": "Took Space Mirrors (not bought) over Neutralizer Factory (1 TR for 10 M€ all-in); blue played it for the TR.",
           "followed": false,
-          "vp": 1
+          "vp": 1,
+          "vpBasis": "relative"
         },
         {
           "game": "Volatile Matter Stream",
@@ -293,7 +304,8 @@
         "vpNotFollowed": -14.5,
         "value": 14.5,
         "games": 5,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 3
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
     },
@@ -303,9 +315,12 @@
       "status": "active",
       "basis": "evidence",
       "when": "about to pass the rest of a pack",
-      "do": "Read on each » line what the card nets the seat receiving the pack. Take a card marked `!!`, or one that completes that seat's milestone or feeds its corporation or an award it leads, unless our own best card nets more than the difference",
-      "why": "Denial is free when our own pick is marginal: in four games the cards passed on were worth 17 VP to the seats that got them, 11 to the winner of one game",
-      "enforcedBy": "the receiver part of the » line and its `!!` mark",
+      "do": "Read what each card nets the seat receiving the pack (the » line; `!!` when it is far more than it nets us) and the `DENIAL` line, which prices taking it from them by how closely we are racing that seat. Add the denial to the card's own net and take the highest sum, even for a card we will not buy",
+      "why": "A pick we would not buy costs nothing to spend on denial: in four games the cards passed on were worth 17 VP to the seats that got them. Denial moves our place only against a seat we are racing, which is what `DENIAL` weighs",
+      "enforcedBy": "in a draft prompt, the `RACE`, `PACK GOES TO` and `DENIAL` lines under `MODEL`, and the receiver part of each » line with its `!!` mark",
+      "driverText": [
+        "MODEL"
+      ],
       "origin": [
         "lessons.md 8 (pick by delta: our gain plus denial of the receiver)",
         "lessons.md 4 (draft memory)"
@@ -319,7 +334,8 @@
           "ref": "E4",
           "what": "Took Artificial Lake (unplayable, not bought) and passed Power Infrastructure to blue, who stood at 3 of 4 power tags and claimed V. Electrician two seconds later.",
           "followed": false,
-          "vp": 2
+          "vp": 2,
+          "vpBasis": "relative"
         },
         {
           "game": "Volatile Matter Stream",
@@ -376,7 +392,8 @@
         "vpNotFollowed": -17,
         "value": 17,
         "games": 4,
-        "unpriced": 1
+        "unpriced": 1,
+        "relative": 13
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
     },
@@ -395,7 +412,10 @@
           "source": "rules: the cost of keeping a researched card"
         }
       ],
-      "enforcedBy": "the » line at the buy prompt; `IN HAND SINCE GEN n` in `brief`",
+      "enforcedBy": "the » line at the buy prompt; the purchase names what was drafted and not bought; `IN HAND SINCE GEN n` in `brief`",
+      "driverText": [
+        "IN HAND SINCE GEN"
+      ],
       "origin": [
         "lessons.md 2 (unplayed cards are pure loss)",
         "lessons.md 8 (every buy must be a likely play; under-buying is as bad as over-buying)"
@@ -473,7 +493,8 @@
         "vpNotFollowed": -12,
         "value": 12,
         "games": 5,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       },
       "statusNote": "promoted when Silent Quartz Unit (2026-12-13) was applied: applied in 3 games with a value of 7.5 VP (needs 2 games and 3)"
     },
@@ -498,6 +519,10 @@
         }
       ],
       "enforcedBy": "the » line (production priced by the phases left); `clock` THIS TABLE'S HISTORY; the `!!` stage lines",
+      "driverText": [
+        "THIS TABLE'S HISTORY",
+        "ONE MORE GENERATION"
+      ],
       "origin": [
         "lessons.md Long-horizon arc (income is only worth its conversion)",
         "lessons.md Closing protocol (2)",
@@ -521,7 +546,8 @@
         "vpNotFollowed": 0,
         "value": -1,
         "games": 1,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       }
     },
     {
@@ -567,7 +593,8 @@
         "vpNotFollowed": -2,
         "value": 2,
         "games": 1,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       }
     },
     {
@@ -579,6 +606,10 @@
       "do": "Use each action every generation unless the pass refusal marks it \"not worth it\", and keep the resource it spends. Do not play an action card without a rule for its action in the tree",
       "why": "An action is paid for once and pays every generation: four cards in three games were used 0 to 2 times in 4 to 8 generations",
       "enforcedBy": "`pass` refuses and names unused card actions (NOT PASSED), in a batch or tree too, where `--force` is ignored",
+      "driverText": [
+        "NOT PASSED",
+        "card actions:"
+      ],
       "origin": [
         "lessons.md Checklist 6 (every action source gets used every generation)",
         "lessons.md 3 (pair every capacity with its fuel)"
@@ -647,7 +678,8 @@
         "vpNotFollowed": -7,
         "value": 7,
         "games": 4,
-        "unpriced": 1
+        "unpriced": 1,
+        "relative": 0
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
     },
@@ -677,6 +709,11 @@
         }
       ],
       "enforcedBy": "`pass` refuses while a fleet is idle and {guardEnergy} energy or {guardCash} M€ is in hand",
+      "driverText": [
+        "a fleet is idle",
+        "p.energy >= 3",
+        "p.megacredits >= 15"
+      ],
       "origin": [
         "lessons.md Checklist 6 (the trade fleet)",
         "lessons.md 7 (trade only with cheap fuel, for resources that convert)"
@@ -745,7 +782,8 @@
         "vpNotFollowed": -9,
         "value": 9,
         "games": 5,
-        "unpriced": 1
+        "unpriced": 1,
+        "relative": 0
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
     },
@@ -758,6 +796,9 @@
       "do": "Play it in the first generation it can be played, ahead of production and draw cards, and use its action every generation",
       "why": "Each generation in hand loses one action: Cloud Tourism, held four generations, ended on 24 floaters where 35 were to be had, 8 VP against 11",
       "enforcedBy": "the » line in `brief` and `IN HAND SINCE GEN n`; nothing refuses",
+      "driverText": [
+        "IN HAND SINCE GEN"
+      ],
       "origin": [
         "lessons.md 2 (accumulators scale with the clock)"
       ],
@@ -789,7 +830,8 @@
         "vpNotFollowed": -4,
         "value": 4,
         "games": 1,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       }
     },
     {
@@ -801,6 +843,9 @@
       "do": "Read `RIVAL CARDS THAT REACT` in `brief` and take what the play gives them, or costs us, off its value before playing",
       "why": "One city card took a rival's Vermin to 10 animals, which costs every player 1 VP per city: 6 VP for our six cities",
       "enforcedBy": "`brief` (RIVAL CARDS THAT REACT TO WHAT ANYONE DOES); nothing refuses the play",
+      "driverText": [
+        "RIVAL CARDS THAT REACT"
+      ],
       "trialFromGame": 6,
       "evidence": [
         {
@@ -820,7 +865,8 @@
         "vpNotFollowed": -6,
         "value": 6,
         "games": 1,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       }
     },
     {
@@ -832,6 +878,10 @@
       "do": "Convert 8 plants as the first action. Time plant gains to land in the turn that converts them",
       "why": "8 plants are a greenery (1 VP, 1 TR while oxygen is open, 1 VP per adjacent city of ours); seven left through one round lost six",
       "enforcedBy": "STOCK ALERTS at 8 plants, and `pass` refuses while plants convert; nothing warns at 5 to 7",
+      "driverText": [
+        "STOCK ALERTS",
+        "plants that convert to a greenery"
+      ],
       "origin": [
         "lessons.md 4 (exposed stock is a target)"
       ],
@@ -863,7 +913,8 @@
         "vpNotFollowed": -2,
         "value": 2,
         "games": 2,
-        "unpriced": 1
+        "unpriced": 1,
+        "relative": 0
       }
     },
     {
@@ -892,6 +943,9 @@
         }
       ],
       "enforcedBy": "`RANKED` at every tile prompt; nothing checks the timing",
+      "driverText": [
+        "RANKED"
+      ],
       "origin": [
         "lessons.md Checklist 2 (board VP: first city early)",
         "lessons.md 3 (diversify VP)"
@@ -924,7 +978,8 @@
         "vpNotFollowed": 0,
         "value": 0,
         "games": 2,
-        "unpriced": 2
+        "unpriced": 2,
+        "relative": 0
       }
     },
     {
@@ -935,7 +990,7 @@
       "when": "any prompt is open (opening hand, draft pack, purchase, turn)",
       "do": "Read the driver's lines for it (`MODEL` and » lines, `RANKED`, the last line of a refusal) before answering, and never chain a game action after a wait in one command",
       "why": "Picks went in 2 to 12 seconds after each pack and the opening hand in 17 to 29, while the seat used under half the clock of any other player",
-      "enforcedBy": "the numbers are printed with the prompt; nothing makes the seat read them",
+      "enforcedBy": "the numbers are printed with the prompt, and output that carried a notice ends with `[notice above: ...]`; nothing makes the seat read them",
       "origin": [
         "lessons.md 11 (read every returned prompt; when a plan's premise breaks mid-turn, stop and re-decide)"
       ],
@@ -994,7 +1049,8 @@
         "vpNotFollowed": 0,
         "value": 0,
         "games": 4,
-        "unpriced": 4
+        "unpriced": 4,
+        "relative": 0
       }
     },
     {
@@ -1018,6 +1074,11 @@
         }
       ],
       "enforcedBy": "`races` (YOU CAN CLAIM, BUYABLE, \"you are N short\"); `pass` refuses while a milestone can be claimed",
+      "driverText": [
+        "YOU CAN CLAIM",
+        "BUYABLE",
+        "a milestone to claim"
+      ],
       "origin": [
         "lessons.md Checklist 4 (races)",
         "lessons.md 3 (on-engine only)",
@@ -1061,7 +1122,8 @@
         "vpNotFollowed": -11,
         "value": 11,
         "games": 3,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 8 VP (needs 2 games and 3)"
     },
@@ -1086,6 +1148,10 @@
         }
       ],
       "enforcedBy": "`awards` (a lead holds at {swing}); `fund` refuses an award we do not lead (NOT FUNDED); `races` flags the LAST slot",
+      "driverText": [
+        "NOT FUNDED",
+        "LAST slot"
+      ],
       "origin": [
         "lessons.md Checklist 5 (awards: fund when the lead is clear, otherwise last)",
         "lessons.md 5 (fund on a structural lead; the price rises 8/14/20)",
@@ -1128,7 +1194,8 @@
         "vpNotFollowed": -3,
         "value": 3,
         "games": 3,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       },
       "statusNote": "promoted when Silent Quartz Unit (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
     },
@@ -1141,6 +1208,9 @@
       "do": "Each generation find the cheapest way to hold or take the place (a card in hand, a card action, a trade, paying in M€ instead of the resource it counts) and take it while it costs less than the place is worth; do not spend the counted resource elsewhere",
       "why": "First is 5 VP, second 2, ties all score: three funded awards were lost with the means in hand (one 37 to 39, one 3 to 4 for second), 8 VP",
       "enforcedBy": "`races` (rank, margin and what second needs on each funded award); nothing stops a play that spends the counted resource",
+      "driverText": [
+        "second place is"
+      ],
       "origin": [
         "lessons.md Checklist 5 (a funded award is a target)",
         "lessons.md 5 (ties score first for everyone)"
@@ -1182,7 +1252,8 @@
         "vpNotFollowed": -8,
         "value": 8,
         "games": 3,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       },
       "statusNote": "promoted when Erratic Vacuum Charge (2026-12-20) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
     },
@@ -1195,6 +1266,9 @@
       "do": "Run `endgame` before the first action and follow its order; buy nothing it does not list unless that gives more VP per M€. Convert card resources, plants and heat, and play the cards held longest",
       "why": "On three recorded final generations the solver bought 13, 15 and 18 VP where the seat bought 9, 14 and 15; the usual miss was 21 to 27 M€ of cards for 2 VP beside a 23 M€ greenery worth 3 or 4",
       "enforcedBy": "`endgame`; in the last generation `pass` refuses while VP can still be bought (NOT PASSED: LAST GENERATION)",
+      "driverText": [
+        "LAST GENERATION, VP you can still buy"
+      ],
       "origin": [
         "lessons.md Checklist 3",
         "lessons.md 9 (endgame: convert everything; never spend an action on gains that cannot become VP)"
@@ -1263,7 +1337,8 @@
         "vpNotFollowed": -8,
         "value": 8,
         "games": 5,
-        "unpriced": 1
+        "unpriced": 1,
+        "relative": 0
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
     },
@@ -1288,6 +1363,10 @@
         }
       ],
       "enforcedBy": "`clock`; the `!!` stage lines (last under {lastBelow} generations left by the history, one more under {penultimateBelow}); `sell` refuses a card playable for VP (NOT SOLD)",
+      "driverText": [
+        "THIS TABLE'S HISTORY",
+        "NOT SOLD"
+      ],
       "origin": [
         "lessons.md Checklist 1 (clock)",
         "lessons.md 1 (misses run both ways)"
@@ -1320,7 +1399,8 @@
         "vpNotFollowed": -3,
         "value": 3,
         "games": 2,
-        "unpriced": 1
+        "unpriced": 1,
+        "relative": 0
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
     },
@@ -1365,7 +1445,8 @@
         "vpNotFollowed": -2,
         "value": 2,
         "games": 1,
-        "unpriced": 0
+        "unpriced": 0,
+        "relative": 0
       }
     }
   ],
@@ -1398,7 +1479,7 @@
       "id": "old-checkpoint-projection",
       "origin": "lessons.md Long-horizon arc",
       "text": "Checkpoint every generation start: our projected final VP against the best rival's, and what source closes the gap.",
-      "reason": "The driver prints no projected final VP for a rival, so the checkpoint was a guess. The seat still writes its own forecasts; report.md sets them beside the outcome, and this can come back if they prove usable."
+      "reason": "Now printed by the driver (scripts/table.js, 2026-12-24): `table` and the opponents part of `brief` give each player's projected final VP with its spread and say whom we are racing. On the league's 14 games that order has a rank correlation with the final one of 0.29 or less with three or more generations left, and no audited decision turned on the checkpoint, so it is not a principle. The seat's own forecasts go in report.md beside the outcome."
     },
     {
       "id": "old-rivals-last-gen-swing",
@@ -1440,7 +1521,7 @@
       "id": "old-read-opponents",
       "origin": "lessons.md 4 Opponents and races",
       "text": "Read every opponent every generation, in turn order: what they will push, fund and trade.",
-      "reason": "Replaced by lines the driver prints where the decision is made: the receiver's net in a draft pack, `races`, and RIVAL CARDS THAT REACT in `brief`."
+      "reason": "Replaced by lines the driver prints where the decision is made: the receiver's net and the `DENIAL` line in a draft pack, `races`, RIVAL CARDS THAT REACT in `brief`, and the table read (`table`)."
     },
     {
       "id": "old-draft-memory",
@@ -1458,7 +1539,7 @@
       "id": "old-hidden-vp",
       "origin": "lessons.md 4 Opponents and races",
       "text": "Forecast rivals' hidden end VP (held VP cards from hand size, cash divided by 8, plants, resource cards).",
-      "reason": "A formula nobody checked against an outcome. Forecasts the seat makes now go in report.md beside what happened."
+      "reason": "A formula nobody checked against an outcome. scripts/table.js now projects each rival's final VP from its position (cash, production, plants, cards that score per resource) with a stated spread; forecasts the seat makes itself go in report.md beside what happened."
     },
     {
       "id": "old-prune-checks",
