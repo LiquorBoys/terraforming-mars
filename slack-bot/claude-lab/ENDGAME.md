@@ -112,6 +112,7 @@ heat and plants pay for), `rivalWeight` (how much a rival's award VP counts agai
   asteroids on one remaining step; steel only on the building card; an award that gives the rival 5 and us 2;
   requirements met and broken by earlier steps; tie rules; the guards) and the three recorded positions.
   Sixteen deliberate bugs were run against it; all sixteen failed at least one test.
-- `tools/endgame/live.mjs`: three bot games on the local server, the solver run at 171 real action menus
-  with no error; for 76 moves the bot then made, the forecast TR matched the server's every time. One VP
-  forecast was wrong (Space Port Colony counts its own colony) and is fixed.
+- `tools/endgame/live.mjs`: four bot games on the local server, the solver run at 215 real action menus
+  with no error; for 96 moves the bot then made, the forecast TR matched the server's every time. One VP
+  forecast was wrong (Space Port Colony counts its own colony) and is fixed. The space named for a plant
+  conversion was among the server's legal spaces both times that could be checked, which is thin.
