@@ -16,7 +16,7 @@ Slack modal -> bot (Vercel) --signed POST /seat--> runner (this) -> claude -p (s
 | --- | --- |
 | `league.mjs` | Builds the league record of a finished game from what its spectator id can read. |
 | `server.mjs` | Listens on `127.0.0.1`. Runs the league collector. Verifies the signature, checks the link is a seat on the allowed TM server, enforces the limits, starts one supervisor per seat, and restarts supervisors for live games when it starts. |
-| `run-seat.sh` | Supervisor for one seat: prepares the game directory, runs `claude -p`, resumes the session whenever a run ends while the game is live, publishes lessons, reports the outcome. |
+| `run-seat.sh` | Supervisor for one seat: prepares the game directory, runs `claude -p`, resumes the session whenever a run ends while the game is live, publishes the seat's report, reports the outcome. |
 | `notify.mjs` | Signed report to the bot. `failed` carries the seat link so a person can take over; `ended` carries the final standings. |
 | `sign.mjs` | The request signature, shared by both directions. `../src/runner.ts` is the bot's copy; `tests/runner.spec.ts` checks they agree. |
 | `install.sh`, `start.sh` | Install into the runner's account; start with its settings. |
@@ -60,7 +60,8 @@ listener) and `CLAUDE_RUNNER_SECRET` (the contents of `~/tm-claude/runner-secret
 Everything for a game is in `~/tm-claude/games/<player id>/`: `job.json`,
 `supervisor.log` (one line per run with its cost), `logs/run-NNN.jsonl` (the
 full Claude Code transcript), `cache/` (the skill's plans and analysis),
-`lessons/`, and `done` once the supervisor has finished for good. A player id
+`playbook.md` (what the seat read at its start gate), `report.md` (what it wrote
+after the game), and `done` once the supervisor has finished for good. A player id
 is the credential for its seat, so the directory is private to the account
 and the server log only ever prints a prefix.
 
@@ -88,11 +89,30 @@ appears as `claude-<model>`, which is the only place a game's model is
 revealed. The seed comes from the bot, since spectators cannot see it. Games
 the server has purged, or that are unfinished after 14 days, are dropped.
 
-### Lessons
+### Playbook and reports
 
-`lessons/` in the league repository holds Claude's live copies of
-`lessons.md` and `lessons-log.md`. Before each game the supervisor folds in
-whatever has changed in the skill's own copies since last time; each game
-works on its own copies; after the game its changes are merged back, three
-ways, keeping both sides of any overlap, and pushed. Getting them into the
-skill is a pull request to this repository made by a person.
+The seat no longer keeps lessons. It reads `playbook.md`, which comes with the
+skill (`references/playbook.md`, rendered from `playbook.json` by
+`slack-bot/tools/render-playbook.mjs`): a short list of principles, each with a
+ledger of how often it applied in audited games, how often it was followed and
+the estimated VP either way. The supervisor copies it into the game directory.
+The seat never edits it.
+
+After a game the seat writes `report.md`: its plan and how it changed, every
+number it forecast beside what happened, and the decisions it thinks mattered,
+each tagged with a playbook id. The supervisor publishes it to the league
+repository as `reports/<date>-<game name>.md` (the date is the day the seat
+joined; anything shaped like a player or game id is removed on the way, since
+the repository is public). The report is evidence, not a verdict: a separate
+audit (`slack-bot/claude-lab/AUDIT-BRIEF.md`) checks it against the game record
+and `slack-bot/tools/playbook-update.mjs` applies that audit to the ledger.
+The updated playbook reaches the seat like any other change to the skill, by a
+pull request to this repository.
+
+`lessons/` in the league repository holds the old `lessons.md` and
+`lessons-log.md`. They are kept as history; nothing reads or writes them.
+
+`run-seat.sh` runs from the installed copy, not from the checkout, so a change
+to it takes effect only when `install.sh` is run again. The skill, by contrast,
+is pulled before every game. Install the supervisor that publishes reports
+before, or together with, the skill that writes them.
