@@ -23,15 +23,19 @@ export const DEFAULT_WEIGHTS = {
   cardBase: 3, // what a card is worth beyond its printed cost (it cost 3 to buy)
   tagBonus: 0.6, // per tag on a card that stays in play
   steelDiscount: 0.7, titaniumDiscount: 0.8, // what a megacredit's worth of steel or titanium really costs
-  tempo: 2, // bonus for each terraforming step: it brings the end closer for a player who is not behind
+  // Bonus for each terraforming step. It sets the length of the game: four of these bots finish in 11.2
+  // generations at 2, 10.0 at 8, 9.5 at 11 and 8.7 at 14, and head to head none of those beats another (48 games
+  // each, rank differences under one standard error). 11 is the value nearest the friends' games (usually 8 or 9)
+  // that does not cut the score below 60.
+  tempo: 11,
   cityVp: 2.2, // victory points a standard-project city is expected to end up with
   colonyNow: 7, colonyPerGen: 2.2, // a colony's placement bonus, and its worth per production phase left
   tradePerStep: 2.3, tradeOwnColony: 2, // a trade's worth per step of the colony track, and per own colony there
   energyValue: 0.8, // megacredits per energy spent on a trade
   actionValue: 3, // a blue card's action, about which nothing is known
   playMargin: 0, // a card is played when its worth exceeds what is paid by this much
-  buyMargin: 1.5, // a card is bought when its worth exceeds cost + 3 by this much
-  buyShare: 0.4, // share of the megacredits on hand that may go into buying cards
+  buyMargin: 3, // a card is bought when its worth exceeds cost + 3 by this much
+  buyShare: 0.3, // share of the megacredits on hand that may go into buying cards
   backlogGens: 1.5, // with more than this many generations of income already in hand as unplayed cards, buy at most one
   openingKeep: 18, // megacredits kept back from the opening hand purchase
   awardGens: 3, // an award is funded only with this many generations left or fewer
@@ -194,7 +198,9 @@ export class SimplePolicy extends Policy {
       case 'sell': return -1; // decided in chooseMove, where the rest of the turn is known
       case 'pass': return 0;
       case 'endTurn': return -0.5;
-      default: return 0.1; // an option this policy does not know: better than passing, worse than anything it does
+      default: // an option this policy does not know: better than passing, worse than anything it does
+        this.count(`unknown menu option: ${move.name}`);
+        return 0.1;
     }
   }
 

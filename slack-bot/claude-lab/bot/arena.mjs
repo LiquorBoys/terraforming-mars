@@ -26,7 +26,7 @@ import {appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSy
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DummyPolicy, Policy, Seat, loadCardDb, title} from './protocol.mjs';
+import {DummyPolicy, Policy, Seat, loadCardDb, pending, title} from './protocol.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const COLORS = ['red', 'green', 'blue', 'yellow', 'black', 'purple', 'orange', 'pink'];
@@ -149,9 +149,7 @@ export async function playGame({base, game, seats, stallMs = 30000, maxTries = 4
   outer: for (;;) {
     for (const seat of toCheck) {
       let v = await seat.fetchView(), tries = [];
-      // An optional prompt ("you can change your selection until all players have picked") is not a request:
-      // answering it again and again never ends and makes the server save the game each time.
-      while (v.waitingFor && !v.waitingFor.optional && v.game.phase !== 'end') {
+      while (pending(v)) {
         if (seat.moves >= maxMoves) { stalled = stall(seat, `runaway: ${seat.moves} accepted answers from one seat`, v); break outer; }
         let response;
         try { response = seat.policy.respond(v, tries); } catch (e) {
@@ -188,7 +186,7 @@ export async function playGame({base, game, seats, stallMs = 30000, maxTries = 4
       if (waiting.length) { lastProgress = Date.now(); await sleep(400); continue; } // only the open seat: wait for it
       last = await (bots[0] ?? seats[0]).fetchView();
       if (last.game.phase === 'end') break outer;
-      if (last.waitingFor && !last.waitingFor.optional && bots.length) { toCheck = [bots[0]]; break; }
+      if (pending(last) && bots.length) { toCheck = [bots[0]]; break; }
       if (Date.now() - lastProgress > stallMs) { stalled = stall(undefined, 'nobody has a prompt and the game is not over', last); break outer; }
       await sleep(200);
     }
@@ -201,17 +199,18 @@ export async function playGame({base, game, seats, stallMs = 30000, maxTries = 4
     const p = pub.get(s.color), b = p?.victoryPointsBreakdown ?? {};
     return {seat: i, color: s.color, policy: s.policy?.name ?? `open:${s.label}`, vp: b.total ?? 0, mc: p?.megacredits ?? 0, rank: 0,
       breakdown: {tr: b.terraformRating, milestones: b.milestones, awards: b.awards, greenery: b.greenery, city: b.city, cards: b.victoryPoints},
-      moves: s.moves, rejected: s.rejected, cardsPlayed: p?.tableau?.length, counts: s.policy?.counts};
+      moves: s.moves, rejected: s.rejected, cardsPlayed: p?.tableau?.length, counts: s.policy?.counts, reasons: s.policy?.reasons};
   });
-  // Ties are broken by megacredits, as the game does; full ties share the mean rank.
-  const better = (a, b) => a.vp > b.vp || (a.vp === b.vp && a.mc > b.mc);
-  for (const p of players) {
-    const above = players.filter((q) => better(q, p)).length, same = players.filter((q) => q.vp === p.vp && q.mc === p.mc).length;
-    p.rank = above + (same + 1) / 2;
-  }
+  rank(players).forEach((r, i) => { players[i].rank = r; });
   return {gameId: game.id, generations: final.game.generation, phase: final.game.phase, board: final.game.gameOptions.boardName,
     ms: Date.now() - started, stalled, players, rejections,
     globals: {temperature: final.game.temperature, oxygen: final.game.oxygenLevel, oceans: final.game.oceans, venus: final.game.venusScaleLevel}};
+}
+
+/** Ranks of [{vp, mc}], best 1. Ties on points are broken by megacredits, as the game does; full ties share the mean rank. */
+export function rank(players) {
+  const better = (a, b) => a.vp > b.vp || (a.vp === b.vp && a.mc > b.mc);
+  return players.map((p) => players.filter((q) => better(q, p)).length + (players.filter((q) => q.vp === p.vp && q.mc === p.mc).length + 1) / 2);
 }
 
 const mean = (x) => x.reduce((a, b) => a + b, 0) / (x.length || 1);
@@ -222,8 +221,10 @@ export function summarize(results) {
   const by = new Map();
   const done = results.filter((r) => !r.stalled && r.phase === 'end');
   for (const r of done) for (const p of r.players) {
-    if (!by.has(p.policy)) by.set(p.policy, {rank: [], vp: [], win: [], rejected: 0, moves: 0});
+    if (!by.has(p.policy)) by.set(p.policy, {rank: [], vp: [], win: [], rejected: 0, moves: 0, counts: {}, reasons: {}});
     const b = by.get(p.policy);
+    for (const [k, n] of Object.entries(p.counts ?? {})) b.counts[k] = (b.counts[k] ?? 0) + n;
+    for (const [k, n] of Object.entries(p.reasons ?? {})) b.reasons[k] = (b.reasons[k] ?? 0) + n;
     b.rank.push(p.rank); b.vp.push(p.vp); b.win.push(p.rank === 1 ? 1 : 0); b.rejected += p.rejected; b.moves += p.moves;
   }
   const f = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '-');
@@ -237,6 +238,13 @@ export function summarize(results) {
   const lines = rows.map((r) => r.map((c, i) => c.padEnd(w[i])).join('  '));
   lines.push('', `${done.length} finished, ${results.length - done.length} stalled or failed; generations mean ${f(mean(gens), 1)} (min ${Math.min(...gens)}, max ${Math.max(...gens)}); ` +
     `time per game mean ${f(mean(done.map((r) => r.ms)) / 1000, 1)} s`);
+  for (const [name, b] of by) {
+    if (!Object.keys(b.counts).length) continue;
+    // Advice taken and fallbacks to the simple policy, per module call, with the commonest reasons.
+    lines.push(`${name}: ` + Object.entries(b.counts).sort().map(([k, n]) => `${k} ${n}`).join(', '));
+    const why = Object.entries(b.reasons).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, n]) => `${n} x ${k}`);
+    if (why.length) lines.push(`  fallback reasons: ${why.join('; ')}`);
+  }
   lines.push('(± is one standard error over seat-games; seats of one policy in the same game are not independent, so it is a little too small when a policy fills several seats.)');
   return lines.join('\n');
 }
@@ -286,7 +294,7 @@ export class Disk {
   }
 }
 
-async function main() {
+export async function main() {
   const a = parseArgs(process.argv.slice(2));
   let tokens = a.policies.split(',').map((s) => s.trim()).filter(Boolean);
   if (a['open-seat'] && !tokens.includes('open')) tokens[0] = 'open';

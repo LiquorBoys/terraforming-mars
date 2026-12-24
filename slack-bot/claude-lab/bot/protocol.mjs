@@ -58,18 +58,43 @@ export class Seat {
 
 // ---------------------------------------------------------------- Board
 
-/** Indexes the Mars board: byId, and nbrs(space) -> adjacent spaces (see references/api.md section 5). */
+/**
+ * Indexes the Mars board: `byId`, and `nbrs(space)` -> the adjacent spaces.
+ *
+ * The server no longer sends x and y for a space, so coordinates are rebuilt from the id order: a board is a
+ * hexagon of side n filled row by row from the top (61 spaces for n = 5, 91 for Amazonis Planitia). Coordinates
+ * that are present are used as they are. `known` is false when the spaces fit no hexagon; `nbrs` is then empty.
+ */
 export function board(view) {
   const spaces = view.game.spaces;
-  const byXY = new Map(), byId = new Map();
-  for (const s of spaces) { byId.set(s.id, s); if (s.x >= 0) byXY.set(s.x + ',' + s.y, s); }
+  const byId = new Map(spaces.map((s) => [s.id, s]));
+  const mars = spaces.filter((s) => s.spaceType !== 'colony' && !/^[cm]/.test(String(s.id)));
+  const xy = new Map();
+  let n = 1;
+  if (mars.length && mars.every((s) => Number.isInteger(s.x) && s.x >= 0 && Number.isInteger(s.y))) {
+    for (const s of mars) xy.set(s.id, [s.x, s.y]);
+    n = (Math.max(...mars.map((s) => s.y)) + 2) / 2;
+  } else {
+    while (3 * n * (n - 1) + 1 < mars.length) n++;
+    if (3 * n * (n - 1) + 1 === mars.length) {
+      const ids = mars.map((s) => s.id).sort((a, b) => Number(a) - Number(b));
+      let i = 0;
+      for (let y = 0; y < 2 * n - 1; y++) {
+        const len = 2 * n - 1 - Math.abs(n - 1 - y);
+        for (let k = 0; k < len; k++) xy.set(ids[i++], [2 * n - 1 - len + k, y]);
+      }
+    }
+  }
+  const at = new Map([...xy].map(([id, [x, y]]) => [x + ',' + y, byId.get(id)]));
+  const mid = n - 1;
   const nbrs = (s) => {
-    if (s.x < 0) return [];
-    const {x, y} = s;
-    const d = y < 4 ? [[0, -1], [1, -1], [-1, 1], [0, 1]] : y === 4 ? [[0, -1], [1, -1], [0, 1], [1, 1]] : [[-1, -1], [0, -1], [0, 1], [1, 1]];
-    return [[-1, 0], [1, 0], ...d].map(([dx, dy]) => byXY.get((x + dx) + ',' + (y + dy))).filter(Boolean);
+    const c = xy.get(s.id);
+    if (!c) return [];
+    const [x, y] = c;
+    const d = y < mid ? [[0, -1], [1, -1], [-1, 1], [0, 1]] : y === mid ? [[0, -1], [1, -1], [0, 1], [1, 1]] : [[-1, -1], [0, -1], [0, 1], [1, 1]];
+    return [[-1, 0], [1, 0], ...d].map(([dx, dy]) => at.get((x + dx) + ',' + (y + dy))).filter(Boolean);
   };
-  return {byId, nbrs};
+  return {byId, nbrs, known: xy.size > 0};
 }
 export const TILE = {GREENERY: 0, OCEAN: 1, CITY: 2, CAPITAL: 3};
 export const isCity = (s) => s.tileType === TILE.CITY || s.tileType === TILE.CAPITAL;
@@ -164,6 +189,13 @@ export function payAmount(view, input) {
 
 // ---------------------------------------------------------------- Prompts
 
+/**
+ * The prompt this player has to answer, or undefined.
+ *
+ * An optional prompt ("You can change your selection until all players have picked") is not one: answering it
+ * again and again never ends, and the server saves the whole game each time.
+ */
+export const pending = (view) => (view.waitingFor && !view.waitingFor.optional && view.game.phase !== 'end' ? view.waitingFor : undefined);
 export const selectable = (wf) => (wf.cards ?? []).filter((c) => !c.isDisabled);
 export const isMainMenu = (wf) => wf?.type === 'or' && /^Take your (first|next) action$/.test(title(wf));
 const DECLINE = /^(pass\b|do nothing|don'?t |do not |skip|end turn|undo|none\b|no\b)/i;
