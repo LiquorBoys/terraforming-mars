@@ -1215,12 +1215,17 @@ ${fs.readFileSync(f, 'utf8')}` :
         const now = gen > was.gen ? {gen, shown: 0} : was;
         if (DRIVER.includes(cmd) && now.shown < 3) {
           now.shown += 1; seen[T.pid] = now; fs.writeFileSync(file, JSON.stringify(seen));
-          if (gen === 1) L.push('=== NEW GAME: do SKILL.md "Start gate" steps 1-6 before the first game action, and say "gate done" ===');
-          else L.push(`=== GENERATION ${gen} has started: the gen-start routine is due (notice ${now.shown} of 3) ===`,
-            `  1. Analyst: spawn a fresh Haiku agent in the background with analyst-prompt.md + "gen ${gen} start"; save its analysis.md and hunt.md when it returns.`,
-            '  2. Planner: spawn a fresh Haiku Planner the same way (planner-prompt.md); check its numbers, then put its plan and the next tree in the plan file.',
-            '  3. Yourself: races, clock, rewrite the ROLLING SCHEDULE; synergy "<pack cards>" once per draft pack.',
-            '  Answer any open prompt first: the agents work while the table drafts.');
+          if (gen === 1) L.push('=== NEW GAME: do SKILL.md "Start gate" steps 1-5 before the first game action, and say "gate done" ===');
+          else {
+            let late = false;
+            try { late = require('./endgame.js').stage(T.v).stage !== 'earlier'; } catch { /* no forecast: leave the line out */ }
+            L.push(`=== GENERATION ${gen} has started: the gen-start routine is due (notice ${now.shown} of 3) ===`,
+              '  1. races and clock.',
+              '  2. Rewrite the ROLLING SCHEDULE in the plan file.',
+              '  3. synergy "<pack cards>" once per draft pack.',
+              ...(late ? ['  4. endgame: this is one of the last two generations by this table\'s history.'] : []),
+              '  Answer any open prompt first; do the routine while the table drafts.');
+          }
         }
       } catch { /* a read-only cache must not break the command */ }
       try {

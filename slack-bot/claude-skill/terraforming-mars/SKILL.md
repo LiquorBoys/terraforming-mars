@@ -29,8 +29,8 @@ If the mode is ambiguous, ask once.
 
 ## Cost rules (read first)
 
-Measured on the 2026-10-04 session (3 games, one session, Opus main + 9 Opus subagents, ~$220 at list price):
-78% of the cost was the main thread re-reading its own context. Cache hits were already ~99.8%; the cost is
+Measured on the 2026-10-04 session (3 games in one session, ~$220 at list price):
+78% of the cost was the session re-reading its own context. Cache hits were already ~99.8%; the cost is
 **context size × number of model calls**, not cache misses. The context never compacted (1M window) and grew
 linearly to 755k, so game 3 paid ~3× per call for games 1-2's leftovers.
 
@@ -38,8 +38,8 @@ linearly to 755k, so game 3 paid ~3× per call for games 1-2's leftovers.
    (plain `sonnet`, not `sonnet[1m]`: the 200k window auto-compacts, which caps the per-call re-read). `/clear`
    before the next game. Don't set `model:` in this skill's frontmatter: it switches models per turn, and every
    switch rewrites the whole context into a cold cache. If the session isn't on Sonnet, tell the user once.
-2. **State lives in files, not in context.** Plan file, `analysis.md`, `passed.md`, `hunt.md` hold everything a
-   compaction would lose. After a compaction, re-read the plan + analysis.md, not the references.
+2. **State lives in files, not in context.** The plan file, `tree.json` and `passed.md` hold everything a
+   compaction would lose. After a compaction, re-read the plan, not the references.
 3. **Every wake-up is a full context re-read: budget ~3 wakes per gen.** The default loop is `autopilot` on a
    decision tree (next section): drafting, buying and routine turns run with no model call. Game 4 (2026-10-11) cost
    $33 at 390k average context because each draft pick, each turn and each finished watcher woke the model
@@ -53,12 +53,7 @@ linearly to 755k, so game 3 paid ~3× per call for games 1-2's leftovers.
    `sleep 60` after each pick cost the table about 19 minutes.
 4. **Keep output small.** Use `--compact` on `brief`/`turn`. Read references once, by section (`Read` with
    offset/limit), never whole `strategy.md`/`lessons-log.md` mid-game. Never `Read` scripts during a game.
-5. **Subagents: Haiku 5.5, fresh per run.** The subagent cache lives 5 minutes and Analyst runs are 10+ min apart, so
-   a resumed agent pays a cold write of its whole history every run. Spawn a fresh `model: "haiku"` agent for each
-   run (the Agent tool takes only the alias; it must resolve to `claude-haiku-5-5`, check with `/model` or set
-   `ANTHROPIC_DEFAULT_HAIKU_MODEL`). Reports are re-read on every later call: cap them at ~40 lines and ask for the
-   tree JSON + the numbers its guards test, not prose. Summarize into the plan/tree file, then never quote them again.
-6. **Measure.** After each game run `node scripts/cost.js <session.jsonl>` and log $ per agent in the postmortem.
+5. **Measure.** After each game run `node scripts/cost.js <session.jsonl>` and log the cost in the postmortem.
 
 ## Decision tree + autopilot (default loop)
 The plan is executable AND self-checking. `cache/live/<dir>/tree.json` holds three layers; `tm.sh <pid> autopilot
@@ -74,9 +69,9 @@ turns included), so any turn that changes what we should do wakes us, and quiet 
 Plan from all cards in play and acquirable, every time the tree is (re)written: `synergy` (our payoffs/unlocks,
 each card in play / passed / unseen, chance an unseen card reaches our draft), `rivals` (each rival's VP mix, engines
 in play incl. VP-per-resource accumulators, top tags, cards we passed them that fit their tags), `races`, `clock`,
-`board`. Draft `want` = cards that serve a goal (hunt list from `synergy`); `deny` = cards that break one of
-ours or feed a rival's engine shown by `rivals`. On a wake read `<tree>.snap.md` (exit reason, every goal's status,
-rivals' log since the tree started), not the full log; fix the layer that failed and restart.
+`board`. Draft `want` = cards that serve a goal (the plan's hunt themes, checked with `synergy`); `deny` = cards that
+break one of ours or feed a rival's engine shown by `rivals`. On a wake read `<tree>.snap.md` (exit reason, every
+goal's status, rivals' log since the tree started), not the full log; fix the layer that failed and restart.
 ```json
 {"until": 8,
  "draft": {"want": ["Lake Marineris", "Birds"], "deny": ["Magnetic Field Generators:promo"], "else": "first"},
@@ -102,7 +97,7 @@ rivals' log since the tree started), not the full log; fix the layer that failed
   card), `NEEDS DECISION` (no rule/draft/buy answer), `NEW GEN` (past `until`), `FOLLOW-UP`/`UNKNOWN PROMPT`,
   `BATCH STOPPED`. A tree whose goal is already false refuses to start: re-plan first.
   On a wake: read only the exit summary (+ `turn --compact` if needed), fix or extend the tree, restart autopilot.
-- When to think: write the tree at gen start (after Scout/Strategist), then only on wakes. Judgement goes into the
+- When to think: write the tree at gen start (after the gen-start routine), then only on wakes. Judgement goes into the
   tree's guards (prices per VP, clock, rival swings), so most turns cost nothing. Pivot moments (award funding,
   last-gen order, a race) still deserve a manual turn: leave them out of the tree so it wakes there.
 - `until` = last gen whose draft/buy the tree covers: write next gen's `draft`/`buy` before passing (until = next gen), so the draft runs while we sleep; that gen's action phase wakes us if no rule matches. Before any tile rule, put
@@ -122,18 +117,16 @@ rivals' log since the tree started), not the full log; fix the layer that failed
    `clock` ends with THIS TABLE'S HISTORY: how many generations remained in the 14 recorded games from the same number of
    steps left. These players close fast (7 to 12 generations, usually 8 or 9, with 9 or more steps often closed in the last
    generation). Plan on the earlier of the two forecasts; production bought with two generations to go does not pay back.
-4. Write `analyst-prompt.md` in the live dir (return files as text; trust `brief`/`clock` over the event line) and SPAWN THE FIRST ANALYST NOW (fresh Haiku, background), before choosing the corporation. Re-spawn at every gen start before the first draft pick.
-5. Loop from here: write `tree.json` (stocks !! flag = first rule; contested plays next; trades priced net of fee) and run `autopilot`; on each wake: `races` if a race is live, `brief` before any placement/SP not already in the tree, act or fix the tree, narrate. Research phase: budget cards + plays + one trade per fleet. Last 2 gens: count rivals' hands/cash as last-gen VP and plan for the whole hand to be played.
-6. Opponent hand size + cash is the hidden-VP/award-flip risk: re-check before funding any award or relying on a lead.
+4. Loop from here: write `tree.json` (stocks !! flag = first rule; contested plays next; trades priced net of fee) and run `autopilot`; on each wake: `races` if a race is live, `brief` before any placement/SP not already in the tree, act or fix the tree, narrate. Research phase: budget cards + plays + one trade per fleet. Last 2 gens: count rivals' hands/cash as last-gen VP and plan for the whole hand to be played.
+5. Opponent hand size + cash is the hidden-VP/award-flip risk: re-check before funding any award or relying on a lead.
 
 **The gen-start routine is recurring, and tm.sh says when it is due.** The first time the seat acts in a new generation,
-tm.sh prints a `=== GENERATION N has started ===` block ahead of its output on the first three commands of a generation, listing the routine (Analyst, Planner, `races`, `clock`,
-rolling schedule), and whenever our action menu is open it appends any `stocks` `!!` flag as STOCK ALERTS. In test games
-without this, the seat did the start gate and one Analyst, then nothing for the rest of the game; with it, an Analyst ran
-at every generation start. Subagents can run tm.sh and, in the headless runner, can also write files.
-
-## Planner agent (goals, subgoals, decision trees, endgame plan)
-The Analyst only reports state; planning needs its own agent. Spawn a fresh read-only **Planner** (`general-purpose`, `model: "haiku"` = Haiku 5.5, background, never resumed; prompt in the live dir as `planner-prompt.md`, adapted per game) at: setup (before choosing the corporation if time allows), every gen start once setup is done, and after any game-changing event (rival claims a milestone or funds an award, a large production/tile swing). It returns TEXT (the harness blocks file writes): (1) goal tree (end VP target, margin over each rival including their last-gen dump, subgoals with gen, metric, competitors); (2) phase plan with cash forecast and outlets priced per VP; (3) the next gen's `tree.json` (goals with guards for the long and short term, assumptions, watchCards from `rivals`/`synergy`, draft want/deny, buy list, guarded rules in priority order; format in "Decision tree + autopilot") plus a decision tree for the next 2 pivots with branch triggers; (4) endgame plan (last 2 gens, award timing/defense, clock control); (5) risks and the 3 checks to run before acting. The main agent verifies its numbers against `brief`/`races`/`clock`, saves the result into the plan file (replacing the ROLLING SCHEDULE and goals), and decides. Cost: Haiku runs only (user preference), small next to the main thread. Haiku's numbers are often stale or wrong, so verify every figure before saving. Don't wait on it during a draft pick, but have its plan before the research buy and actions.
+tm.sh prints a `=== GENERATION N has started ===` block ahead of its output on the first three commands of that
+generation, listing the routine: `races`, `clock`, rewrite the ROLLING SCHEDULE (next section), `synergy` once per draft
+pack, and `endgame` in the last two generations. Answer any open prompt first and do the routine while the table drafts.
+Play the card that unlocks a contested milestone first: in the 2026-10-11 game the gen-start check was skipped for 3 gens
+and a rival took a milestone we had built the corp around. Whenever our action menu is open, tm.sh also appends any
+`stocks` `!!` flag as STOCK ALERTS.
 
 ## Rolling schedule (the fix for deciding only on the current gen)
 At setup and at EVERY gen start, rewrite the plan file's "ROLLING SCHEDULE": (1) cash forecast per remaining gen (TR + production, no new buys), total MC to allocate; (2) the outlets with current price per VP (caps and contested ones marked); (3) the phase (build / tiles / convert) and its end gen; (4) VP checkpoints vs the target and vs each rival's projection; (5) the 2-3 biggest decisions due in the next 3 gens. Before any play or buy ask: what does this do to the schedule (cash in later gens, an outlet it uses or blocks, a race it enters)? A play that is good only locally (like trading idle stock) fails this question. Update the schedule when the forecast changes; log forecast vs actual in the postmortem.
@@ -142,10 +135,13 @@ At setup and at EVERY gen start, rewrite the plan file's "ROLLING SCHEDULE": (1)
 
 0. **Lessons are binding guidance, not background reading.** Read `references/lessons.md` (its Checklist is our
    repeated mistakes) and turn each checklist item into a concrete commitment for THIS game in the plan file
-   (section "Lessons applied", see Game plan). The commitments are then checked at every gen start (Analyst,
-   analysis.md "Lessons status") and at every decision they touch (main agent, with `stocks`/`races`). `references/lessons-log.md` holds the raw dated
-   evidence; consult it for detail. New lessons: append to the log (shared, never rewrite others' entries), then fold
-   into lessons.md by editing an existing principle (keep it ≤ ~100 lines).
+   (section "Lessons applied", see Game plan). The commitments are then checked at every gen start (mark each
+   ON TRACK / AT RISK / DROPPED with its next action in the plan file) and at every decision they touch (with
+   `stocks`/`races`). `references/lessons-log.md` holds the raw dated evidence; consult it for detail. New lessons:
+   append to the log (shared, never rewrite others' entries), then fold into lessons.md by editing an existing
+   principle (keep it ≤ ~100 lines). The lessons files record games played with earlier versions of this skill:
+   where an entry names a helper agent (an Analyst, a Planner) or a file this skill does not describe, do the check
+   it asks for yourself, with the driver.
 1. Then read `references/strategy.md` sections 0, 2, 3
    (and 7 for expansions in this game) and `references/combos.md` (marquee combos, stock converters, hunt themes)
    before the first decision. Re-read 4-5 as the game reaches midgame/endgame. `references/api.md` is the raw API spec — only
@@ -157,15 +153,10 @@ At setup and at EVERY gen start, rewrite the plan file's "ROLLING SCHEDULE": (1)
 4. Note the game options (expansions, board name, WGT = gameOptions.solarPhaseOption, draft, undo) and any special
    space types on this board (map legend, e.g. Hollandia `d` deflection zone): they change strategy.
 5. Write the game plan (next section) during the corporation / initial-cards step, before submitting `initial`.
-5b. **Read every opponent's corporation (mandatory, before our first action).** As soon as corps are revealed
+6. **Read every opponent's corporation (mandatory, before our first action).** As soon as corps are revealed
    (prelude phase), run `cards "<each opponent corp>"` and note in the plan file each one's effect and forced first
    action (Poseidon/Aridor/Celestic/Vitor/... free colonies, tiles, cards, award funding) and what races it wins.
    Re-check before any milestone/award/colony race. Our own forced first action also consumes one of our 2 actions.
-6. **Run the first Analyst at setup** (see "Analyst"): a fresh `general-purpose` agent with `model: "haiku"`, never a
-   fork, with a short self-contained prompt (player id, host, skill dir, the file it owns, the event, "read SKILL.md
-   'Analyst' + references/lessons.md Checklist yourself"). Save that prompt in the live dir as `analyst-prompt.md`
-   and reuse it for every later run. There is no Scout/Strategist/Tactician team any more: it cost ~4-5M Opus tokens
-   per game, mostly duplicate reads and turn scripts that went stale before our turn.
 
 ## Game plan (written once at setup, revised only when things change)
 
@@ -196,17 +187,16 @@ At the initial-cards step (phase `research`, pending `initialCards`), before cho
      start: projected VP vs the best rival (their cards, hand, awards), and where the gap closes. Income with no
      VP outlet by its gen is wasted: plan outlets (VP cards, accumulators, awards, board) 2-3 gens ahead;
    - **hunt themes** (from `synergy` + combos.md): which pieces we hold or start with (tags, hosts, steel/Ti stock) and
-     which payoffs/converters to draft for. The live list is `cache/live/<dir>/hunt.md` (lines `- Card — why`), owned
-     by the Analyst and edited only on events (a piece drafted/played/passed, a theme dies);
+     which payoffs/converters to draft for, as a list (lines `- Card — why`) edited only on events (a piece
+     drafted/played/passed, a theme dies);
    - **subgoals** (3-6): target gen, what each unlocks, progress, who competes (their distance, income toward it,
      turn order → projected winner of each race). Re-rank at every generation start
-     (drop ones an opponent has locked up or the clock has made too slow, add newly opened ones). Planner agents keep
-     this list current in analysis.md;
+     (drop ones an opponent has locked up or the clock has made too slow, add newly opened ones);
    - opponent notes (filled in once their corps are known);
    - **Lessons applied**: one line per lessons.md Checklist item (plus any other principle this setup triggers) as a
      concrete, checkable commitment with a target expressed as a share of the expected game (recompute with `clock`), e.g. "Board VP: first city by ~40% of the expected game, greeneries right after",
      "Stock sinks: Ti → space VP cards; steel → Space Elevator + building VP cards". Deviating from one later is
-     allowed only with a written reason in analysis.md or the turn narration.
+     allowed only with a written reason in the plan file or the turn narration.
 
 Revisit (`plan`, then edit the file) only at generation start (research phase) **and** only if something changed: a
 milestone got claimed, an award got funded, an opponent is racing you for a target, you drew a pivot card, or the
@@ -229,68 +219,34 @@ repeat until output says "no input pending" -> `wait` (blocks until GO/END; defa
 
 - Every successful command prints the next pending input, so chain follow-ups (tile placement, target choice)
   without re-running `brief`.
-- **Analyst + main agent (default for games vs humans; replaces the old 3-agent team).** Cost rule: one cheap
-  subagent, few runs, no turn scripts written by agents. The main agent (the session model, Sonnet) makes every
-  decision.
-  - **Analyst** (`general-purpose`, `model: "haiku"`, a fresh agent per run, never forked or resumed) owns ONE file:
-    `cache/live/<spectatorId>-<color>/analysis.md` (whole-file rewrite, ≤80 lines, header: updated time, gen/phase,
-    last log line read). Sections:
-    1. **Opponents**: corp + forced first action, resources/production/hand, recent actions, unused blue/corp
-       actions, free fleets + fee, likely next moves in this gen's turn order, threats to us (attacks, plant removal,
-       contested spots/tracks), likely hand from `passed.md`. From 2 gens before the forecast end: hidden end VP
-       (held VP/TR cards ~ hand size, cash ÷ 8, plants, resource cards with a refill track).
-    2. **Board**: VP race, clock (`clock` + measured pace, assume ±1 gen; the one forecast the plan file copies;
-       WGT is off by default, World Government Advisor is the usual free-step source), ranked city/greenery/ocean
-       spaces (adjacency, rival cities to avoid, city bait), next track bonus per track.
-    3. **Races**: paste `races` output and interpret it (who reaches each threshold first in turn order, fund/deny).
-    4. **Lessons status**: each "Lessons applied" commitment from the plan file ON TRACK / AT RISK / DROPPED + next
-       action. From 2 gens before the end: paste `stocks` and name the missing sinks to hunt in the draft.
-    5. **Draft rubric** for the next research phase (wanted tags/sinks, hate list, max buys at our card cost).
-    It also owns `hunt.md`. Read-only tm.sh commands only.
-    **The harness blocks subagent file writes** ("Subagents should return findings as text", verified 2026-10-11),
-    so the Analyst RETURNS analysis.md and hunt.md as two text blocks in its final report and never calls Write
-    (nor shell redirects to get around it). The main agent checks the report's facts against `races`/`clock`
-    (Haiku got the milestone count and the game-length forecast wrong once), fixes them, and saves both files itself.
-    Put "return the files as text, do not Write" and "the event line may be stale: trust `brief`" in analyst-prompt.md.
-  - **Don't skip the Analyst.** Spawn it at setup and at every gen start, before the first draft pick. In the
-    2026-10-11 game it was skipped for 3 gens and a rival took a milestone we had built the corp around. Also run
-    `races` at each gen start and play the card that unlocks a contested milestone first.
-  - **When the Analyst runs (event-driven, ~1-2 runs per gen):** spawn a fresh agent (`run_in_background: true`)
-    with `analyst-prompt.md` + a one-line event at (a) each generation start (draft begins) and (b) a game-changing
-    event: milestone claimed, award funded, a big attack or tile play, a track about to close. Never after each of
-    our own moves, never per draft pick. It rebuilds from analysis.md (header = last log line read) + `brief
-    --compact` + `log gen <N>` from that line, rewrites the file, ends with a ≤5-line report, and exits. Never
-    SendMessage/resume it (cold cache rewrite of its whole history, see Cost rules 5).
-  - **Mark guesses.** Every inferred claim in analysis.md (hidden VP, likely hand, next moves, "can't reach X this
-    gen") ends with `(est: <basis>)`; facts read from state carry no tag. Before a race, funding, or a pass/end-game
-    decision the main agent re-checks any `(est)` line it relies on with `races`/`clock`/`log`.
-  - **Main agent per turn** (no Tactician): on GO, read `analysis.md`, then `turn` (state + log + pending), and
-    **run `stocks` EVERY turn: any `!!` flag (8+ plants, NO SINK) is the FIRST action** (greenery before any card, trade
-    or blue action) unless the narration states a written reason that beats the expected loss (rivals removed 2
-    of our 8 plants the turn we deferred; the reason we gave was a trade we could have paid for in M€). **Attack/removal cards**
-    (asteroids, comets): before playing, check that a target with the resource exists (`brief` opponents); if there is none, value the
-    card without its attack and don't pay for the attack. `races` when a decision touches it. **Trade check, every turn before choosing actions** (fleets
-    are an action source; in the 2026-10-11 game ours sat idle for 5 gens while rivals took Luna 13 and Triton):
-    for each colony in the pending "Trade with a colony tile" list, value = track value [x] in M€ terms (Luna/MC
-    as is, Pluto cards ~3 M€ each, Ti 3, steel 2, energy/heat per what we can use, Europa prod MC permanent) minus the
-    fee (9 M€, 3 energy or 3 Ti; Cryo-Sleep/Rim Freighters discounts). **Value energy/heat/plants only if we can still
-    convert them in time**: steps left on that track (temp/O2) minus what rivals will raise before our next action
-    (the first player rotates; if we act late, assume the track moves), and energy/heat arrive as stock only after
-    production, so they convert next gen at the earliest. If the track may close first, value them at ~0 (Callisto
-    13 energy with temp 5 steps from max, blue +8 heat/gen and us last = wasted). List the best 2 with net value, compare against
-    the best card play per action, and say so in the narration. Take the trade first if it nets ≥ ~4 M€ or a
-    rival is likely to take that track before our next turn (check who is before us in turn order and which
-    colonies they own); keep ≥ 9 M€ (or 3 energy / 3 Ti) in reserve for it when the plan allows. Also price
-    `Build Colony` (17) when a track we trade on has no colony of ours. Decide, execute with one guarded `batch`, then narrate. For a
-    predictable turn while opponents act, the main agent may write a guarded go.sh itself (template:
-    scripts/go.template.sh: guard each step on what its value depends on, answer every follow-up, end after any draw)
-    and run `scripts/autogo.sh <id> <liveDir>` in the background. Re-check the premise (actions left, target still
-    open, rival not yet qualified) before running anything pre-planned; if it broke, decide fresh.
-  - Draft picks: the main agent picks from the Analyst's rubric plus `synergy "<pack cards>"`; append passed cards to
-    `passed.md` at every pick.
-  - Watchers stay model-free: `waitturn`/`wait`/`prewatch` in the background (one at a time; `watch` only when
-    the user wants live commentary); a poll loop on `pending` during drafts.
-  - After the game: TaskStop any running Analyst and watcher (check with ListAgents), run `scripts/cost.js`.
+- **Every turn** (the driver's STOCK ALERTS line calls this "Main agent per turn"): on GO, `turn` (state + log + pending), and
+  **run `stocks` EVERY turn: any `!!` flag (8+ plants, NO SINK) is the FIRST action** (greenery before any card, trade
+  or blue action) unless the narration states a written reason that beats the expected loss (rivals removed 2
+  of our 8 plants the turn we deferred; the reason we gave was a trade we could have paid for in M€). **Attack/removal cards**
+  (asteroids, comets): before playing, check that a target with the resource exists (`brief` opponents); if there is none, value the
+  card without its attack and don't pay for the attack. `races` when a decision touches it. **Trade check, every turn before choosing actions** (fleets
+  are an action source; in the 2026-10-11 game ours sat idle for 5 gens while rivals took Luna 13 and Triton):
+  for each colony in the pending "Trade with a colony tile" list, value = track value [x] in M€ terms (Luna/MC
+  as is, Pluto cards ~3 M€ each, Ti 3, steel 2, energy/heat per what we can use, Europa prod MC permanent) minus the
+  fee (9 M€, 3 energy or 3 Ti; Cryo-Sleep/Rim Freighters discounts). **Value energy/heat/plants only if we can still
+  convert them in time**: steps left on that track (temp/O2) minus what rivals will raise before our next action
+  (the first player rotates; if we act late, assume the track moves), and energy/heat arrive as stock only after
+  production, so they convert next gen at the earliest. If the track may close first, value them at ~0 (Callisto
+  13 energy with temp 5 steps from max, blue +8 heat/gen and us last = wasted). List the best 2 with net value, compare against
+  the best card play per action, and say so in the narration. Take the trade first if it nets ≥ ~4 M€ or a
+  rival is likely to take that track before our next turn (check who is before us in turn order and which
+  colonies they own); keep ≥ 9 M€ (or 3 energy / 3 Ti) in reserve for it when the plan allows. Also price
+  `Build Colony` (17) when a track we trade on has no colony of ours. Decide, execute with one guarded `batch`, then narrate. For a
+  predictable turn while opponents act, you may write a guarded go.sh (template:
+  scripts/go.template.sh: guard each step on what its value depends on, answer every follow-up, end after any draw)
+  and run `scripts/autogo.sh <id> <liveDir>` in the background. Re-check the premise (actions left, target still
+  open, rival not yet qualified) before running anything pre-planned; if it broke, decide fresh.
+- Draft picks: read the pack's `MODEL` summary and `»` lines, then `synergy "<pack cards>"` once per pack. `pick` records
+  the cards we pass (gen, recipient, names) in `cache/live/<dir>/passed.md`, and `rivals` reads them back as each
+  rival's likely hand.
+- Watchers stay model-free: `waitturn`/`wait`/`prewatch` in the background (one at a time; `watch` only when
+  the user wants live commentary). No poll loop on `pending`: `waitturn` holds through a draft.
+- After the game: stop any running watcher, run `scripts/cost.js`.
 - **Mechanical checks (no model):** `tm.sh <id> stocks` lists every stockpile with its VP sink and flags NO SINK and
   8+ plants; `tm.sh <id> races` lists all corps with their forced first actions and every open milestone/award as
   distance-to-threshold and our rank/margin. Run `races` before any race and `stocks` at the last 2 research phases
@@ -308,10 +264,10 @@ State: `brief [--nohand] [--noopp]`, `pending`, `map`, `board [id ...]`, `log [n
 `brief` also lists RIVAL CARDS THAT REACT TO WHAT ANYONE DOES (count them before a city, greenery, ocean or tag play) and marks
 hand cards held two or more generations. `endgame` (most VP buyable now, in order; last two generations), `awards` (fund / wait / never per award),
 `stocks` (every stockpile + its VP sink, NO SINK / 8+ plants flags), `races` (all corps with forced first actions,
-open milestones as distance-to-threshold, awards with our rank/margin and the next funding price), `ma` (milestones/awards with
-descriptions + scores), `clock` (capacity-based game-end forecast: earliest/likely/slowest last gen, per-player capacity), `synergy` (payoffs for our tags, tag-req unlocks, resource links, steel/Ti sinks, hunt.md status
-with unseen/passed/in-play) and `synergy "A" "B" …` (what in the remaining pool links to those cards: one call per
-draft pack), `plan` (game plan file path/contents), `seats`, `wait [sec]`, `use <url>`, `refreshdb`
+open milestones as distance-to-threshold, awards with our rank/margin and the next funding price), `rivals` (per rival: VP mix,
+engines in play, top tags, the cards we passed them that are likely in hand), `ma` (milestones/awards with
+descriptions + scores), `clock` (capacity-based game-end forecast: earliest/likely/slowest last gen, per-player capacity), `synergy` (payoffs for our tags, tag-req unlocks, resource links, steel/Ti sinks)
+and `synergy "A" "B" …` (what in the remaining pool links to those cards: one call per draft pack), `plan` (game plan file path/contents), `seats`, `wait [sec]`, `use <url>`, `refreshdb`
 (re-download card + milestone/award data after the server is redeployed)
 `--compact` (any command: ~25% shorter brief, card text cut to 90 chars, opp tableaus as counts, one-line colonies;
 default output is unchanged for scripts that grep it), `turn [n]` (turn.sh STATE/LOG/PENDING in one process).
@@ -351,9 +307,8 @@ already filtered legality, so just pick the best.
   worth playing anyway. No spite cycles. Forced removal choices (e.g. Comet) are simulated per strategy.md §-1.5.
   (Research note, pending user decision: top-player data shows cheap attacks bundled with value score about average.)
 - **Narration:** detailed reasoning: what we did, the main alternatives, and why. Write it **after** submitting
-  the move so it doesn't run the game clock, and keep heavy analysis off-clock (Analyst runs while opponents act).
-- **Models / cost:** main thread on Sonnet (session model), every subagent on Haiku 5.5 (`model: "haiku"`), one
-  game per session (see Cost rules). Analyst for games against humans; none for test games against ourselves.
+  the move so it doesn't run the game clock, and keep heavy analysis off-clock (analyse while opponents act).
+- **Models / cost:** Sonnet (the session model), one game per session (see Cost rules).
 
 ## The numbers in the prompts (read these before deciding)
 
@@ -382,8 +337,7 @@ moment of choosing. Use it first; overrule it when you can name what it cannot s
 ## Decision guidance (summary — details in strategy.md)
 
 **Plans expire fast** (strategy.md "Plans expire fast"): in 4-5P the board shifts several times between our turns.
-Every plan is conditional on written assumptions; re-check them against the log right before acting. The agent
-team exists to keep plans current off the game clock, so verify, then act.
+Every plan is conditional on written assumptions; re-check them against the log right before acting.
 
 **Start from strategy.md §-1 "The win model".** Judge every choice by expected final-VP margin over the best
 opponent across the whole game, given the forecast game length. Never by what it does this turn or this
@@ -405,13 +359,13 @@ generation. lessons.md holds the principles learned from our games; its examples
   it survives each rival's maximum one-gen gain on that metric (their corp, tableau, cash and hand, not a formula) and we budget the cost of defending it.
   Otherwise wait and fund in the LAST gen once the standing is locked. Two games lost awards we had paid for (a +7 production card; a tile-heavy corp with saved cash). In 2-player games only 1st place scores an award.
 - Draft: before passing, check whether any card in the pack advances an opponent toward an OPEN milestone we race or a live
-  award we lead (hate-draft candidate). After each pick, append the cards you passed (gen, recipient, names) to cache/live/<dir>/passed.md.
+  award we lead (hate-draft candidate). `pick` logs what we passed and to whom in `passed.md`; `rivals` shows it.
 - Draft: it's multiplayer — value every pick as a delta (my gain + what the receiving opponent would gain). Know
   each opponent's corp/tags/milestone-award races; hate-draft combo pieces and cards that hurt us (strategy.md §6). Unmet requirements aren't disqualifying:
   estimate whether we'll get the tags from future drafts, given which tags opponents collect. Global min-requirements
   open up over time, so draft high-value endgame cards and let them reshape the plan (Penguins → push oceans).
 - Draft packs: run `synergy "<each pack card>"` once per pack (prebuilt index, no reasoning card by card) and value a
-  card by the links it has to our tableau/hunt.md plus what it would complete for the receiver. A piece of a live
+  card by the links it has to our tableau and hunt themes plus what it would complete for the receiver. A piece of a live
   theme outranks a higher standalone card; a payoff for tags we don't have is worth only as much as the odds of
   getting the tags. For unmet global requirements, compare waiting for the draft with the printed SP route.
 - Research phase: 3 M€ per card. Budget the gen's spend as cards + plays + **one trade per fleet (9 M€/3 energy/3 Ti reserve)** together; price trade enablers (Cryo-Sleep, Trade Envoys, colony cards) by trades we'll really make, and in the draft treat them as engine parts. Buy only cards you expect to play within ~2 gens; in the draft, also hate-draft
@@ -428,7 +382,7 @@ generation. lessons.md holds the principles learned from our games; its examples
   `wait` returns `END`, and `brief` shows `phase end` and the final VP breakdown for everyone. Post the result, and
   append lessons to `references/lessons-log.md`, then fold general ones into `references/lessons.md`.
   Postmortem rule: for each mistake, first ask "did lessons.md already cover this?" If yes, the gap is enforcement:
-  fix where the check should have fired (plan "Lessons applied", analysis.md status, `stocks`/`races` checks) instead
+  fix where the check should have fired (plan "Lessons applied" and its gen-start status, `stocks`/`races` checks) instead
   of adding another lesson. Only genuinely new principles get folded in.
 
 ## Known limitations / gotchas
