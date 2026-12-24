@@ -116,7 +116,7 @@ if [ ! -f session_id ]; then
     "allowUnsandboxedCommands": false,
     "autoAllowBashIfSandboxed": true,
     "filesystem": {"denyRead": ["~/"], "allowRead": ["$GAME"], "allowWrite": ["$GAME"]},
-    "network": {"allowedDomains": ["${BASE#https://}"], "strictAllowlist": true},
+    "network": {"allowedDomains": ["${BASE#*://}"], "strictAllowlist": true},
     "credentials": {"envVars": [
       {"name": "CLAUDE_CODE_OAUTH_TOKEN", "mode": "deny"},
       {"name": "ANTHROPIC_API_KEY", "mode": "deny"},
