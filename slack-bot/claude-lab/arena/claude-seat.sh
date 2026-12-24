@@ -3,44 +3,54 @@
 # changed) and the OS sandbox, to the end of its game or a time limit, then prints one score line.
 #
 # Usage: claude-seat.sh <label> <player url> <skill dir> [model] [max minutes]
-#   label         names the run: everything goes to runs/<label>/ (game/ is the seat's game directory,
-#                 as ~/tm-claude/games/<id>/ is in production; result.json is the outcome)
+#   label         names the run: everything goes to $ARENA_HOME/runs/<label>/ (game/ is the seat's game
+#                 directory, as ~/tm-claude/games/<id>/ is in production; result.json is the outcome)
 #   player url    e.g. http://127.0.0.1:8090/player?id=p...
 #   skill dir     a terraforming-mars skill directory (the one holding SKILL.md); copied at first start
 #   model         default opus
-#   max minutes   default 240
-# Environment: TM_BUDGET_USD (default 25, the cap passed to --max-budget-usd);
+#   max minutes   default 240. To change the limit of a seat that is running, write the new number
+#                 of minutes to runs/<label>/max_minutes.
+# Environment:
+#   ARENA_HOME    where runs/ and seeds/ live (default ~/tm-claude-spike/lab/arena, outside the checkout)
+#   TM_BUDGET_USD the cap passed to --max-budget-usd (default 25)
 #   ARENA_POSTMORTEM=1 keeps the seat running after the game ends so it writes its postmortem and
-#   lessons as in production (default: stop as soon as the server reports the end, since the score
-#   is final by then and the lessons of an arena game are thrown away).
+#                 lessons as in production (default: stop as soon as the server reports the end, since
+#                 the score is final by then and the lessons of an arena game are thrown away)
+#   CLAUDE_BIN    the claude executable, as in production; fake-claude.sh stands in for it in tests
 # Running it again with the same label resumes that seat's session.
 #
 # A loopback URL is rewritten to http://[::ffff:127.0.0.1]:<port>. Inside the sandbox every
 # connection must go through Claude Code's proxy, and the sandbox sets NO_PROXY for 127.0.0.1 and
 # localhost, so clients try those directly and are refused (EPERM). The IPv4-mapped form is not in
-# NO_PROXY, goes through the proxy, and the proxy allows exactly that host and port.
+# NO_PROXY, goes through the proxy, and the proxy allows exactly that host and port (ARENA.md).
 set -u
-[ $# -ge 3 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,20p' "$0"; exit 2; }
 LABEL="$1"; URL="$2"; SKILL="$3"; MODEL="${4:-opus}"; MAXMIN="${5:-240}"
 ARENA="$(cd "$(dirname "$0")" && pwd)"
-PROD=/Users/alexoedelman/src/terraforming-mars/slack-bot/claude-runner/run-seat.sh
+ARENA_HOME="${ARENA_HOME:-$HOME/tm-claude-spike/lab/arena}"; export ARENA_HOME
+PROD="$ARENA/../../claude-runner/run-seat.sh"
 SKILL="$(cd "$SKILL" 2>/dev/null && pwd)"; [ -f "$SKILL/SKILL.md" ] || { echo "no SKILL.md in the skill directory $3"; exit 2; }
 case "$URL" in *"/player?id=p"*) ;; *) echo "not a player url: $URL"; exit 2 ;; esac
-ROOT="$ARENA/runs/$LABEL"; GAME="$ROOT/game"
+ROOT="$ARENA_HOME/runs/$LABEL"; GAME="$ROOT/game"
 mkdir -p "$GAME" || exit 1
 
 # The copy must stay the production supervisor plus the one allowlist line.
 if [ -f "$PROD" ] && ! sed 's|\${BASE#https://}|${BASE#*://}|' "$PROD" | cmp -s - "$ARENA/run-seat.sh"; then
-  echo "warning: $ARENA/run-seat.sh no longer matches production apart from the allowlist line; copy it again" >&2
+  echo "warning: $ARENA/run-seat.sh no longer matches claude-runner/run-seat.sh apart from the allowlist line; copy it again" >&2
 fi
 
 PLAYER="${URL##*id=}"; BASE="${URL%%/player*}"
 case "$URL" in
-  http://127.0.0.1:*|http://localhost:*) SEAT_URL="http://[::ffff:127.0.0.1]:${URL#http://*:}" ;;
+  http://127.0.0.1:*|http://localhost:*)
+    SEAT_URL="http://[::ffff:127.0.0.1]:${URL#http://*:}"
+    # The local server's disk is a small capped volume, and a full one loses the game.
+    free=$(node "$ARENA/newgame.mjs" free 2>/dev/null)
+    [ -n "$free" ] && [ "$free" -lt 1024 ] && { echo "$LABEL: not started: only $free MB free on the local server's data volume (need 1024); purge finished games or run tools/server.sh wipe"; exit 3; } ;;
   *) SEAT_URL="$URL" ;;
 esac
 [ -f "$GAME/job.json" ] || printf '{"playerUrl": "%s", "gameName": "arena %s", "hostUserId": "U_ARENA", "model": "%s"}\n' "$SEAT_URL" "$LABEL" "$MODEL" > "$GAME/job.json"
 rm -f "$GAME/done"
+echo "$MAXMIN" > "$ROOT/max_minutes"
 
 # Everything the supervisor would share between games (skill checkout, league, lessons) is private
 # to this run, and it has nobody to notify.
@@ -56,10 +66,11 @@ stop() {
 }
 trap 'stop; exit 143' TERM INT
 
-T0=$(date +%s); DEADLINE=$(( T0 + MAXMIN * 60 )); WHY=
+T0=$(date +%s); WHY=
 while kill -0 "$SUP" 2>/dev/null; do
   if [ "${ARENA_POSTMORTEM:-0}" != 1 ] && [ "$(node "$ARENA/seat-result.mjs" phase "$BASE" "$PLAYER")" = end ]; then WHY="game ended"; break; fi
-  [ "$(date +%s)" -ge "$DEADLINE" ] && { WHY="time limit of $MAXMIN minutes"; break; }
+  m=$(cat "$ROOT/max_minutes" 2>/dev/null); case "$m" in ''|*[!0-9]*) ;; *) MAXMIN="$m" ;; esac
+  [ "$(date +%s)" -ge $(( T0 + MAXMIN * 60 )) ] && { WHY="time limit of $MAXMIN minutes"; break; }
   sleep 10
 done
 if [ -n "$WHY" ]; then stop; else wait "$SUP"; WHY="supervisor exited with status $?"; fi

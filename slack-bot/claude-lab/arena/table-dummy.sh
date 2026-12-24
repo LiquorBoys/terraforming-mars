@@ -9,7 +9,7 @@ set -u
 SEED="$1"
 ARENA="$(cd "$(dirname "$0")" && pwd)"
 BASE="${ARENA_SERVER:-http://127.0.0.1:8090}"
-OPPONENT_CMD="${OPPONENT_CMD:-node $ARENA/../../gate-test/dummy.mjs}"
+OPPONENT_CMD="${OPPONENT_CMD:-node $ARENA/dummy.mjs}"
 GAME_JSON=$(ARENA_SERVER="$BASE" node "$ARENA/newgame.mjs" clone "$SEED") || exit 1
 ids() { node -e 'const g = JSON.parse(process.argv[1]); console.log(g.players.filter((p) => (p.name === "Claude") === (process.argv[2] === "claude")).map((p) => p.id).join("\n"))' "$GAME_JSON" "$1"; }
 PIDS=
