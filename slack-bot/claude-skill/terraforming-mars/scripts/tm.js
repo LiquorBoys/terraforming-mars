@@ -726,7 +726,9 @@ Watchers (one long-lived process, polls the tiny /api/waitingfor endpoint):
   watch-go <file.json> [maxSec] [ms] [--decline-offers]  wait for our action menu, run the batch steps in file
                                 (renamed *.used.json); other prompts -> UNKNOWN PROMPT; exit 3 = no file
   autopilot <tree.json> [maxSec] [ms]  run the per-gen decision tree (draft/buy/guarded rules) until it has no
-                                answer or a wake event: NEEDS DECISION | EVENT | NEW GEN | FOLLOW-UP | GAME END
+                                answer or a wake event: NEEDS DECISION | EVENT | NEW GEN | FOLLOW-UP | STOPPED | GAME END
+  autopilot-stop                stop this seat's running autopilot: it exits with STOPPED at its next poll (a rule
+                                already running finishes first). Run it BEFORE launching a replacement tree
   batch '<json steps>'          steps: [cmd,args..] | ["if-pending","re",cmd,..] | ["guard","js expr"]; "a|b" = alternatives
   use <player-url>              set current seat (saved)
 Actions (main menu):
@@ -786,6 +788,7 @@ Follow-ups (pending input is itself the prompt):
   T.draftRecord = () => { try { return JSON.parse(fs.readFileSync(draftFile(), 'utf8')); } catch { return undefined; } };
   T.draftWord = () => (T.v?.game?.gameOptions?.draftVariant === false ? 'dealt' : 'drafted');
   T.draftNote = () => { try { return require('./driver.js').draftLine(T.draftRecord(), T.draftWord()); } catch { return undefined; } };
+  const stopFile = () => path.join(CACHE, `autopilot-stop-${T.pid}.json`);
   const writeAtomic = (f, data) => {
     const tmp = `${f}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, data);
@@ -832,9 +835,9 @@ Follow-ups (pending input is itself the prompt):
     const J = (s) => (s ? JSON.parse(s) : undefined);
     // --compact (any command): shorter card text, opponent tableaus as counts, one-line colonies.
     if (a.includes('--compact')) { T.compact = true; a.splice(a.indexOf('--compact'), 1); }
-    const needState = !['brief', 'wait', 'log', 'cards', 'help', 'refreshdb', 'turn', 'waitturn', 'prewatch', 'watch'].includes(cmd);
+    const needState = !['brief', 'wait', 'log', 'cards', 'help', 'refreshdb', 'turn', 'waitturn', 'prewatch', 'watch', 'autopilot-stop'].includes(cmd);
     // The card db (~700 KB JSON) is only needed to render cards; skip it for commands that never do.
-    if (!['log', 'wait', 'waitturn', 'prewatch', 'watch', 'map', 'board', 'seats', 'plan'].includes(cmd)) await T.loadDb();
+    if (!['log', 'wait', 'waitturn', 'prewatch', 'watch', 'map', 'board', 'seats', 'plan', 'autopilot-stop'].includes(cmd)) await T.loadDb();
     if (needState) await T.state();
     { const state0 = T.state; T.state = async (...x) => { const v = await state0(...x); T.trackHand(); T.trackGen(); return v; }; if (T.v) { T.trackHand(); T.trackGen(); } }
     const pendingText = () => (T.v.waitingFor ? T.render(T.v.waitingFor) : 'no pending input (waiting for others)');
@@ -971,7 +974,7 @@ Follow-ups (pending input is itself the prompt):
         // At our action menu the FIRST rule whose guard is true and that hasn't run this gen (unless repeat) runs as a
         // batch. Guard vars: gen phase temp o2 oceans venus tr mc st ti pl en he mcp hand pending steps vp done(id)
         // opp.<color>.{mc,vp,tr,pl,hand} acts (actions taken this turn). No rule -> exit NEEDS DECISION.
-        // Exits: NEEDS DECISION | EVENT | NEW GEN | UNKNOWN PROMPT | FOLLOW-UP | BATCH STOPPED | GAME END | TIMEOUT.
+        // Exits: NEEDS DECISION | EVENT | NEW GEN | UNKNOWN PROMPT | FOLLOW-UP | BATCH STOPPED | STOPPED | GAME END | TIMEOUT.
         const file = a[0];
         if (!file || !fs.existsSync(file)) { out = 'ERROR: autopilot needs a tree file'; break; }
         let tree;
@@ -1021,8 +1024,12 @@ Follow-ups (pending input is itself the prompt):
           return null;
         };
         const h0 = health(); if (h0) { out = `${h0} (already at start: re-plan before running)`; break; }
+        // `autopilot-stop` asks a running loop to exit; a request older than this launch is not for this loop.
+        const startedAt = Date.now();
+        const stopAsked = () => { try { return require('./driver.js').stopDue(JSON.parse(fs.readFileSync(stopFile(), 'utf8')), startedAt); } catch { return false; } };
         const r = await T.poll(Number(a[1] || 3000), Number(a[2] || 1500), async (v) => {
           const g = v.game;
+          if (stopAsked()) return 'STOPPED (autopilot-stop was run; this tree plays nothing further)';
           if (g.phase === 'end') return 'GAME END';
           if (tree.until && g.generation > tree.until) return 'NEW GEN';
           if (g.gameAge !== age) { // something happened: scan rivals' new log lines for wake events
@@ -1063,7 +1070,11 @@ Follow-ups (pending input is itself the prompt):
             acted.push(`rule ${rule.id}: ${res.split('\n').filter((x) => !/^guard ok/.test(x)).join(' | ')}`);
             if (/BATCH STOPPED/.test(res)) return `BATCH STOPPED (rule ${rule.id})`;
             const p2 = T.v.waitingFor ? T.render(T.v.waitingFor) : '';
-            if (p2 && !/Take your (first|next) action/.test(p2)) return `FOLLOW-UP (rule ${rule.id})\n${p2.split('\n').slice(0, 10).join('\n')}`;
+            // When the rule's pass was the last of the generation, the prompt that is open now is the next
+            // generation's draft or purchase, not a follow-up of the rule: the loop answers it from the tree, or
+            // reports NEW GEN. It used to exit here, and the draft the tree was written to cover woke the seat.
+            const nextGen = T.v.game.generation !== g.generation;
+            if (p2 && !nextGen && !/Take your (first|next) action/.test(p2)) return `FOLLOW-UP (rule ${rule.id})\n${p2.split('\n').slice(0, 10).join('\n')}`;
             return null;
           }
           return `UNKNOWN PROMPT\n${pend.split('\n').slice(0, 10).join('\n')}`;
@@ -1077,6 +1088,13 @@ Follow-ups (pending input is itself the prompt):
         } catch { /* snapshot is best-effort */ }
         out = [`${r ?? 'TIMEOUT'}`, ...acted.map((x) => `  ${x}`),
           `GEN ${g.generation} ${g.phase} | temp ${g.temperature} o2 ${g.oxygenLevel} oceans ${g.oceans} | TR ${p.terraformRating} VP ${p.victoryPointsBreakdown?.total} MC ${p.megacredits}(+${p.megacreditProduction}) pl ${p.plants} he ${p.heat}`].join('\n');
+        break;
+      }
+      case 'autopilot-stop': {
+        // The seat cannot kill a process it launched (its sandbox blocks pkill), and in the 2026-12-06 game a tree it
+        // had already replaced played on. The request is a file the loop reads on every poll.
+        fs.writeFileSync(stopFile(), JSON.stringify({at: Date.now()}));
+        out = 'STOP REQUESTED: an autopilot running for this seat exits with STOPPED at its next poll (a second or two); a rule already running finishes first. Read its exit summary before launching the next tree.';
         break;
       }
       case 'brief': out = await T.brief({hand: !a.includes('--nohand'), opp: !a.includes('--noopp')}); break;
@@ -1231,7 +1249,14 @@ ${fs.readFileSync(f, 'utf8')}` :
       case 'colony': out = await T.colony(a[0]); break;
       case 'party': out = await T.party(a[0]); break;
       case 'delegate': out = await T.delegate(a[0]); break;
-      case 'pay': out = await T.pay(/^\{/.test(a[0]) ? J(a[0]) : a[0]); break;
+      case 'pay': {
+        // Only a payment prompt takes a payment (see notPayable in driver.js): a pay step after a play that paid
+        // for itself used to be sent to the action menu and stop the batch.
+        if (!T.v) await T.state();
+        const wf = T.v.waitingFor, no = require('./driver.js').notPayable(wf, wf ? T.msg(wf.title) : '', T.inBatch);
+        out = no ?? await T.pay(/^\{/.test(a[0]) ? J(a[0]) : a[0]);
+        break;
+      }
       case 'initial': out = await T.initial(J(a[0])); break;
       case 'send': out = await T.send(J(a[0])); break;
       default: out = `unknown command ${cmd}\n\n${HELP}`;

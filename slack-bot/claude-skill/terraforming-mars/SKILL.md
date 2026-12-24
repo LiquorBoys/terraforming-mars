@@ -95,8 +95,13 @@ goal's status, rivals' log since the tree started), not the full log; fix the la
   maxOpp(key) opp.<color>.{mc,vp,tr,pl,plp,he,mcp,hand,grn,cities,cards,tags}.
 - Exits (the only wake-ups): `GOAL AT RISK`, `ASSUMPTION BROKEN`, `EVENT` (rival funded/claimed/played a watched
   card), `NEEDS DECISION` (no rule/draft/buy answer), `NEW GEN` (past `until`), `FOLLOW-UP`/`UNKNOWN PROMPT`,
-  `BATCH STOPPED`. A tree whose goal is already false refuses to start: re-plan first.
+  `BATCH STOPPED`, `STOPPED`. A tree whose goal is already false refuses to start: re-plan first.
   On a wake: read only the exit summary (+ `turn --compact` if needed), fix or extend the tree, restart autopilot.
+- **Stopping one**: `tm.sh <pid> autopilot-stop`. The running autopilot exits with `STOPPED` at its next poll (a
+  second or two; a rule already running finishes first). A launched tree keeps playing until it exits, and rewriting
+  `tree.json` does not change it: run `autopilot-stop` and read the exit summary BEFORE launching a replacement.
+- A rule's `["pay", ...]` step answers only a payment prompt. `play`, `sp` and `action` pay by themselves (give the
+  payment as their last argument), so a pay step with no payment prompt open is skipped and the batch goes on.
 - When to think: write the tree at gen start (after the gen-start routine), then only on wakes. Judgement goes into the
   tree's guards (prices per VP, clock, rival swings), so most turns cost nothing. Pivot moments (award funding,
   last-gen order, a race) still deserve a manual turn: leave them out of the tree so it wakes there.
@@ -127,8 +132,8 @@ pack, and `endgame` in the last two generations. Answer any open prompt first an
 Play the card that unlocks a contested milestone first: in the 2026-10-11 game the gen-start check was skipped for 3 gens
 and a rival took a milestone we had built the corp around. Whenever our action menu is open, tm.sh also appends any
 `stocks` `!!` flag as STOCK ALERTS. These notices are printed above the command's result; when one was printed the
-output ends with a single line `[notice above: ...]` naming it (before the refusal, when the result is one). If
-that line is in your `tail`, re-run the command's read (`pending`) without `tail` or do what it names.
+output ends with a single line `[notice above: ...]` naming it (before the refusal, when the result is one): when
+that line is in your `tail`, do what it names.
 
 ## Rolling schedule (the fix for deciding only on the current gen)
 At setup and at EVERY gen start, rewrite the plan file's "ROLLING SCHEDULE": (1) cash forecast per remaining gen (TR + production, no new buys), total MC to allocate; (2) the outlets with current price per VP (caps and contested ones marked); (3) the phase (build / tiles / convert) and its end gen; (4) VP checkpoints vs the target and vs each rival's projection; (5) the 2-3 biggest decisions due in the next 3 gens. Before any play or buy ask: what does this do to the schedule (cash in later gens, an outlet it uses or blocks, a race it enters)? A play that is good only locally (like trading idle stock) fails this question. Update the schedule when the forecast changes; log forecast vs actual in the postmortem.
@@ -278,7 +283,7 @@ and `synergy "A" "B" …` (what in the remaining pool links to those cards: one 
 default output is unchanged for scripts that grep it), `turn [n]` (turn.sh STATE/LOG/PENDING in one process).
 Watchers (one long-lived process each; poll the tiny `/api/waitingfor` endpoint, full state only on change):
 `waitturn [maxSec] [ms]` (GO when the server requires our answer, GAME END, or TIMEOUT), `prewatch <color> [maxSec] [ms]` (used by prewatch.sh),
-`watch [maxSec] [ms]` (EVENT + new log lines on any change, or GO), `watch-go <go.json> [maxSec] [ms] [--decline-offers]`
+`watch [maxSec] [ms]` (EVENT + new log lines on any change, or GO), `autopilot-stop` (stops this seat's running autopilot), `watch-go <go.json> [maxSec] [ms] [--decline-offers]`
 (waits for "Take your first/next action", then runs the batch steps in go.json in-process; other prompts -> UNKNOWN
 PROMPT -> manual; exit 3 = no go.json). `batch` steps: `[cmd,args…]`, `["if-pending","re",cmd,…]`, `["guard","js expr"]`
 (vars gen phase temp o2 oceans venus tr mc st ti pl en he mcp hand pending).
@@ -297,7 +302,7 @@ Main menu:
 
 Follow-ups (pending input is itself the prompt): `space <id>`, `pick "A" "B"` (card choice, draft, research buy,
 prelude to play — `pick` with no names = select none), `amount <n>`, `player <color>`, `option`, `or <i> ['<inner>']`,
-`colony "Name"`, `party "Name"`, `delegate <color|NEUTRAL>`, `pay <mc|json>`,
+`colony "Name"`, `party "Name"`, `delegate <color|NEUTRAL>`, `pay <mc|json>` (only for a `<payment>` prompt),
 `initial '{"corp":"X","preludes":["A","B"],"projects":["C"]}'`, `send '<raw InputResponse json>'` (see api.md §4).
 
 Reading the render: `[i]` = index in an `or`, `&i` = part of an `and`, `DISABLED` = can't be chosen now.

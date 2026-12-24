@@ -59,4 +59,31 @@ function draftLine(rec, word = 'drafted') {
   return t.picks ? `${word} and not bought so far: ${t.unbought} of ${t.picks} picks` : undefined;
 }
 
-module.exports = {layout, REFUSAL, recordPurchase, draftTotals, draftLine};
+/**
+ * What `pay` says instead of sending a payment when the open prompt is not a payment prompt; undefined when it is.
+ *
+ * `play`, `sp` and `action` pay by themselves, so a `pay` step written after one of them in a batch usually has
+ * nothing to answer. In the 2026-12-06 game such a step (`["if-pending","Pay|steel","pay",...]`, whose pattern
+ * matched card text in the action menu) sent a payment to the menu: "Not a valid OrOptionsResponse", the batch
+ * stopped and the autopilot woke the seat, with the card already played and paid for. In a batch the step is now
+ * skipped and the batch goes on; as a command of its own it is an error that sends nothing.
+ * `wf` is the pending input (or undefined), `title` its title as text.
+ */
+function notPayable(wf, title, inBatch) {
+  if (wf && wf.type === 'payment') return undefined;
+  const open = wf ? `the open prompt is <${wf.type}> "${title}"` : 'no prompt is open';
+  return inBatch ? `skipped, nothing to pay: ${open} (play, sp and action pay by themselves)` :
+    `ERROR: no payment prompt to answer: ${open}. Nothing was sent. play, sp and action take the payment as their last argument`;
+}
+
+/**
+ * True when a stop request applies to an autopilot that started at `startedAt` (both in ms since the epoch).
+ *
+ * `autopilot-stop` writes the time of the request; a loop stops for a request made after it started, so a tree
+ * launched after the request is not stopped by it and the file never has to be removed.
+ */
+function stopDue(request, startedAt) {
+  return Boolean(request) && typeof request.at === 'number' && request.at >= startedAt;
+}
+
+module.exports = {layout, REFUSAL, recordPurchase, draftTotals, draftLine, notPayable, stopDue};

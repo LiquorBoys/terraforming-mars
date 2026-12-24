@@ -8,6 +8,8 @@ const D = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scri
     word?: string) => {rec: DraftRecord; unbought: Array<string>; line: string | undefined};
   draftTotals: (rec: DraftRecord | undefined) => {picks: number; unbought: number};
   draftLine: (rec: DraftRecord | undefined, word?: string) => string | undefined;
+  notPayable: (wf: {type: string} | undefined, title: string, inBatch: boolean) => string | undefined;
+  stopDue: (request: unknown, startedAt: number) => boolean;
 };
 type DraftRecord = {gens: Record<string, {picks: number; unbought: Array<string>}>};
 type Card = {tags?: Array<string>; type?: string; requirements?: Array<unknown>};
@@ -258,5 +260,34 @@ describe('track maxima by board (skill scripts clock.js, endgame.js, report.js, 
   it('gives the card model the same steps', () => {
     expect(V.contextFor(view('Amazonis Planitia')).stepsLeft).toEqual({temperature: 3, oxygen: 4, oceans: 2, venus: 1.5});
     expect(V.contextFor(view('Tharsis')).stepsLeft).toEqual({temperature: 0, oxygen: 0, oceans: 0, venus: 0});
+  });
+});
+
+describe('a pay step and a stop request (skill script driver.js)', () => {
+  it('lets a payment through to a payment prompt only', () => {
+    expect(D.notPayable({type: 'payment'}, 'Select how to pay for Aquifer Pumping action', true)).toBeUndefined();
+    expect(D.notPayable({type: 'payment'}, 'Select how to pay for Aquifer Pumping action', false)).toBeUndefined();
+  });
+
+  it('skips the step in a batch when the card before it paid for itself, without an error that would stop the batch', () => {
+    // The recorded case: ["play","Public Baths"] and then a pay step, with the action menu open again.
+    const said = D.notPayable({type: 'or'}, 'Take your next action', true);
+    expect(said).toBe('skipped, nothing to pay: the open prompt is <or> "Take your next action" (play, sp and action pay by themselves)');
+    expect(said).not.toMatch(/^ERROR/);
+    expect(D.notPayable(undefined, '', true)).toBe('skipped, nothing to pay: no prompt is open (play, sp and action pay by themselves)');
+  });
+
+  it('refuses it as a command of its own, as an error that sends nothing', () => {
+    expect(D.notPayable({type: 'space'}, 'Select space for ocean tile', false))
+      .toBe('ERROR: no payment prompt to answer: the open prompt is <space> "Select space for ocean tile". Nothing was sent. play, sp and action take the payment as their last argument');
+  });
+
+  it('stops an autopilot for a request made after it started, and not for an older one', () => {
+    expect(D.stopDue({at: 2000}, 1000)).toBe(true);
+    expect(D.stopDue({at: 1000}, 1000)).toBe(true);
+    expect(D.stopDue({at: 999}, 1000)).toBe(false); // the request that stopped the tree before this one
+    expect(D.stopDue(undefined, 1000)).toBe(false);
+    expect(D.stopDue({}, 1000)).toBe(false);
+    expect(D.stopDue({at: '2000'}, 1000)).toBe(false);
   });
 });
