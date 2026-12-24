@@ -16,6 +16,7 @@ const short = (p, d = 2) => (!p || p.n === 0 || p.value === null ? '- (0)' : `${
 const pct = (x) => (x === null || x === undefined ? '-' : `${Math.round(x * 100)}%`);
 const pctCell = (p) => (!p || !p.n ? '- (0)' : `${pct(p.value)} [${pct(p.interval[0])}, ${pct(p.interval[1])}] (${p.k}/${p.n})`);
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
+const rg = (a, d = 2) => (a ? `[${f(a[0], d)}, ${f(a[1], d)}]` : '');
 const hist = (h) => Object.entries(h || {}).map(([k, n]) => `${k}:${n}`).join(' ');
 
 export function renderMarkdown(p) {
@@ -54,7 +55,7 @@ export function renderMarkdown(p) {
     ['... pack of 3 (one player picked before)', pctCell(D.positions[1].tagShare.jovian), 'measured'],
     ['... pack of 2 (two picked before)', pctCell(D.positions[2].tagShare.jovian), 'measured'],
     ['... the last card (three picked before)', pctCell(D.positions[3].tagShare.jovian), 'measured'],
-    ['picks 2 to 4 together, against the deck share', `${f(D.laterPicksTagShare.jovian.ratio)} of the deck share [${f(D.laterPicksTagShare.jovian.ratioInterval[0])}, ${f(D.laterPicksTagShare.jovian.ratioInterval[1])}] (${D.laterPicksTagShare.jovian.k} seen, ${f(D.laterPicksTagShare.jovian.expected, 1)} expected); shrunk toward 1: ${f(D.laterPicksTagShare.jovian.shrunkRatio)}`, 'measured'],
+    ['picks 2 to 4 together, against the deck share', `${f(D.laterPicksTagShare.jovian.ratio)} of the deck share ${rg(D.laterPicksTagShare.jovian.ratioInterval)} (${D.laterPicksTagShare.jovian.k} seen, ${f(D.laterPicksTagShare.jovian.expected, 1)} expected); shrunk toward 1: ${f(D.laterPicksTagShare.jovian.shrunkRatio)}`, 'measured'],
     ['M€ paid per Jovian tag played (card cost only, metal at face value)', cell(p.costs.jovian), 'measured'],
   ]));
   const jv = D.upstreamPayoff.byTag.jovian;
@@ -91,7 +92,7 @@ export function renderMarkdown(p) {
     '*Played / deck* is the tag\'s share among all project cards this table has played over its share of the deck: above 1 the table plays the tag more than a random draw would.');
   say(table(['tag', 'cards in deck', 'share', 'stay in play', 'in a first pack of 4', 'shown per generation, undepleted', 'P(at least one shown)', 'dealt to the table per generation, 4p / 5p', 'seat, measured per generation', 'played / deck'],
     TAGS.map((t) => { const s = p.supply.perTag[t], r = p.supply.representation[t]; return [t, s.cards, pct(s.value), s.permanentCards, f(s.firstPackPerGeneration), f(s.shownPerGenerationIfUndepleted), pct(s.pAtLeastOneShown),
-      `${f(s.dealtToTablePerGeneration[4])} / ${f(s.dealtToTablePerGeneration[5])}`, cell(p.funnel.shownPerGenerationByTag[t]), `${f(r.ratio)} [${f(r.ratioInterval[0])}, ${f(r.ratioInterval[1])}]`]; })));
+      `${f(s.dealtToTablePerGeneration[4])} / ${f(s.dealtToTablePerGeneration[5])}`, cell(p.funnel.shownPerGenerationByTag[t]), `${f(r.ratio)} ${rg(r.ratioInterval)}`]; })));
 
   // ---- 3
   const pos = D.positions;
@@ -111,13 +112,13 @@ export function renderMarkdown(p) {
   say('By tag, the share of cards carrying it at each pick, and picks 2 to 4 together against the deck share (ratio under 1: upstream players take that tag):');
   say(table(['tag', 'deck share', 'pick 1', 'pick 2', 'pick 3', 'pick 4', 'picks 2 to 4: seen / expected', 'ratio to deck share', 'shrunk toward 1'],
     TAGS.map((t) => { const l = D.laterPicksTagShare[t]; return [t, pct(l.deckShare), ...pos.map((q) => `${pct(q.tagShare[t].value)} (${q.tagShare[t].k}/${q.tagShare[t].n})`),
-      `${l.k} / ${f(l.expected, 1)}`, `${f(l.ratio)} [${f(l.ratioInterval[0])}, ${f(l.ratioInterval[1])}]`, f(l.shrunkRatio)]; })));
+      `${l.k} / ${f(l.expected, 1)}`, `${f(l.ratio)} ${rg(l.ratioInterval)}`, f(l.shrunkRatio)]; })));
   say('*Shrunk toward 1* is (seen + 10) / (expected + 10): the ratio a tool should use while the counts are this small. The 10 is a choice. ' +
     'Science, earth and space leave packs faster than the deck rate with intervals that exclude or touch 1; building and plant cards are what is left.');
   const up = D.upstreamPayoff.pooled;
   say(`**Does a player who already scores a tag strip it harder?** Pooled over all twelve tags, packs at picks 2 to 4 that had passed through a player holding a payoff for the tag carried it at ` +
     `${f(up.exposed.ratio)} of the deck rate (${up.exposed.hits} cards against ${f(up.exposed.expected, 1)} expected); packs that had not, at ${f(up.unexposed.ratio)} (${up.unexposed.hits} against ${f(up.unexposed.expected, 1)}). ` +
-    `Ratio of the two: ${f(D.upstreamPayoff.ratioOfRatios.value)} [${f(D.upstreamPayoff.ratioOfRatios.interval[0])}, ${f(D.upstreamPayoff.ratioOfRatios.interval[1])}] (a Poisson interval that treats every card-tag pair as independent, which overstates the precision). ` +
+    `Ratio of the two: ${f(D.upstreamPayoff.ratioOfRatios.value)} ${rg(D.upstreamPayoff.ratioOfRatios.interval)} (a Poisson interval that treats every card-tag pair as independent, which overstates the precision). ` +
     'No difference is visible. This is the "once the others see what I am doing" number and it is thin: six games, one seat, and the upstream player\'s holdings are read from what they had already played, not from their hand.');
   say(table(['tag', 'through a payoff holder: seen / expected', 'ratio', 'not: seen / expected', 'ratio'],
     TAGS.map((t) => { const b = D.upstreamPayoff.byTag[t]; return [t, `${b.exposed.hits} / ${f(b.exposed.expected, 1)}`, f(b.exposed.ratio), `${b.unexposed.hits} / ${f(b.unexposed.expected, 1)}`, f(b.unexposed.ratio)]; })));
@@ -181,6 +182,7 @@ export function renderMarkdown(p) {
     '0 is the final score. *Leader won* is how often the eventual winner had the most VP, or tied for it, at that point.');
   const parRow = (r) => [r.generationsBeforeEnd, cell(r.winner, 1), cell(r.median, 1), cell(r.lead, 1), pctCell(r.leaderWon)];
   for (const pc of ['all', '5', '4']) {
+    if (p.par.vp[pc].byGenerationsBeforeEnd.length === 0) continue;
     say(`${pc === 'all' ? 'All games' : `${pc} players`} (n = ${p.par.vp[pc].byGenerationsBeforeEnd[0].winner.n} games):`);
     say(table(['generations before the end', 'winner', 'table median', 'winner minus median', 'leader won'], p.par.vp[pc].byGenerationsBeforeEnd.map(parRow)));
   }
@@ -226,6 +228,7 @@ export function renderMarkdown(p) {
   // ---- 9
   const tb = p.table;
   const endTags = (t) => p.tagsAtEnd[t].all.all;
+  const affinities = TAGS.filter((t) => p.tagsAtEnd[t].all.payoff.n >= 10).map((t) => p.tagsAtEnd[t].all.payoff.value / p.tagsAtEnd[t].all.all.prior.value);
   say('## 9. Constants the tools guess, against what is measured',
     'Each row is a number written into `scripts/value.js` (`WEIGHTS`, or the typical player of `neutralContext` at the end of a game) beside the measurement that could replace it. ' +
     'Nothing here has been changed in the skill; whether to change it is a decision for whoever owns the model, and the bot comparisons in `FINDINGS.md` found the weights hard to improve by tuning.');
@@ -236,7 +239,7 @@ export function renderMarkdown(p) {
     ['`venusStepsPerGen`', W.venusStepsPerGen, cell(T.stepsPerGeneration.venus), `Venus reached its maximum in ${T.maximum.venus.n} of ${m.games} games`],
     ['`tempClosesEarly` (share of the game left when temperature is maxed)', W.tempClosesEarly, cell(T.temperatureMaxedWithShareOfGameLeft),
       `on average oceans close first here (${f(T.maximum.oceans.generationsBeforeEnd.value, 1)} generations before the end), then temperature (${f(T.maximum.temperature.generationsBeforeEnd.value, 1)}), then oxygen (${f(T.maximum.oxygen.generationsBeforeEnd.value, 1)}); the intervals overlap`],
-    ['`tagAffinity` (how much more of a tag its discount holder plays)', W.tagAffinity, `${f(Math.min(...TAGS.filter((t) => p.tagsAtEnd[t].all.payoff.n >= 10).map((t) => p.tagsAtEnd[t].all.payoff.value / p.tagsAtEnd[t].all.all.prior.value)))} to ${f(Math.max(...TAGS.filter((t) => p.tagsAtEnd[t].all.payoff.n >= 10).map((t) => p.tagsAtEnd[t].all.payoff.value / p.tagsAtEnd[t].all.all.prior.value)))}`,
+    ['`tagAffinity` (how much more of a tag its discount holder plays)', W.tagAffinity, affinities.length ? `${f(Math.min(...affinities))} to ${f(Math.max(...affinities))}` : 'too few holders',
       'holders of any payoff over the deck-random prior, tags with at least 10 holders (section 1); an upper bound on the causal effect'],
     ['`milestoneClaimProb` (a card that completes an open milestone gets it)', W.milestoneClaimProb, 'not measured',
       `but the window is: the third milestone is claimed in generation ${cell(C.milestones.bySlot[3], 1)}, and all three are gone in every game`],
@@ -265,7 +268,7 @@ export function renderMarkdown(p) {
       `+/-${f((J.all.payoff.interval[1] - J.all.payoff.interval[0]) / 4, 1)} takes about ${half(m.games)} more games. Power and city (under 10 holders) are sketches until then.`,
     `- Anything split by player count: ${m.gamesByPlayers[4]} four-player games so far; about ${half(m.gamesByPlayers[4])} more four-player games to halve those intervals, and until then the four-player rows should lean on the pooled ones (\`prior\` and \`shrunk\` in \`priors.json\`).`,
     `- Par (n = ${m.games} games): the winner's lead over the median one generation before the end is ${cell(p.par.vp.all.byGenerationsBeforeEnd[1].lead, 1)}; about ${half(m.games)} more games to halve it. "Leader won" at ${pctCell(p.par.vp.all.byGenerationsBeforeEnd[1].leaderWon)} is as wide as a share gets.`,
-    `- Depletion by pick position (${pos[0].packs} drafts in ${seatGames} games, one seat): the Jovian ratio is ${f(D.laterPicksTagShare.jovian.ratio)} [${f(D.laterPicksTagShare.jovian.ratioInterval[0])}, ${f(D.laterPicksTagShare.jovian.ratioInterval[1])}] on ${D.laterPicksTagShare.jovian.k} cards; ` +
+    `- Depletion by pick position (${pos[0].packs} drafts in ${seatGames} games, one seat): the Jovian ratio is ${f(D.laterPicksTagShare.jovian.ratio)} ${rg(D.laterPicksTagShare.jovian.ratioInterval)} on ${D.laterPicksTagShare.jovian.k} cards; ` +
       `about ${half(pos[0].packs)} more seat-drafts (${half(seatGames)} games with a recording seat) halve it. The upstream-payoff comparison is a ratio of two such ratios and needs the same again.`,
     `- Award outcomes (n = ${A.funderWon.n} funded awards): the funder's edge over the best rival is ${cell(A.funderVpNetOfBestRival)} VP; about ${half(m.games)} more games to halve it. By award or milestone name the draws are random and the samples are one to four: use the by-slot rows.`,
     `- Timing of requirement thresholds and track maxima (n = ${m.games}): known to about +/-1 generation; about ${half(m.games)} more games for +/-0.5.`,

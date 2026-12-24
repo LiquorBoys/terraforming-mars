@@ -202,9 +202,11 @@ export function readRecord(file) {
   const raw = fs.readFileSync(file);
   return JSON.parse(file.endsWith('.gz') ? zlib.gunzipSync(raw) : raw);
 }
+/** Every record of a league directory (`<dir>/games/*.json.gz`, or the records directly in `dir`), oldest first. */
 export function readLeague(dir) {
-  const files = fs.readdirSync(path.join(dir, 'games')).filter((f) => /\.json(\.gz)?$/.test(f)).sort();
-  return files.map((f) => readRecord(path.join(dir, 'games', f))).sort((a, b) => String(a.summary.createdAt).localeCompare(String(b.summary.createdAt)));
+  const games = fs.existsSync(path.join(dir, 'games')) ? path.join(dir, 'games') : dir;
+  const files = fs.readdirSync(games).filter((f) => /^g.*\.json(\.gz)?$/.test(f)).sort();
+  return files.map((f) => readRecord(path.join(games, f))).sort((a, b) => String(a.summary.createdAt).localeCompare(String(b.summary.createdAt)));
 }
 /** "-4:r:titanium: -19:r:mc:" -> {titanium: 4, megacredits: 19}; "0" -> {}. */
 export function parsePayment(s) {
@@ -360,7 +362,7 @@ function representation(recs, deck) {
     const k = played.filter((c) => carries(c, tag)).length;
     const share = deck.filter((c) => carries(c, tag)).length / deck.length;
     const p = shareParam(k, played.length, `project cards in all tableaus at game end that carry the tag, over all project cards played`, SRC_SUMMARY);
-    out[tag] = {...p, deckShare: r3(share), ratio: r2(p.value / share), ratioInterval: p.interval.map((x) => r2(x / share))};
+    out[tag] = {...p, deckShare: r3(share), ratio: r2(p.value / share), ratioInterval: p.interval ? p.interval.map((x) => r2(x / share)) : null};
   }
   return out;
 }
@@ -492,6 +494,8 @@ function par(recs) {
   const out = {};
   for (const [pc, group] of Object.entries(groupsByCount(recs))) {
     const byGen = [], fromEnd = [];
+    out[pc] = {byGeneration: byGen, byGenerationsBeforeEnd: fromEnd};
+    if (group.length === 0) continue;
     const maxLen = Math.max(...group.map((r) => r.summary.generations));
     for (let g = 1; g <= maxLen; g++) {
       const rs = group.filter((r) => r.summary.generations >= g);
@@ -514,7 +518,6 @@ function par(recs) {
         lead: meanParam(w.map((x, i) => x - m[i]), 'winner minus table median, per game', src),
         leaderWon: shareParam(leaderWins, group.length, 'games in which the eventual winner had the most VP (or tied for it) at that point', src)});
     }
-    out[pc] = {byGeneration: byGen, byGenerationsBeforeEnd: fromEnd};
   }
   // A split by player count with few games should lean on all games pooled.
   for (const pc of ['4', '5']) for (const key of ['byGeneration', 'byGenerationsBeforeEnd']) out[pc][key].forEach((row, i) => {
@@ -714,9 +717,8 @@ export function parseDrafts(events) {
       // prompt and a "» us +6 (worth ...)" line under each card: the model's net in the seat's own context.
       const cards = [];
       for (let j = i + 1; j < lines.length; j++) {
-        if (/^\s+- /.test(lines[j])) {
-          if (!/ DISABLED( |$)/.test(lines[j])) cards.push(lines[j].trim().slice(2).split(' $')[0].trim());
-        } else if (/^\s+» /.test(lines[j])) {
+        if (/^\s+- /.test(lines[j])) cards.push(lines[j].trim().slice(2).split(' $')[0].trim());
+        else if (/^\s+» /.test(lines[j])) {
           const us = lines[j].match(/» us ([+-]?\d+)/);
           if (us && cards.length) shownNet[cards[cards.length - 1]] = Number(us[1]);
         } else if (!/^\s+(MODEL |\(no model lines)/.test(lines[j])) break;
@@ -898,7 +900,7 @@ function depletion(drafts, deck, payoff) {
     const share = deck.filter((c) => carries(c, t)).length / deck.length;
     const k = later.filter((c) => DB[c] && carries(DB[c], t)).length;
     const p = shareParam(k, later.length, 'cards in the packs at picks 2, 3 and 4 that carry the tag', src);
-    return [t, {...p, deckShare: r3(share), expected: r2(later.length * share), ratio: r2(k / later.length / share), ratioInterval: p.interval.map((x) => r2(x / share)),
+    return [t, {...p, deckShare: r3(share), expected: r2(later.length * share), ratio: r2(k / later.length / share), ratioInterval: p.interval ? p.interval.map((x) => r2(x / share)) : null,
       prior: {value: 1, basis: 'rule: no depletion, the deck share'},
       // (seen + K) / (expected + K): a ratio pulled toward 1 with the weight of K expected cards. K = 10 is a choice.
       shrunkRatio: r2((k + SHRINK_CARDS) / (later.length * share + SHRINK_CARDS))}];
