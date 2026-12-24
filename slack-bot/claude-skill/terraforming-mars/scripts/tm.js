@@ -312,6 +312,20 @@
         break;
       case 'initialCards':
         L.push(head + ' — use `initial`');
+        // Milestones that count tags or card types, against what is on offer: in one audited game two power cards
+        // were discarded 29 seconds in and the milestone they would have completed went to a rival.
+        if (T.v && isNode) {
+          try {
+            const R = require('./report.js'), offer = {};
+            for (const o of wf.options) {
+              const title = t(o).toLowerCase();
+              const kind = title.includes('corporation') ? 'corporations' : title.includes('prelude') ? 'preludes' : title.includes('ceo') ? undefined : 'projects';
+              if (kind && Array.isArray(o.cards)) offer[kind] = {names: o.cards.map((c) => c.name), max: kind === 'projects' ? undefined : o.max};
+            }
+            const lines = R.openingMilestoneLines(R.openingMilestones(T.v, offer, T.cardDef, require('../references/ma-effects.json').milestones));
+            if (lines.length) L.push(`${pad}  MILESTONES THIS OFFER BUILDS TOWARD (5 VP for 8 M€; what each offered card would supply):`, ...lines.map((l) => `${pad}    ${l}`));
+          } catch (e) { L.push(`${pad}  (no milestone lines: ${e.message})`); }
+        }
         wf.options.forEach((o, i) => L.push(T.render(o, `${path}#${i}`, depth + 1)));
         break;
       case 'card': {
@@ -417,9 +431,12 @@
     const v = await T.state();
     const g = v.game, p = v.thisPlayer, ex = g.gameOptions?.expansions || {};
     const L = [];
-    const steps = (8 - g.temperature) / 2 + (14 - g.oxygenLevel) + (9 - g.oceans);
+    // The tracks' maxima depend on the board (clock.js `maxima`); pasted into a browser there is no clock.js, and
+    // the two figures that need them are left out sooner than guessed.
+    const clk = isNode ? require('./clock.js') : undefined, mx = clk?.maxima(g);
     const venus = ex.venus ? ` venus ${g.venusScaleLevel}%` : '';
-    L.push(`GEN ${g.generation} phase ${g.phase} | temp ${g.temperature}C o2 ${g.oxygenLevel}% oceans ${g.oceans}/9${venus} | ${steps} global steps left (excl. venus) | deck ${g.deckSize}${g.isTerraformed ? ' | TERRAFORMED' : ''}`);
+    L.push(`GEN ${g.generation} phase ${g.phase} | temp ${g.temperature}C o2 ${g.oxygenLevel}% oceans ${g.oceans}${mx ? '/' + mx.oceans : ''}${venus}` +
+      `${clk ? ` | ${clk.stepsLeft(g)} global steps left (excl. venus${mx.temperature === clk.maxima().temperature ? '' : `; this board's tracks end at ${mx.temperature}C ${mx.oxygen}% ${mx.oceans} oceans`})` : ''} | deck ${g.deckSize}${g.isTerraformed ? ' | TERRAFORMED' : ''}`);
     const res = (o) => `MC ${o.megacredits}(+${o.megacreditProduction}) St ${o.steel}(+${o.steelProduction}) Ti ${o.titanium}(+${o.titaniumProduction}) Pl ${o.plants}(+${o.plantProduction}) En ${o.energy}(+${o.energyProduction}) He ${o.heat}(+${o.heatProduction})`;
     const tags = (o) => Object.entries(o.tags || {}).filter(([, n]) => n).map(([t, n]) => `${t}${n}`).join(' ');
     const vp = (o) => {
@@ -432,6 +449,7 @@
     L.push(`  ${res(p)} | steel worth ${p.steelValue} ti worth ${p.titaniumValue} | cities ${p.citiesCount}${ex.colonies ? ` colonies ${p.coloniesCount} fleet ${p.fleetSize} trades ${p.tradesThisGeneration}` : ''}`);
     L.push(`  tags: ${tags(p)} | actions taken this turn ${p.actionsTakenThisRound} | blue actions used: ${p.actionsThisGeneration.join(', ') || '-'}`);
     L.push(`  tableau: ${tableau(p)}`);
+    { const note = T.draftNote?.(); if (note) L.push(`  ${note}`); }
     if (hand) {
       L.push(`HAND (${v.cardsInHand.length}):`);
       let worth = new Map();
@@ -708,7 +726,9 @@ Watchers (one long-lived process, polls the tiny /api/waitingfor endpoint):
   watch-go <file.json> [maxSec] [ms] [--decline-offers]  wait for our action menu, run the batch steps in file
                                 (renamed *.used.json); other prompts -> UNKNOWN PROMPT; exit 3 = no file
   autopilot <tree.json> [maxSec] [ms]  run the per-gen decision tree (draft/buy/guarded rules) until it has no
-                                answer or a wake event: NEEDS DECISION | EVENT | NEW GEN | FOLLOW-UP | GAME END
+                                answer or a wake event: NEEDS DECISION | EVENT | NEW GEN | FOLLOW-UP | STOPPED | GAME END
+  autopilot-stop                stop this seat's running autopilot: it exits with STOPPED at its next poll (a rule
+                                already running finishes first). Run it BEFORE launching a replacement tree
   batch '<json steps>'          steps: [cmd,args..] | ["if-pending","re",cmd,..] | ["guard","js expr"]; "a|b" = alternatives
   use <player-url>              set current seat (saved)
 Actions (main menu):
@@ -753,7 +773,7 @@ Follow-ups (pending input is itself the prompt):
       const file = path.join(CACHE, `genstart-${T.pid}.json`);
       let rec = {}; try { rec = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first look */ }
       if (rec[g.generation] === undefined) {
-        rec[g.generation] = Math.max(0, (8 - g.temperature) / 2) + Math.max(0, 14 - g.oxygenLevel) + Math.max(0, 9 - g.oceans);
+        rec[g.generation] = require('./clock.js').stepsLeft(g);
         fs.writeFileSync(file, JSON.stringify(rec));
       }
       g.stepsAtGenerationStart = rec[g.generation];
@@ -763,6 +783,12 @@ Follow-ups (pending input is itself the prompt):
     const since = T.held?.[name], gen = T.v?.game?.generation;
     return since !== undefined && gen - since >= 2 ? ` [IN HAND SINCE GEN ${since}: play it, plan it, or sell it]` : '';
   };
+  // Picks made in each generation's draft and the ones the purchase left out, per seat (see recordPurchase).
+  const draftFile = () => path.join(CACHE, `draft-${T.pid}.json`);
+  T.draftRecord = () => { try { return JSON.parse(fs.readFileSync(draftFile(), 'utf8')); } catch { return undefined; } };
+  T.draftWord = () => (T.v?.game?.gameOptions?.draftVariant === false ? 'dealt' : 'drafted');
+  T.draftNote = () => { try { return require('./driver.js').draftLine(T.draftRecord(), T.draftWord()); } catch { return undefined; } };
+  const stopFile = () => path.join(CACHE, `autopilot-stop-${T.pid}.json`);
   const writeAtomic = (f, data) => {
     const tmp = `${f}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, data);
@@ -809,9 +835,9 @@ Follow-ups (pending input is itself the prompt):
     const J = (s) => (s ? JSON.parse(s) : undefined);
     // --compact (any command): shorter card text, opponent tableaus as counts, one-line colonies.
     if (a.includes('--compact')) { T.compact = true; a.splice(a.indexOf('--compact'), 1); }
-    const needState = !['brief', 'wait', 'log', 'cards', 'help', 'refreshdb', 'turn', 'waitturn', 'prewatch', 'watch'].includes(cmd);
+    const needState = !['brief', 'wait', 'log', 'cards', 'help', 'refreshdb', 'turn', 'waitturn', 'prewatch', 'watch', 'autopilot-stop'].includes(cmd);
     // The card db (~700 KB JSON) is only needed to render cards; skip it for commands that never do.
-    if (!['log', 'wait', 'waitturn', 'prewatch', 'watch', 'map', 'board', 'seats', 'plan'].includes(cmd)) await T.loadDb();
+    if (!['log', 'wait', 'waitturn', 'prewatch', 'watch', 'map', 'board', 'seats', 'plan', 'autopilot-stop'].includes(cmd)) await T.loadDb();
     if (needState) await T.state();
     { const state0 = T.state; T.state = async (...x) => { const v = await state0(...x); T.trackHand(); T.trackGen(); return v; }; if (T.v) { T.trackHand(); T.trackGen(); } }
     const pendingText = () => (T.v.waitingFor ? T.render(T.v.waitingFor) : 'no pending input (waiting for others)');
@@ -948,7 +974,7 @@ Follow-ups (pending input is itself the prompt):
         // At our action menu the FIRST rule whose guard is true and that hasn't run this gen (unless repeat) runs as a
         // batch. Guard vars: gen phase temp o2 oceans venus tr mc st ti pl en he mcp hand pending steps vp done(id)
         // opp.<color>.{mc,vp,tr,pl,hand} acts (actions taken this turn). No rule -> exit NEEDS DECISION.
-        // Exits: NEEDS DECISION | EVENT | NEW GEN | UNKNOWN PROMPT | FOLLOW-UP | BATCH STOPPED | GAME END | TIMEOUT.
+        // Exits: NEEDS DECISION | EVENT | NEW GEN | UNKNOWN PROMPT | FOLLOW-UP | BATCH STOPPED | STOPPED | GAME END | TIMEOUT.
         const file = a[0];
         if (!file || !fs.existsSync(file)) { out = 'ERROR: autopilot needs a tree file'; break; }
         let tree;
@@ -970,7 +996,7 @@ Follow-ups (pending input is itself the prompt):
         const env = () => {
           const e = guardEnv(T.v), g = T.v.game;
           newGen();
-          e.steps = Math.max(0, (8 - g.temperature) / 2) + Math.max(0, 14 - g.oxygenLevel) + Math.max(0, 9 - g.oceans);
+          e.steps = require('./clock.js').stepsLeft(g);
           e.vp = T.v.thisPlayer.victoryPointsBreakdown?.total;
           e.acts = T.v.thisPlayer.actionsThisGeneration?.length ?? 0;
           e.done = (id) => st.done.includes(id);
@@ -998,8 +1024,12 @@ Follow-ups (pending input is itself the prompt):
           return null;
         };
         const h0 = health(); if (h0) { out = `${h0} (already at start: re-plan before running)`; break; }
+        // `autopilot-stop` asks a running loop to exit; a request older than this launch is not for this loop.
+        const startedAt = Date.now();
+        const stopAsked = () => { try { return require('./driver.js').stopDue(JSON.parse(fs.readFileSync(stopFile(), 'utf8')), startedAt); } catch { return false; } };
         const r = await T.poll(Number(a[1] || 3000), Number(a[2] || 1500), async (v) => {
           const g = v.game;
+          if (stopAsked()) return 'STOPPED (autopilot-stop was run; this tree plays nothing further)';
           if (g.phase === 'end') return 'GAME END';
           if (tree.until && g.generation > tree.until) return 'NEW GEN';
           if (g.gameAge !== age) { // something happened: scan rivals' new log lines for wake events
@@ -1028,7 +1058,8 @@ Follow-ups (pending input is itself the prompt):
             const b = tree.buy; if (!b) return `NEEDS DECISION (buy)\n${pend.split('\n').slice(0, 8).join('\n')}`;
             const names = wf.cards.map((c) => c.name); let mc = v.thisPlayer.megacredits; const buy = [];
             for (const n of b.cards || []) if (names.includes(n) && buy.length < (b.max ?? wf.max) && mc - 3 >= (b.keep ?? 0)) { buy.push(n); mc -= 3; }
-            await dispatch('pick', buy); acted.push(`buy: ${buy.join(', ') || 'none'} (offered ${names.join(', ')})`); return null;
+            const res = String(await dispatch('pick', buy)), left = res.split('\n').find((x) => / AND NOT BOUGHT /.test(x));
+            acted.push(`buy: ${buy.join(', ') || 'none'} (offered ${names.join(', ')})${left ? ' | ' + left : ''}`); return null;
           }
           if (/Take your (first|next) action/.test(pend)) {
             newGen();
@@ -1039,7 +1070,11 @@ Follow-ups (pending input is itself the prompt):
             acted.push(`rule ${rule.id}: ${res.split('\n').filter((x) => !/^guard ok/.test(x)).join(' | ')}`);
             if (/BATCH STOPPED/.test(res)) return `BATCH STOPPED (rule ${rule.id})`;
             const p2 = T.v.waitingFor ? T.render(T.v.waitingFor) : '';
-            if (p2 && !/Take your (first|next) action/.test(p2)) return `FOLLOW-UP (rule ${rule.id})\n${p2.split('\n').slice(0, 10).join('\n')}`;
+            // When the rule's pass was the last of the generation, the prompt that is open now is the next
+            // generation's draft or purchase, not a follow-up of the rule: the loop answers it from the tree, or
+            // reports NEW GEN. It used to exit here, and the draft the tree was written to cover woke the seat.
+            const nextGen = T.v.game.generation !== g.generation;
+            if (p2 && !nextGen && !/Take your (first|next) action/.test(p2)) return `FOLLOW-UP (rule ${rule.id})\n${p2.split('\n').slice(0, 10).join('\n')}`;
             return null;
           }
           return `UNKNOWN PROMPT\n${pend.split('\n').slice(0, 10).join('\n')}`;
@@ -1053,6 +1088,13 @@ Follow-ups (pending input is itself the prompt):
         } catch { /* snapshot is best-effort */ }
         out = [`${r ?? 'TIMEOUT'}`, ...acted.map((x) => `  ${x}`),
           `GEN ${g.generation} ${g.phase} | temp ${g.temperature} o2 ${g.oxygenLevel} oceans ${g.oceans} | TR ${p.terraformRating} VP ${p.victoryPointsBreakdown?.total} MC ${p.megacredits}(+${p.megacreditProduction}) pl ${p.plants} he ${p.heat}`].join('\n');
+        break;
+      }
+      case 'autopilot-stop': {
+        // The seat cannot kill a process it launched (its sandbox blocks pkill), and in the 2026-12-06 game a tree it
+        // had already replaced played on. The request is a file the loop reads on every poll.
+        fs.writeFileSync(stopFile(), JSON.stringify({at: Date.now()}));
+        out = 'STOP REQUESTED: an autopilot running for this seat exits with STOPPED at its next poll (a second or two); a rule already running finishes first. Read its exit summary before launching the next tree.';
         break;
       }
       case 'brief': out = await T.brief({hand: !a.includes('--nohand'), opp: !a.includes('--noopp')}); break;
@@ -1178,7 +1220,27 @@ ${fs.readFileSync(f, 'utf8')}` :
               `gen ${T.v.game.generation} -> ${m[1]}: ${passed.join(', ')} (kept: ${a.join(', ')})\n`);
           }
         } catch (e) { /* never block a pick on bookkeeping */ }
-        out = await T.pick(a); break;
+        // The purchase that ends the research phase: which of this generation's picks are not being bought, with
+        // the model's net for each, read before the view changes. Eleven of 24 picks were never bought in one game.
+        let purchase;
+        try {
+          const wf = T.v && T.v.waitingFor, g = T.v?.game;
+          if (wf?.type === 'card' && g?.phase === 'research' && g.generation > 1 && /to buy|cannot afford any cards/i.test(T.msg(wf.title))) {
+            const offered = wf.cards.map((c) => c.name);
+            let nets = new Map();
+            try { nets = new Map(require('./value.js').draftLines(T.v, offered).map((r) => [r.name, r.us.net])); } catch { /* names without numbers */ }
+            purchase = {gen: g.generation, offered, nets};
+          }
+        } catch { /* never block a purchase on bookkeeping */ }
+        out = await T.pick(a);
+        if (purchase && /^OK/.test(out)) {
+          try {
+            const r = require('./driver.js').recordPurchase(T.draftRecord(), purchase.gen, purchase.offered, a, (n) => purchase.nets.get(n), T.draftWord());
+            fs.writeFileSync(draftFile(), JSON.stringify(r.rec));
+            if (r.line) out += '\n' + r.line;
+          } catch { /* a read-only cache must not break the command */ }
+        }
+        break;
       }
       case 'amount': out = await T.amount(a[0]); break;
       case 'player': out = await T.player(a[0]); break;
@@ -1187,7 +1249,14 @@ ${fs.readFileSync(f, 'utf8')}` :
       case 'colony': out = await T.colony(a[0]); break;
       case 'party': out = await T.party(a[0]); break;
       case 'delegate': out = await T.delegate(a[0]); break;
-      case 'pay': out = await T.pay(/^\{/.test(a[0]) ? J(a[0]) : a[0]); break;
+      case 'pay': {
+        // Only a payment prompt takes a payment (see notPayable in driver.js): a pay step after a play that paid
+        // for itself used to be sent to the action menu and stop the batch.
+        if (!T.v) await T.state();
+        const wf = T.v.waitingFor, no = require('./driver.js').notPayable(wf, wf ? T.msg(wf.title) : '', T.inBatch);
+        out = no ?? await T.pay(/^\{/.test(a[0]) ? J(a[0]) : a[0]);
+        break;
+      }
       case 'initial': out = await T.initial(J(a[0])); break;
       case 'send': out = await T.send(J(a[0])); break;
       default: out = `unknown command ${cmd}\n\n${HELP}`;
@@ -1197,9 +1266,10 @@ ${fs.readFileSync(f, 'utf8')}` :
     // Things the skill asks for at fixed moments, pushed into the output at those moments instead of
     // being left to memory. In the first games against people the seats skipped the per-generation
     // Analyst and Planner and the per-turn stock check entirely.
+    // Returns the notice lines and, for each notice, a phrase for the pointer line (see layout in driver.js).
     const reminders = () => {
-      if (!T.v?.game || T.v.game.phase === 'end') return '';
-      const L = [];
+      const L = [], P = [];
+      if (!T.v?.game || T.v.game.phase === 'end') return {lines: L, pointers: P};
       try {
         const file = path.join(CACHE, 'seen.json');
         let seen = {}; try { seen = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first call */ }
@@ -1215,8 +1285,10 @@ ${fs.readFileSync(f, 'utf8')}` :
         const now = gen > was.gen ? {gen, shown: 0} : was;
         if (DRIVER.includes(cmd) && now.shown < 3) {
           now.shown += 1; seen[T.pid] = now; fs.writeFileSync(file, JSON.stringify(seen));
-          if (gen === 1) L.push('=== NEW GAME: do SKILL.md "Start gate" steps 1-5 before the first game action, and say "gate done" ===');
-          else {
+          if (gen === 1) {
+            L.push('=== NEW GAME: do SKILL.md "Start gate" steps 1-5 before the first game action, and say "gate done" ===');
+            P.push('NEW GAME: start gate steps 1-5 before the first action');
+          } else {
             let late = false;
             try { late = require('./endgame.js').stage(T.v).stage !== 'earlier'; } catch { /* no forecast: leave the line out */ }
             L.push(`=== GENERATION ${gen} has started: the gen-start routine is due (notice ${now.shown} of 3) ===`,
@@ -1225,6 +1297,7 @@ ${fs.readFileSync(f, 'utf8')}` :
               '  3. synergy "<pack cards>" once per draft pack.',
               ...(late ? ['  4. endgame: this is one of the last two generations by this table\'s history.'] : []),
               '  Answer any open prompt first; do the routine while the table drafts.');
+            P.push(`generation ${gen} routine due: races, clock, schedule${late ? ', endgame' : ''}`);
           }
         }
       } catch { /* a read-only cache must not break the command */ }
@@ -1232,17 +1305,30 @@ ${fs.readFileSync(f, 'utf8')}` :
         const wf = T.v.waitingFor;
         if (wf && ['pending', 'turn', 'waitturn', 'brief'].includes(cmd) && /Take your (first|next) action/.test(t(wf))) {
           const flags = require('./report.js').stocks(T).split('\n').filter((l) => l.includes('!!'));
-          if (flags.length) L.push('STOCK ALERTS (act on these first, see "Main agent per turn"):', ...flags.map((l) => '  ' + l.trim()));
+          if (flags.length) {
+            L.push('STOCK ALERTS (act on these first, see "Main agent per turn"):', ...flags.map((l) => '  ' + l.trim()));
+            P.push(`${flags.length} STOCK ALERT${flags.length > 1 ? 'S' : ''}: act on ${flags.length > 1 ? 'them' : 'it'} first`);
+          }
           const st = require('./endgame.js').stage(T.v);
-          if (st.stage === 'last') L.push(`!! LAST GENERATION by this table's history (${st.text}). Run \`endgame\` now and follow its order; production and engine cards are worth nothing from here.`);
-          else if (st.stage === 'penultimate') L.push(`!! ONE MORE GENERATION after this by this table's history (${st.text}). Run \`endgame\`: it compares spending now with banking for the last generation.`);
+          if (st.stage === 'last') {
+            L.push(`!! LAST GENERATION by this table's history (${st.text}). Run \`endgame\` now and follow its order; production and engine cards are worth nothing from here.`);
+            P.push('LAST GENERATION by table history: run endgame');
+          } else if (st.stage === 'penultimate') {
+            L.push(`!! ONE MORE GENERATION after this by this table's history (${st.text}). Run \`endgame\`: it compares spending now with banking for the last generation.`);
+            P.push('ONE MORE GENERATION by table history: run endgame');
+          }
         }
       } catch { /* no card db, or nothing to report */ }
-      return L.length ? L.join('\n') + '\n\n' : '';
+      return {lines: L, pointers: P};
     };
     // Notices go first and the command's own result last: a refusal (ERROR, NOT PASSED) must be the final line,
-    // because the seat habitually reads results through `tail`.
+    // because the seat habitually reads results through `tail`. For the same reason a notice is named again in one
+    // pointer line at the end (before the refusal, when there is one): through `tail` the block above is never seen.
     const result = await dispatch(cmd, a);
-    console.log((typeof result === 'string' ? reminders() : '') + result);
+    if (typeof result !== 'string') { console.log(result); return; }
+    const note = reminders();
+    let text;
+    try { text = require('./driver.js').layout(note.lines, note.pointers, result); } catch { text = (note.lines.length ? note.lines.join('\n') + '\n\n' : '') + result; }
+    console.log(text);
   })().catch((e) => { console.log('ERROR: ' + e.message); process.exitCode = 1; });
 })();

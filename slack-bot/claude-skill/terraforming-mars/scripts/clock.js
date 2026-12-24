@@ -28,7 +28,28 @@ const HISTORY = [
   {upTo: 22, left: 3, text: 'all 5 times there were exactly two more generations after it'},
   {upTo: 28, left: 4.2, text: 'of 21 times, 15 had two or three more generations after it and 6 had more'},
 ];
-const stepsLeft = (s) => Math.max(0, (8 - s.temperature) / 2) + Math.max(0, 14 - (s.oxygen ?? s.oxygenLevel)) + Math.max(0, 9 - s.oceans);
+/**
+ * The top of each global track on this game's board, and where two of its bonuses sit: {temperature, oxygen,
+ * oceans, venus, o2Bonus (the oxygen level that raises the temperature), venusTr}.
+ *
+ * The engine keys them on the board alone (src/common/boards/GlobalParameterMaximums.ts and
+ * src/server/boards/GlobalParameterTracks.ts): the official Amazonis Planitia has longer tracks (14 C, 18%, 11
+ * oceans, Venus 33%); every other board, the fan-made "Amazonis Planitia Fan" included, has the standard ones.
+ * Every script reads the maxima here; nothing else may hard-code them.
+ */
+function maxima(game) {
+  const board = String(game?.gameOptions?.boardName ?? '').toLowerCase(); // saved games from before 2026 carry lower-case names
+  return board === 'amazonis planitia' ? {temperature: 14, oxygen: 18, oceans: 11, venus: 33, o2Bonus: 11, venusTr: 22} :
+    {temperature: 8, oxygen: 14, oceans: 9, venus: 30, o2Bonus: 8, venusTr: 16};
+}
+/** Steps left on each Mars track: {temperature, oxygen, oceans}. `s` is a game, or one entry of `globalsPerGeneration`. */
+const trackSteps = (s, max = maxima(s)) => ({temperature: Math.max(0, (max.temperature - s.temperature) / 2),
+  oxygen: Math.max(0, max.oxygen - (s.oxygen ?? s.oxygenLevel)), oceans: Math.max(0, max.oceans - s.oceans)});
+/**
+ * Terraforming steps left (temperature, oxygen, oceans). `s` is a game, whose board gives the maxima, or anything
+ * else with the three levels, for which `max` must be passed unless the board is a standard one.
+ */
+const stepsLeft = (s, max = maxima(s)) => { const l = trackSteps(s, max); return l.temperature + l.oxygen + l.oceans; };
 /**
  * Generations left in the game, the current one included, as this table's history has it. The history is keyed
  * on the steps left when a generation STARTED; steps closed during it do not bring the end nearer by this measure.
@@ -39,8 +60,9 @@ const stepsLeft = (s) => Math.max(0, (8 - s.temperature) / 2) + Math.max(0, 14 -
  * false then.
  */
 function tableForecast(game) {
-  const per = game.globalsPerGeneration || [];
-  const known = game.stepsAtGenerationStart ?? (game.generation > 1 && per[game.generation - 2] ? stepsLeft(per[game.generation - 2]) : game.generation === 1 ? 42 : undefined);
+  const per = game.globalsPerGeneration || [], max = maxima(game);
+  const atOpening = stepsLeft({temperature: -30, oxygenLevel: 0, oceans: 0}, max); // 42, or 51 on Amazonis Planitia
+  const known = game.stepsAtGenerationStart ?? (game.generation > 1 && per[game.generation - 2] ? stepsLeft(per[game.generation - 2], max) : game.generation === 1 ? atOpening : undefined);
   const atStart = known ?? stepsLeft(game);
   const row = HISTORY.find((h) => atStart <= h.upTo);
   // Above 28 steps the history is too spread for a table; a line fitted to the same games (error about one generation).
@@ -51,7 +73,9 @@ function tableForecast(game) {
 
 function clock(T) {
   const v = T.v, g = v.game, me = v.thisPlayer.color;
-  const left = {temperature: Math.max(0, (8 - g.temperature) / 2), oxygen: Math.max(0, 14 - g.oxygenLevel), oceans: Math.max(0, 9 - g.oceans)};
+  const max = maxima(g), left = trackSteps(g, max);
+  // Steps left on a track at the moment its bonus fires: the oxygen level that raises the temperature, and 0 C, which places an ocean.
+  const o2BonusAt = max.oxygen - max.o2Bonus, oceanBonusAt = max.temperature / 2;
   const wgt = !!g.gameOptions?.solarPhaseOption;
   // Stock is usable later this gen in drafting/research too (production already ran); only passed players are out, and only during the action phase.
   const actionPhase = ['action', 'drafting', 'research'].includes(g.phase);
@@ -96,8 +120,8 @@ function clock(T) {
       });
       const o2Before = l.oxygen, tBefore = l.temperature;
       l.temperature -= heat + act.temperature; l.oxygen -= plants + act.oxygen; l.oceans -= act.oceans;
-      if (o2Before > 6 && l.oxygen <= 6) l.temperature -= 1; // 8% oxygen bonus step
-      if (tBefore > 4 && l.temperature <= 4) l.oceans -= 1; // 0°C ocean bonus
+      if (o2Before > o2BonusAt && l.oxygen <= o2BonusAt) l.temperature -= 1; // oxygen bonus step (8%, or 11% on Amazonis Planitia)
+      if (tBefore > oceanBonusAt && l.temperature <= oceanBonusAt) l.oceans -= 1; // 0°C ocean bonus
       if (wgt && !first) hand += 1;
       const order = () => Object.keys(l).filter((t) => l[t] > 0).sort((a, b) => SP[a] - SP[b]);
       for (; hand >= 1 && order().length; hand -= 1) { const t = Object.keys(l).sort((a, b) => l[b] - l[a])[0]; l[t] -= 1; }
@@ -113,8 +137,9 @@ function clock(T) {
   L.push('  SP cash counts only in the closing gen. Production growth and our own plays are not modelled: err early.');
   const h = tableForecast(g);
   L.push(`THIS TABLE'S HISTORY (14 games): ${h.text}. Expect the last generation to be ${h.lastGen}.`);
+  if (max.temperature !== maxima().temperature) L.push(`  This board's tracks are longer (${max.temperature}C, ${max.oxygen}%, ${max.oceans} oceans). The history was counted on standard tracks: a rougher guide here.`);
   L.push('  When the two forecasts disagree, plan for the EARLIER one: the capacity forecast said "likely 10" at the start of the final generation of a 9-generation game.');
   return L.join('\n');
 }
 
-module.exports = {clock, tableForecast, stepsLeft};
+module.exports = {clock, tableForecast, stepsLeft, trackSteps, maxima};
