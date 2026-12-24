@@ -42,9 +42,10 @@ const WEIGHTS = {
   vpEnd: 12,
 
   // --- length of the game -------------------------------------------------------------------------------------
-  // Last generation expected before any evidence, by number of players. Default from the six recorded league
-  // games with these expansions: 4 players 9, 9, 12; 5 players 8, 8, 10.
-  lastGenPrior: {1: 12, 2: 11, 3: 10, 4: 9.5, 5: 8.5, 6: 8},
+  // Last generation expected before any evidence, by number of players. Only neutralContext and the fallback
+  // estimate read it; a real view uses the table's history in clock.js. Default 8.5 for 4 and 5 players: the 14
+  // recorded games ran 7 to 12 generations, median 8.5.
+  lastGenPrior: {1: 12, 2: 11, 3: 9.5, 4: 8.5, 5: 8.5, 6: 8},
   // The driver's clock.js forecast is trusted in proportion (generation / prior last generation)^this. Default 1:
   // the clock ignores production growth, so it is useless in generation 1 and good near the end.
   clockTrustPower: 1,
@@ -197,6 +198,15 @@ function cardOf(name) {
 function setOverrides(o) {
   OVERRIDES = o;
 }
+let MA;
+// Milestone and award definitions extracted from the engine: {milestones: {name: {threshold, tags, description}},
+// awards: {name: {tags, description}}}. Empty when the file is absent.
+function maDefs() {
+  if (!MA) {
+    try { MA = require(path.join(__dirname, '..', 'references', 'ma-effects.json')); } catch { MA = {milestones: {}, awards: {}}; }
+  }
+  return MA;
+}
 // Share of the friends' project deck carrying each tag (and 'event' for the card type, 'requirement' for cards
 // with any requirement), for pricing tag discounts.
 function tagShare() {
@@ -346,8 +356,25 @@ function makeContext(partial = {}) {
   };
 }
 
-// The last generation, estimated from the driver's capacity forecast (clock.js) blended with the prior for this
-// number of players. Early on the prior dominates, because the forecast does not model production growth.
+// Production phases still to come and the last generation: {gensLeft, lastGen, source}.
+//
+// From the table's own history (clock.js `tableForecast`, generations left with the current one included), which
+// every module shares. The capacity forecast blended with the prior is only the fallback for a view after
+// generation 1 that lacks `globalsPerGeneration`, which the history is keyed on.
+function gensLeftOf(view) {
+  const g = view.game;
+  if (g.phase === 'end') return {gensLeft: 0, lastGen: g.generation, source: 'end'};
+  const clock = require('./clock.js');
+  if (typeof clock.tableForecast === 'function' && (g.generation === 1 || Array.isArray(g.globalsPerGeneration))) {
+    const f = clock.tableForecast(g);
+    return {gensLeft: Math.max(0, f.left - 1), lastGen: g.generation + Math.max(0, f.left - 1), source: 'table'};
+  }
+  const lastGen = estimateLastGen(view);
+  return {gensLeft: Math.max(0, lastGen - g.generation), lastGen, source: 'capacity'};
+}
+
+// The last generation from the driver's capacity forecast (the FORECAST line of clock.js) blended with the prior
+// for this number of players; early on the prior dominates, because that forecast ignores production growth.
 function estimateLastGen(view) {
   const g = view.game.generation, n = view.players.length;
   const prior = WEIGHTS.lastGenPrior[n] ?? 9;
@@ -368,6 +395,36 @@ function estimateLastGen(view) {
   return Math.max(g, last);
 }
 
+// Where `color` stands on each open milestone and each award, from the view's scores:
+// {milestones: [{name, score, need, threshold, tags, claimable}], awards: [{name, score, lead, rank, funded, tags}],
+// milestonesLeft}. `need` and `tags` come from ../references/ma-effects.json and are undefined when it has no entry.
+function standing(view, color) {
+  const g = view.game, defs = maDefs();
+  const claimed = (g.milestones || []).filter((x) => x.color || x.playerName).length;
+  const milestones = [];
+  if (claimed < 3) {
+    for (const x of g.milestones || []) {
+      if (x.color || x.playerName) continue;
+      const mine = (x.scores || []).find((s) => s.color === color);
+      if (!mine) continue;
+      const def = defs.milestones[x.name] || {};
+      milestones.push({name: x.name, score: mine.score, threshold: def.threshold, tags: def.tags || undefined,
+        need: def.threshold !== undefined ? Math.max(0, def.threshold - mine.score) : undefined, claimable: !!mine.claimable});
+    }
+  }
+  const awards = [];
+  for (const x of g.awards || []) {
+    const mine = (x.scores || []).find((s) => s.color === color);
+    if (!mine) continue;
+    const others = (x.scores || []).filter((s) => s.color !== color).map((s) => s.score);
+    const lead = others.length ? Math.max(...others) : 0;
+    awards.push({name: x.name, score: mine.score, lead, rank: 1 + others.filter((n) => n > mine.score).length,
+      funded: !!(x.color || x.playerName), tags: (defs.awards[x.name] || {}).tags || undefined});
+  }
+  return {milestones, awards, milestonesLeft: Math.max(0, 3 - claimed),
+    awardsLeft: Math.max(0, 3 - (g.awards || []).filter((x) => x.color || x.playerName).length)};
+}
+
 // Card discounts the tableau gives: {all, byTag: {tag: M€}, requirement}.
 function discountsOf(names) {
   const d = {all: 0, byTag: {}, requirement: 0};
@@ -383,13 +440,23 @@ function discountsOf(names) {
   return d;
 }
 
-// The valuation context for the player whose view this is.
-function contextFromView(view) {
-  const g = view.game, p = view.thisPlayer;
+/**
+ * The valuation context of any player at the table, from what the view shows of them: tags, production,
+ * resources, tableau and the resources on it, discounts, and their standing on milestones and awards.
+ *
+ * `color` defaults to the viewer. The hand is known only for the viewer; for anyone else `ctx.hand` is empty and
+ * `ctx.handSize` is the count.
+ */
+function contextFor(view, color) {
+  const g = view.game;
+  const me = view.thisPlayer?.color;
+  color = color ?? me;
+  const p = color === me && view.thisPlayer ? view.thisPlayer : view.players.find((o) => o.color === color);
+  if (!p) throw new Error(`no player with color ${color} in this view`);
   const tableau = (p.tableau || []).map((c) => c.name);
   const cardResources = {};
   for (const c of p.tableau || []) if (c.resources) cardResources[c.name] = c.resources;
-  const lastGen = estimateLastGen(view);
+  const end = gensLeftOf(view);
   const discounts = discountsOf(tableau);
   discounts.all += p.cardDiscount || 0;
   let reqBonus = 0;
@@ -417,8 +484,8 @@ function contextFromView(view) {
   const allTags = {};
   for (const o of view.players) for (const [t, n] of Object.entries(o.tags || {})) allTags[t] = (allTags[t] || 0) + n;
   const ex = g.gameOptions?.expansions || {};
-  return makeContext({
-    generation: g.generation, lastGen, gensLeft: Math.max(0, lastGen - g.generation), players: view.players.length,
+  const ctx = makeContext({
+    generation: g.generation, lastGen: end.lastGen, gensLeft: end.gensLeft, players: view.players.length,
     tags: p.tags || {},
     production: {megacredits: p.megacreditProduction, steel: p.steelProduction, titanium: p.titaniumProduction,
       plants: p.plantProduction, energy: p.energyProduction, heat: p.heatProduction},
@@ -426,7 +493,7 @@ function contextFromView(view) {
     tr: p.terraformRating, steelValue: p.steelValue, titaniumValue: p.titaniumValue, cardCost: p.cardCost ?? 3,
     discounts, reqBonus,
     globals: {temperature: g.temperature, oxygen: g.oxygenLevel, oceans: g.oceans, venus: g.venusScaleLevel},
-    tableau, cardResources, hand: (view.cardsInHand || []).map((c) => c.name),
+    tableau, cardResources, hand: color === me ? (view.cardsInHand || []).map((c) => c.name) : [],
     cities, greeneries,
     coloniesCount: {mine: p.coloniesCount || 0, all: (g.colonies || []).reduce((s, c) => s + (c.colonies || []).length, 0)},
     fleets: p.fleetSize ?? 1, allTags,
@@ -434,6 +501,17 @@ function contextFromView(view) {
     colonies: ex.colonies ?? g.gameOptions?.coloniesExtension ?? (g.colonies || []).length > 0,
     turmoil: ex.turmoil ?? g.gameOptions?.turmoilExtension ?? false,
   });
+  ctx.color = color;
+  ctx.name = p.name;
+  ctx.gensLeftSource = end.source;
+  ctx.handSize = color === me ? ctx.hand.length : p.cardsInHandNbr ?? 0;
+  ctx.ma = standing(view, color);
+  return ctx;
+}
+
+/** The valuation context for the player whose view this is: `contextFor(view)`. */
+function contextFromView(view) {
+  return contextFor(view);
 }
 
 // A typical player's context with `gensLeft` production phases to go: nobody in particular, for rankings and tests.
@@ -1130,4 +1208,4 @@ function valueLine(name, ctx, opts = {}) {
 }
 
 module.exports = {WEIGHTS, valueCard, valueAction, valueLine, contextFromView, neutralContext, makeContext, unitValues,
-  estimateLastGen, setOverrides, FRIENDS_MODULES};
+  contextFor, gensLeftOf, estimateLastGen, setOverrides, FRIENDS_MODULES};
