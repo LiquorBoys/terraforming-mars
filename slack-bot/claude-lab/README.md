@@ -1,30 +1,30 @@
 # Claude seat lab
 
-Work from one evening (2026-12-21) on making the Claude seat play better. Nothing here runs in real
-games. What was finished and tested went to `main`; this branch (`seat-lab`) holds the rest, so it is
-versioned and off the one machine it was written on. `FINDINGS.md` says what was learned; the agenda for
-continuing is the memory file `tm-seat-backlog.md` on Seir.
+Tools and evidence for making the Claude seat play better, from two sprints (2026-12-21 and 2026-12-23/24).
+Nothing in this directory runs in real games: what was finished and tested is on `main`, and this branch
+(`seat-lab`) carries the rest so that it is versioned and off the one machine it was written on.
+`FINDINGS.md` says what was learned. The agenda for continuing is the memory file `tm-seat-backlog.md` on Seir.
 
-## What is here, and how far each piece got
+## What is here
 
 | Piece | State |
 |---|---|
-| `audits/<game>.md`, `.json` | Finished. One audit per game Claude played on Opus (six), each listing the costliest decisions with evidence and the tooling that would have prevented them. |
-| `../claude-skill/terraforming-mars/scripts/value.js` and `references/card-effects.json` | Unfinished. The effects file (952 cards, extracted from the engine by `tools/extract-card-effects.ts`) exists. `value.js` loads and ranks cards, but cards with custom logic are valued near zero because the hand ratings (`card-overrides.json`) were never produced, and it has no tests. Do not show its numbers to the seat as it is: it rates Arctic Algae at -12. `tools/rank-cards.js` prints the ranking used to judge it. |
-| `../claude-skill/terraforming-mars/scripts/endgame.js` | Unfinished. Loads; 883 lines; the agent was cut off at its first smoke test. No tests, never compared with the recorded games. |
-| `bot/` | Partly working. `protocol.mjs` answers every prompt legally; 200 four-player games of random-but-legal bots finished with no stalls at about 120 games a minute (7 rejected responses in 145,177, all one card). `policy-simple.mjs` and `arena.mjs` exist; the simple policy's strength was not measured, and the policy that uses the advice modules was not written. |
-| `arena/` | Partly working. Scripts to run a real Claude seat through the real supervisor against a local server (`claude-seat.sh`) and to compare two skill versions on the same seeds (`ab.sh`). The only change the supervisor needs is in `run-seat.production.diff` (strip any URL scheme, not just https, when building the sandbox's network allowlist). Whether a seat completed a run this way was not confirmed before the agent was cut off. |
-| `tools/`, `tests/` | Scratch scripts: card-effects extractor, ranking, two shell checks used on the local server (`draft-wait.sh`, `guard-check.sh`), the per-generation globals of the 14 recorded games. |
-| `briefs/` | The instructions the agents were given. |
+| `audits/<game>.md`, `.json` | Six games Claude played on Opus, audited one agent per game: the costliest decisions with evidence, and the tooling that would have prevented each. |
+| `VALUE.md` | The card valuation model (`scripts/value.js` in the skill, on `main`): weights, data, what is not modelled, how to regenerate after an upstream merge. `tools/extract-card-effects.ts` builds `references/card-effects.json` from the engine. |
+| `ENDGAME.md` | The end-game solver (`scripts/endgame.js`, on `main`) and its comparison with three recorded final generations. |
+| `bot/` | No-LLM players over the game's HTTP API: `protocol.mjs` (a legal answer to every prompt), `policy-simple.mjs`, `policy-advised.mjs` (follows value.js, place.js and endgame.js exactly), `arena.mjs` (many games, results table, an open seat for an outside player), `tune.mjs` (self-play search over weights). Tests: `../tests/labBot.spec.ts`. |
+| `arena/` and `ARENA.md` | A real Claude seat through the production supervisor and sandbox against a local server (`claude-seat.sh`), and a paired comparison of two skill directories on identical deals (`ab.sh`, `ab-table.mjs`). |
+| `lean/` | A variant of the skill without the Analyst and Planner subagents: `SKILL.md`, the patch from the skill it was cut from, and `CHANGES.md` with what was removed and the author's doubts. Under test, not adopted. |
+| `tools/`, `tests/`, `briefs/` | Scratch scripts, shell checks used on the local server, and the instructions the agents were given. |
 
-## The local server, and the disk
+## Running things on Seir
 
-A local game server is the repo built and started with
-`LOCAL_FS_DB=1 PORT=8090 node build/src/server/server.js`. On Seir a built checkout is at
-`~/tm-claude-spike/lab/server` (start it there after `mkdir -p db/files`).
-
-**It stores the whole game after every move.** A bot game is about 725 moves and came to roughly a third
-of a gigabyte; 261 games filled 130 GB and took Seir's disk to zero on 2026-12-21, which stopped
-everything on the machine until the directory was deleted by hand. Before running more than a handful of
-games: delete each game's saves as it finishes (`bot/scratch/purge.mjs` was a start), or put `db/` on a
-size-capped volume, and check free space in the loop. Do not leave the server running unattended.
+- Local server: `~/tm-claude-spike/lab/tools/server.sh start | stop | status | wipe`, never any other way.
+  Its saves live on a 6 GB capped disk image and it evicts finished games from memory; both were added after
+  failures (a full machine disk on 2026-12-21; a server that would have died near 4 GB of memory on 12-23).
+- Bots: `node bot/arena.mjs --games 200 --players 4 --policies advised,advised,simple,simple --rotations 2 --procs 2`.
+- One real seat: `arena/claude-seat.sh <label> <player url> <skill dir>`.
+- A comparison: `AB_BOTS=advised arena/ab.sh <name> <skill dir A> <skill dir B> <seeds...>`, then
+  `node arena/ab-table.mjs ~/tm-claude-spike/lab/arena/runs/<name>/results.jsonl`. A pair of games takes about
+  fifteen minutes and 6 to 8 points of the five-hour usage window.
+- Usage: `~/tm-claude-spike/lab/tools/usage.sh` prints both allowance windows.

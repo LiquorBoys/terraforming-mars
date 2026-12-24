@@ -1,4 +1,8 @@
-# Findings, 2026-12-21
+# Findings
+
+Part 1 is the audit of 2026-12-21. Part 2 is what was built and measured on 2026-12-23 and 24.
+
+# Part 1: the audit, 2026-12-21
 
 Six games played by the Claude seat on Opus were audited, one agent per game, against the public game log,
 the seat's own transcripts and the league record. The audits are in `audits/`. Costs are each auditor's
@@ -88,9 +92,57 @@ one included, in the 14 recorded games (`tools/globals-per-generation.json`):
 The last three generations closed a median of 9, 7 and 5 steps; one final generation closed 16. Fourteen
 games is a small sample and the table is fitted to itself.
 
-## What went to `main` from this
+# Part 2: what was built and what it measured, 2026-12-23 and 24
 
-Waits that hold through a draft; a pass guard that covers trades, conversions and milestones and cannot be
-forced from a tree; award descriptions; ranked tile prompts (`scripts/place.js`, 36 tests); the history line
-in `clock`; notices printed before results; two autopilot and guard bugs. See the commits of 2026-12-21 and
-2026-12-22.
+## Built, and on `main`
+
+- **Card valuation** (`scripts/value.js`): every card priced in megacredits for the player and the moment, from
+  effects extracted from the engine (962 cards), hand ratings for the 187 cards with custom logic, requirements,
+  tags, milestones and awards. Draft packs, purchases, the hand and the opening show a line per card; in a draft
+  the line includes what the card is worth to the player receiving the pack.
+- **End-game solver** (`scripts/endgame.js`): the most VP that what the seat holds can buy in the last
+  generation. On three recorded final generations it buys 13, 15 and 18 VP where the seat bought 9, 14 and 15.
+- **Tile placement scorer** (`scripts/place.js`), a forecast from the table's own games, and guards: `pass`,
+  `fund` and `sell` refuse when something is being left on the table, and a guard can no longer be switched
+  off from inside an autopilot tree.
+- A **Cards tab** on the stats page with the model's values beside the league's own record of each card.
+
+## Measured with bots (no model calls)
+
+Four-player games on a local server, same deals for both sides, seats rotated.
+
+| Comparison | Deals | Result |
+|---|---|---|
+| A bot that follows value.js, place.js and endgame.js exactly, against a plain heuristic bot (two seats each) | 200 | +14.3 ± 0.6 VP per game; first place in 184 games |
+| The same with value.js switched off | 200 | loses 13.8 ± 0.7 |
+| With place.js switched off | 200 | +0.4 ± 0.6 (no measurable effect) |
+| With endgame.js switched off | 200 | loses 1.1 ± 0.6 |
+| Self-play tuning: best vector against the defaults, on deals never tuned on | 300 | +2.80 ± 0.27 |
+| Of that, the two valuation weights it moved, alone | 150 | -0.97 ± 0.56 |
+
+What that says: in bot play the gain is all in the valuation. Tuning by self-play (about 56,000 games, 127
+candidates, 5 accepted) found that closing the game faster wins, which is a property of the bot's own tempo
+setting, and found nothing in the valuation weights that holds up by itself. The weights were left as they are.
+
+## Measured with real seats
+
+A real Opus seat through the production supervisor and sandbox, against three bots that follow the advice
+modules, two games per deal that start identically.
+
+| Comparison | Pairs | Claude's VP | Difference | Other |
+|---|---|---|---|---|
+| The skill as it played on 2026-12-20, against the skill on `main` after this sprint | 10 | 74.2 against 77.9 | +3.7 ± 2.3 | ahead on 8 of 10 deals; mean place 1.90 against 1.50; about 16 against 12 minutes a game; about $3.7 against $4.8 where the cost was reported |
+| The skill on `main`, against the lean variant without subagents | 4 so far | 72.8 against 74.0 | +1.3 ± 6.1 | the lean seat made no subagent calls; cost and time not distinguishable |
+
+What that says, and does not: the new skill is not worse and is probably a few VP better against these
+opponents, in less table time and at somewhat higher cost; ten pairs do not establish the size. The opponents
+are bots that Claude beats more often than not, so none of this says how it will do against the people it
+plays. That is measured on Sundays.
+
+## Corrections to things said along the way
+
+- The server reports the globals at each generation's end only once a game is over. The table-history forecast
+  first shipped on 12-22 assumed otherwise and read too close to the end as a generation went on; the driver now
+  records the figure itself.
+- "A third of a gigabyte of saves per bot game" was an inference and is wrong: one game is 64 MB. Which run
+  filled the disk on 12-21 was never established.
