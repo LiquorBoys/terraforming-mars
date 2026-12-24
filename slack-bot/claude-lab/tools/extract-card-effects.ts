@@ -23,6 +23,11 @@ import {CardName} from '@/common/cards/CardName';
 import {CardRequirementDescriptor} from '@/common/cards/CardRequirementDescriptor';
 import {asArray} from '@/common/utils/utils';
 import {globalInitialize} from '@/server/globalInitialize';
+import {milestoneManifest} from '@/server/milestones/Milestones';
+import {awardManifest} from '@/server/awards/Awards';
+import {milestoneNames} from '@/common/ma/MilestoneName';
+import {awardNames} from '@/common/ma/AwardName';
+import {Tag} from '@/common/cards/Tag';
 
 // Relative to this script, however the module system loaded it.
 const DEFAULT_OUT = path.resolve(path.dirname(process.argv[1]), '../../claude-skill/terraforming-mars/references/card-effects.json');
@@ -294,6 +299,60 @@ function describe(card: ICard, module: string, compatibility: Array<string>): {[
   return rec;
 }
 
+/** Class name -> source text, for the milestone and award classes. */
+function classSources(dir: string, out = new Map<string, string>()): Map<string, string> {
+  for (const ent of fs.readdirSync(dir, {withFileTypes: true})) {
+    const p = path.join(dir, ent.name);
+    if (ent.isDirectory()) {
+      classSources(p, out);
+    } else if (ent.name.endsWith('.ts')) {
+      const text = fs.readFileSync(p, 'utf8');
+      for (const m of text.matchAll(/export class (\w+)[^{]*\{/g)) {
+        const next = text.indexOf('\nexport class ', (m.index ?? 0) + 1);
+        out.set(m[1], text.slice(m.index, next === -1 ? undefined : next));
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The tags a milestone or award counts, read from the text of its class up to any MarsBot-only method.
+ *
+ * A heuristic: it finds `Tag.X` mentions, which is how every tag-counting class is written, and returns
+ * undefined when there are none.
+ */
+function tagsCounted(source: string | undefined): Array<string> | undefined {
+  if (source === undefined) return undefined;
+  const cut = source.search(/marsBot(CanClaim|Score)\(/);
+  const names = new Set<string>();
+  for (const m of (cut === -1 ? source : source.slice(0, cut)).matchAll(/\bTag\.([A-Z_]+)/g)) {
+    const tag = (Tag as Record<string, string>)[m[1]];
+    if (tag !== undefined) names.add(tag);
+  }
+  return names.size > 0 ? [...names] : undefined;
+}
+
+/** Writes what each milestone needs and what each award counts, next to the card file. */
+function writeMilestonesAndAwards(file: string) {
+  const sources = classSources(path.join(ENGINE_ROOT, 'src/server/milestones'));
+  classSources(path.join(ENGINE_ROOT, 'src/server/awards'), sources);
+  const milestones: {[name: string]: Json} = {};
+  for (const name of milestoneNames) {
+    const m = milestoneManifest.createOrThrow(name) as unknown as {description: string, threshold?: number, constructor: {name: string}};
+    milestones[name] = {description: m.description, threshold: m.threshold ?? null, tags: tagsCounted(sources.get(m.constructor.name)) ?? null};
+  }
+  const awards: {[name: string]: Json} = {};
+  for (const name of awardNames) {
+    const a = awardManifest.createOrThrow(name);
+    awards[name] = {description: a.description, tags: tagsCounted(sources.get(a.constructor.name)) ?? null};
+  }
+  fs.writeFileSync(file, JSON.stringify({milestones, awards}, null, 1) + '\n');
+  const count = (xs: {[name: string]: Json}) => Object.values(xs).filter((x) => (x as {tags: Json}).tags !== null).length;
+  console.log(`wrote ${file}: ${Object.keys(milestones).length} milestones (${count(milestones)} count tags), ` +
+    `${Object.keys(awards).length} awards (${count(awards)} count tags)`);
+}
+
 function main() {
   globalInitialize();
   indexSources(ENGINE_CARDS);
@@ -320,6 +379,7 @@ function main() {
   }
   const file = process.argv[2] ?? DEFAULT_OUT;
   fs.writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
+  writeMilestonesAndAwards(path.join(path.dirname(file), 'ma-effects.json'));
   const all = Object.values(out) as Array<{module: string, type: string, customLevel: string}>;
   const count = (xs: typeof all) => {
     const n = {none: 0, constraint: 0, effect: 0};

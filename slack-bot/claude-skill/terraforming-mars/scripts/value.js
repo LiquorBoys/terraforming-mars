@@ -149,7 +149,8 @@ const WEIGHTS = {
   otherReqProb: 0.7,
   // Chance, per generation of waiting, that a card waiting on a requirement still gets played with the time the
   // estimate assumes (the game ends early, the track is met in the last generation, the hand moves on).
-  delayProbPerGen: 0.93,
+  // Default 0.9: this table's games end a generation or more before a capacity forecast says, one time in three.
+  delayProbPerGen: 0.9,
   // M€ per step of requirement leeway (Adaptation Technology) per card played with a global requirement.
   reqBonusPerStep: 0.6,
 
