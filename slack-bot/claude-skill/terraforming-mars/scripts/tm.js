@@ -334,6 +334,7 @@
             L.push(`${pad}  MODEL (M€ net of cost, an estimate: a prior to argue with, not an order): best for us ${best.name} ${sg(best.us.net)}` +
               (threat ? `; worth most to ${to}: ${threat.name} ${sg(threat.them.net)}` : ''));
             // Before a corporation is chosen the seat has no money yet; "cash 0" on every card is noise.
+            if (to) try { L.push(...require('./table.js').draftLines(T.v, to, rows).map((l) => `${pad}  ${l}`)); } catch { /* the model lines stand without it */ }
             if (T.v.thisPlayer.megacredits === 0 && T.v.game.generation === 1) for (const r of rows) r.line = r.line.replace(/(?:[;,] )?costs \d+, cash 0/, '').replace(/\), *$/, '), playable once paid for').replace(/\), \[/, ') [');
           } catch (e) { L.push(`${pad}  (no model lines: ${e.message})`); }
         }
@@ -408,6 +409,7 @@
       case 'option': L.push(head + (wf.warnings?.length ? ` warnings:${wf.warnings}` : '')); break;
       default: L.push(`${head} ${JSON.stringify(wf).slice(0, 400)}`);
     }
+    if (T.v && isNode && ['player', 'or', 'card'].includes(wf.type)) { try { L.splice(1, 0, ...require('./table.js').promptLines(T.v, wf).map((l) => `${pad}  ${l}`)); } catch { /* the prompt is answerable without it */ } }
     return L.join('\n');
   };
 
@@ -444,6 +446,7 @@
       if (v.preludeCardsInHand?.length) L.push('PRELUDES IN HAND: ' + v.preludeCardsInHand.map((c) => c.name).join(', '));
       if (v.draftedCards?.length) L.push('DRAFTED SO FAR: ' + v.draftedCards.map((c) => c.name).join(', '));
     }
+    if (opp && isNode) { try { L.push(...require('./table.js').briefLines(v)); } catch { /* the OPP lines below still print */ } }
     if (opp) {
       v.players.filter((o) => o.color !== p.color).forEach((o) => {
         L.push(`OPP ${o.name} (${o.color}) TR ${o.terraformRating}${vp(o)}${o.isActive ? ' ACTIVE' : ''}${g.passedPlayers.includes(o.color) ? ' PASSED' : ''}`);
@@ -695,6 +698,7 @@ State:
   plan                          path + contents of this seat's game plan file (cache/plans/)
   ma                            this game's milestones/awards with descriptions + scores
   stocks                        every stockpile with its VP sink (flags NO SINK, 8+ plants)
+  table                         projected final VP of every player with the arithmetic, who we are racing, one read per rival
   rivals                        per rival: VP mix, engines in play (actions, VP/resource), top tags, passed cards likely in hand
   races                         corps + forced first actions, milestone distances, award rank/margin
   refreshdb                     re-download card db + milestone/award descriptions (after a server deploy)
@@ -1071,6 +1075,7 @@ Follow-ups (pending input is itself the prompt):
       case 'clock': out = require('./clock.js').clock(T); break; // capacity-based game-end forecast
       case 'stocks': out = require('./report.js').stocks(T); break; // every stockpile with its VP sink
       case 'races': out = require('./report.js').races(T); break;
+      case 'table': out = require('./table.js').tableText(T.v); break; // who we are racing, with the forecast's arithmetic, and one line per rival
       case 'rivals': out = require('./report.js').rivals(T); break; // per-rival engines, VP mix, likely hand (passed.md) // opponent corps + milestone/award distances
       case 'synergy': { // prebuilt card-synergy index (scripts/synergy.js), cached per db; filtered to this game
         const S = require('./synergy.js');
