@@ -446,6 +446,7 @@
     L.push(`  ${res(p)} | steel worth ${p.steelValue} ti worth ${p.titaniumValue} | cities ${p.citiesCount}${ex.colonies ? ` colonies ${p.coloniesCount} fleet ${p.fleetSize} trades ${p.tradesThisGeneration}` : ''}`);
     L.push(`  tags: ${tags(p)} | actions taken this turn ${p.actionsTakenThisRound} | blue actions used: ${p.actionsThisGeneration.join(', ') || '-'}`);
     L.push(`  tableau: ${tableau(p)}`);
+    { const note = T.draftNote?.(); if (note) L.push(`  ${note}`); }
     if (hand) {
       L.push(`HAND (${v.cardsInHand.length}):`);
       let worth = new Map();
@@ -777,6 +778,11 @@ Follow-ups (pending input is itself the prompt):
     const since = T.held?.[name], gen = T.v?.game?.generation;
     return since !== undefined && gen - since >= 2 ? ` [IN HAND SINCE GEN ${since}: play it, plan it, or sell it]` : '';
   };
+  // Picks made in each generation's draft and the ones the purchase left out, per seat (see recordPurchase).
+  const draftFile = () => path.join(CACHE, `draft-${T.pid}.json`);
+  T.draftRecord = () => { try { return JSON.parse(fs.readFileSync(draftFile(), 'utf8')); } catch { return undefined; } };
+  T.draftWord = () => (T.v?.game?.gameOptions?.draftVariant === false ? 'dealt' : 'drafted');
+  T.draftNote = () => { try { return require('./driver.js').draftLine(T.draftRecord(), T.draftWord()); } catch { return undefined; } };
   const writeAtomic = (f, data) => {
     const tmp = `${f}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, data);
@@ -1042,7 +1048,8 @@ Follow-ups (pending input is itself the prompt):
             const b = tree.buy; if (!b) return `NEEDS DECISION (buy)\n${pend.split('\n').slice(0, 8).join('\n')}`;
             const names = wf.cards.map((c) => c.name); let mc = v.thisPlayer.megacredits; const buy = [];
             for (const n of b.cards || []) if (names.includes(n) && buy.length < (b.max ?? wf.max) && mc - 3 >= (b.keep ?? 0)) { buy.push(n); mc -= 3; }
-            await dispatch('pick', buy); acted.push(`buy: ${buy.join(', ') || 'none'} (offered ${names.join(', ')})`); return null;
+            const res = String(await dispatch('pick', buy)), left = res.split('\n').find((x) => / AND NOT BOUGHT /.test(x));
+            acted.push(`buy: ${buy.join(', ') || 'none'} (offered ${names.join(', ')})${left ? ' | ' + left : ''}`); return null;
           }
           if (/Take your (first|next) action/.test(pend)) {
             newGen();
@@ -1192,7 +1199,27 @@ ${fs.readFileSync(f, 'utf8')}` :
               `gen ${T.v.game.generation} -> ${m[1]}: ${passed.join(', ')} (kept: ${a.join(', ')})\n`);
           }
         } catch (e) { /* never block a pick on bookkeeping */ }
-        out = await T.pick(a); break;
+        // The purchase that ends the research phase: which of this generation's picks are not being bought, with
+        // the model's net for each, read before the view changes. Eleven of 24 picks were never bought in one game.
+        let purchase;
+        try {
+          const wf = T.v && T.v.waitingFor, g = T.v?.game;
+          if (wf?.type === 'card' && g?.phase === 'research' && g.generation > 1 && /to buy|cannot afford any cards/i.test(T.msg(wf.title))) {
+            const offered = wf.cards.map((c) => c.name);
+            let nets = new Map();
+            try { nets = new Map(require('./value.js').draftLines(T.v, offered).map((r) => [r.name, r.us.net])); } catch { /* names without numbers */ }
+            purchase = {gen: g.generation, offered, nets};
+          }
+        } catch { /* never block a purchase on bookkeeping */ }
+        out = await T.pick(a);
+        if (purchase && /^OK/.test(out)) {
+          try {
+            const r = require('./driver.js').recordPurchase(T.draftRecord(), purchase.gen, purchase.offered, a, (n) => purchase.nets.get(n), T.draftWord());
+            fs.writeFileSync(draftFile(), JSON.stringify(r.rec));
+            if (r.line) out += '\n' + r.line;
+          } catch { /* a read-only cache must not break the command */ }
+        }
+        break;
       }
       case 'amount': out = await T.amount(a[0]); break;
       case 'player': out = await T.player(a[0]); break;

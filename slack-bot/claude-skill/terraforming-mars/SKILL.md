@@ -323,6 +323,9 @@ moment of choosing. Use it first; overrule it when you can name what it cannot s
   what it nets the player who receives the rest of the pack, with the reason when it is high (`!!` when they gain
   clearly more than we do). A card we will not buy is still a good pick if it is the one that seat wants. The
   model is an estimate: hand-rated for cards with unusual text, blind to combinations in hand and to the board.
+  When the purchase is submitted the driver prints `DRAFTED AND NOT BOUGHT this generation: ...` with each card's
+  model net, and `brief` keeps the count (`drafted and not bought so far: 7 of 16 picks`). A pick that is not
+  bought was worth only what it denied a rival; if the count climbs, draft what you will buy.
 - **The opening prompt** prices each corporation and prelude (`» model: worth ~N M€`), and opens with `MILESTONES THIS
   OFFER BUILDS TOWARD` when the offer covers at least half of a milestone that counts tags or card types: one line
   per milestone with what each offered corporation, prelude and card would supply. Discard one of those cards only

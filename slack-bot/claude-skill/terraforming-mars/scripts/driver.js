@@ -23,4 +23,40 @@ function layout(notices, pointers, result) {
   return block + [...lines.slice(0, at), pointer, ...lines.slice(at)].join('\n');
 }
 
-module.exports = {layout, REFUSAL};
+const signed = (n) => `${n >= 0 ? '+' : ''}${Math.round(n)}`;
+
+/** Picks made and picks never bought, over the game: `{picks, unbought}` from the record `recordPurchase` keeps. */
+function draftTotals(rec) {
+  const gens = Object.values((rec && rec.gens) || {});
+  return {picks: gens.reduce((s, g) => s + g.picks, 0), unbought: gens.reduce((s, g) => s + g.unbought.length, 0)};
+}
+
+/**
+ * The research purchase against what was drafted for it: the picks that were not bought.
+ *
+ * `rec` is this game's record so far (`{gens: {<generation>: {picks, unbought: [names]}}}`, or undefined),
+ * `offered` the cards the purchase prompt listed, `bought` the ones kept, `netOf(name)` the model's net for a
+ * card (may return undefined), `word` how the cards arrived ("drafted", or "dealt" in a game without a draft).
+ * Returns `{rec, unbought, line}`: the record with this generation written (a generation counts once, however
+ * often it is submitted), and the line to print, undefined when every pick was bought.
+ *
+ * Picks that are never bought used to vanish without a word; in one audited game they were 11 of 24.
+ */
+function recordPurchase(rec, generation, offered, bought, netOf = () => undefined, word = 'drafted') {
+  const kept = new Set(bought.map((n) => n.toLowerCase()));
+  const unbought = offered.filter((n) => !kept.has(n.toLowerCase()));
+  const next = {gens: {...((rec && rec.gens) || {}), [generation]: {picks: offered.length, unbought}}};
+  const t = draftTotals(next);
+  const named = unbought.map((n, i) => { const net = netOf(n); return net === undefined ? n : `${n} (${i === 0 ? 'model net ' : ''}${signed(net)})`; });
+  const line = unbought.length ?
+    `${word.toUpperCase()} AND NOT BOUGHT this generation: ${named.join(', ')} | so far ${t.unbought} of ${t.picks} picks` : undefined;
+  return {rec: next, unbought, line};
+}
+
+/** The line `brief` shows, or undefined before the first purchase: `drafted and not bought so far: 7 of 16 picks`. */
+function draftLine(rec, word = 'drafted') {
+  const t = draftTotals(rec);
+  return t.picks ? `${word} and not bought so far: ${t.unbought} of ${t.picks} picks` : undefined;
+}
+
+module.exports = {layout, REFUSAL, recordPurchase, draftTotals, draftLine};

@@ -4,7 +4,12 @@ import {describe, expect, it} from 'vitest';
 // The skill's scripts are plain CommonJS with no build step; load the module the way the driver does.
 const D = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/driver.js') as {
   layout: (notices: Array<string>, pointers: Array<string>, result: string) => string;
+  recordPurchase: (rec: DraftRecord | undefined, generation: number, offered: Array<string>, bought: Array<string>, netOf?: (name: string) => number | undefined,
+    word?: string) => {rec: DraftRecord; unbought: Array<string>; line: string | undefined};
+  draftTotals: (rec: DraftRecord | undefined) => {picks: number; unbought: number};
+  draftLine: (rec: DraftRecord | undefined, word?: string) => string | undefined;
 };
+type DraftRecord = {gens: Record<string, {picks: number; unbought: Array<string>}>};
 type Card = {tags?: Array<string>; type?: string; requirements?: Array<unknown>};
 type Group = {names: Array<string>; max?: number};
 type Supply = Array<{name: string; n: number}>;
@@ -132,5 +137,45 @@ describe('the opening offer against the milestones (skill script report.js)', ()
     // Nine of the ten are blue or green (Law Suit is an event); six are named and the rest counted.
     expect(lines(game('Tycoon'), RECORDED)).toEqual([
       'Tycoon (15 blue or green cards): Sulphur Exports 1, Gyropolis 1, Trans-Neptune Probe 1, Gene Repair 1, Ants 1, Giant Space Mirror 1 and 3 more -> 9 of 15 on offer']);
+  });
+});
+
+describe('picks that were drafted and not bought (skill script driver.js)', () => {
+  const NETS: Record<string, number> = {'Ants': 6.4, 'Asteroid Mining': -3.6, 'Birds': 11, 'Soletta': 0.2};
+  const netOf = (name: string) => NETS[name];
+  const PACK = ['Ants', 'Asteroid Mining', 'Birds', 'Soletta'];
+
+  it('names each pick left out of the purchase with its model net, and counts them against the picks made', () => {
+    const r = D.recordPurchase(undefined, 2, PACK, ['Birds'], netOf);
+    expect(r.unbought).toEqual(['Ants', 'Asteroid Mining', 'Soletta']);
+    expect(r.line).toBe('DRAFTED AND NOT BOUGHT this generation: Ants (model net +6), Asteroid Mining (-4), Soletta (+0) | so far 3 of 4 picks');
+    expect(r.rec).toEqual({gens: {2: {picks: 4, unbought: ['Ants', 'Asteroid Mining', 'Soletta']}}});
+  });
+
+  it('keeps a running count over the generations', () => {
+    let rec = D.recordPurchase(undefined, 2, PACK, ['Birds'], netOf).rec; // 3 of 4
+    rec = D.recordPurchase(rec, 3, PACK, PACK, netOf).rec; // 0 of 4
+    const r = D.recordPurchase(rec, 4, PACK, ['Ants', 'Soletta', 'Birds'], netOf); // 1 of 4
+    expect(r.line).toBe('DRAFTED AND NOT BOUGHT this generation: Asteroid Mining (model net -4) | so far 4 of 12 picks');
+    expect(D.draftTotals(r.rec)).toEqual({picks: 12, unbought: 4});
+    expect(D.draftLine(r.rec)).toBe('drafted and not bought so far: 4 of 12 picks');
+  });
+
+  it('prints nothing when every pick was bought, and still counts the picks', () => {
+    const r = D.recordPurchase(undefined, 2, PACK, ['ants', 'Asteroid Mining', 'Birds', 'Soletta'], netOf); // names match whatever their case
+    expect(r.line).toBeUndefined();
+    expect(D.draftLine(r.rec)).toBe('drafted and not bought so far: 0 of 4 picks');
+  });
+
+  it('counts a generation once when its purchase is recorded again', () => {
+    const once = D.recordPurchase(undefined, 2, PACK, [], netOf).rec; // 4 of 4
+    expect(D.draftTotals(D.recordPurchase(once, 2, PACK, ['Birds'], netOf).rec)).toEqual({picks: 4, unbought: 3});
+  });
+
+  it('names a card the model does not know without a number, and says nothing before the first purchase', () => {
+    expect(D.recordPurchase(undefined, 5, ['Ants', 'Homemade Card'], [], netOf, 'dealt').line)
+      .toBe('DEALT AND NOT BOUGHT this generation: Ants (model net +6), Homemade Card | so far 2 of 2 picks');
+    expect(D.draftLine(undefined)).toBeUndefined();
+    expect(D.draftLine({gens: {}})).toBeUndefined();
   });
 });
