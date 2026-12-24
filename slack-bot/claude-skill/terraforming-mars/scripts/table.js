@@ -43,10 +43,11 @@ const T = {
   // The records' own spread of what a player still gains, around the mean of the same game, is 5.9, 7.8, 9.1 and
   // 9.7 with one to four generations left; the worth term took a tenth off that in the bot games.
   spread: [1.5, 5.5, 7, 8.5, 9, 10, 11],
-  // The order is treated as known only with this many generations left or fewer (the current one included, as
-  // clock.js counts them: 4.2 is its figure for 23 to 28 steps left). In the 14 recorded games whoever led on VP
-  // with three generations still to play after the current one won 4 times, against 3 by chance; with two, 7.
-  maxGensLeft: 4.25,
+  // The order is treated as known only with this many generations left or fewer, the current one included (as
+  // clock.js counts them: 22 steps or fewer at the start of the generation). In the 14 recorded games the VP order
+  // at the start of a generation matched the final order with rank correlation 0.63, 0.50, 0.29 and 0.14 with one,
+  // two, three and four generations left, and its leader won 8, 7, 4 and 5 times (3 by chance).
+  maxGensLeft: 3,
   // Chances used for milestones and awards in a position's worth.
   milestoneClaim: 0.6, milestoneNear: 0.25, awardLead: 0.35,
   // A rival is "in our race" at this share of it, "out of it" below the lower one.
