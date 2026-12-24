@@ -89,6 +89,20 @@
         "of": 5,
         "winnerVp": 79
       }
+    },
+    {
+      "key": "2026-12-20 Orbital Magnet Field",
+      "name": "Orbital Magnet Field",
+      "date": "2026-12-20",
+      "decisions": 11,
+      "counted": 9,
+      "untagged": 2,
+      "result": {
+        "claudeVp": 55,
+        "rank": 4,
+        "of": 5,
+        "winnerVp": 90
+      }
     }
   ],
   "principles": [
@@ -261,15 +275,24 @@
           "what": "Picked Big Asteroid (27 M€, never bought) over Jovian Embassy (1 VP and 1 TR for 17 all-in) with 28 M€ and a city queued; 9 of 27 picks were never bought.",
           "followed": false,
           "vp": 2
+        },
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 4,
+          "ref": "E10",
+          "what": "Kept Atmoscoop (needs 3 science tags, had none; not bought) and passed Neutralizer Factory (a Venus step for 7 M€).",
+          "followed": false,
+          "vp": 0.5
         }
       ],
       "ledger": {
-        "applied": 8,
+        "applied": 9,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": -14,
-        "value": 14,
-        "games": 4,
+        "vpNotFollowed": -14.5,
+        "value": 14.5,
+        "games": 5,
         "unpriced": 0
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
@@ -335,15 +358,24 @@
           "what": "Third pack of gen 3: kept Nitrogen from Titan, which was worth more to Saturn Systems, and let Titanium Mine go to black instead.",
           "followed": true,
           "vp": null
+        },
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 3,
+          "ref": "E3",
+          "what": "Passed Penguins (gen 3) and Ants (gen 5) to black, which held the resources they score on; black scored 9 VP from the two.",
+          "followed": false,
+          "vp": 2
         }
       ],
       "ledger": {
-        "applied": 5,
+        "applied": 6,
         "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": -15,
-        "value": 15,
-        "games": 3,
+        "vpNotFollowed": -17,
+        "value": 17,
+        "games": 4,
         "unpriced": 1
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
@@ -423,15 +455,24 @@
           "what": "Dead purchases: Floating Refinery (10 M€ and five actions for 2 titanium and 4 M€) and Space Port Colony (1 VP for 27 M€ with two colonies in play); 9 of 21 draft picks were never bought.",
           "followed": false,
           "vp": 1
+        },
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 7,
+          "ref": "E5",
+          "what": "About 21 M€ of purchases returned nothing: four cards bought and never played (12 M€) and Greenhouses for 3 plants that were never converted.",
+          "followed": false,
+          "vp": 2
         }
       ],
       "ledger": {
-        "applied": 6,
+        "applied": 7,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": -10,
-        "value": 10,
-        "games": 4,
+        "vpNotFollowed": -12,
+        "value": 12,
+        "games": 5,
         "unpriced": 0
       },
       "statusNote": "promoted when Silent Quartz Unit (2026-12-13) was applied: applied in 3 games with a value of 7.5 VP (needs 2 games and 3)"
@@ -462,14 +503,24 @@
         "lessons.md Closing protocol (2)",
         "lessons.md 2 (time decay)"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 3,
+          "ref": "E8",
+          "what": "On a clock reading of 7 (the game ran 8) the plan stopped buying production from gen 4 and discarded Immigration Shuttles.",
+          "followed": true,
+          "vp": -1
+        }
+      ],
       "ledger": {
-        "applied": 0,
-        "followed": 0,
-        "vpFollowed": 0,
+        "applied": 1,
+        "followed": 1,
+        "vpFollowed": -1,
         "vpNotFollowed": 0,
-        "value": 0,
-        "games": 0,
+        "value": -1,
+        "games": 1,
         "unpriced": 0
       }
     },
@@ -676,15 +727,24 @@
           "what": "No trade in eight generations with one fleet, two from gen 6; in gen 3 Luna paid 10 plus a 2 M€ colony bonus for the 9 M€ fee, and black took it at 13 a generation later.",
           "followed": false,
           "vp": 0.5
+        },
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 4,
+          "ref": "E6",
+          "what": "No trade in eight generations (rivals 3 to 9) while adding a second fleet; in gen 4 the Io trade (8 heat, a temperature step, for 9 M€) went to blue one turn later.",
+          "followed": false,
+          "vp": 1.5
         }
       ],
       "ledger": {
-        "applied": 5,
+        "applied": 6,
         "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": -7.5,
-        "value": 7.5,
-        "games": 4,
+        "vpNotFollowed": -9,
+        "value": 9,
+        "games": 5,
         "unpriced": 1
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
@@ -983,15 +1043,24 @@
           "what": "Never priced Gambler (fund two awards and claim: 30 M€ with 32 in hand); chased Builder to 6 of 8 and ended with no milestone.",
           "followed": false,
           "vp": 3
+        },
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 2,
+          "ref": "E1",
+          "what": "Bought three drafted cards and ended gen 2 at 6 floaters, one short of Hoverlord, with the card that closed it unplayed in hand; blue claimed it on its next turn.",
+          "followed": false,
+          "vp": 3
         }
       ],
       "ledger": {
-        "applied": 2,
+        "applied": 3,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": -8,
-        "value": 8,
-        "games": 2,
+        "vpNotFollowed": -11,
+        "value": 11,
+        "games": 3,
         "unpriced": 0
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 8 VP (needs 2 games and 3)"
@@ -1095,15 +1164,24 @@
           "what": "Industrialist, a funded award, never contested: tied first in gen 4, then 4 steel and two steps of energy production spent on Domed Crater and Shuttles; finished 1 against 6 and 6.",
           "followed": false,
           "vp": 3
+        },
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 4,
+          "ref": "E2",
+          "what": "Funded Excentric at 10 to 6 and then spent nothing on holding it; lost it 37 to 39 with Jet Stream Microscrappers unplayed in hand since gen 4.",
+          "followed": false,
+          "vp": 3
         }
       ],
       "ledger": {
-        "applied": 2,
+        "applied": 3,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": -5,
-        "value": 5,
-        "games": 2,
+        "vpNotFollowed": -8,
+        "value": 8,
+        "games": 3,
         "unpriced": 0
       },
       "statusNote": "promoted when Erratic Vacuum Charge (2026-12-20) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
@@ -1167,15 +1245,24 @@
           "what": "The gen-8 line bought VP at about 10.6 M€ each with what was in hand; the audit lists it as not an error.",
           "followed": true,
           "vp": null
+        },
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 8,
+          "ref": "E7",
+          "what": "Passed the last generation with 14 floaters unconverted, 16 Psyche (2 VP) in hand, 3 plants and 7 heat, two behind on an award it had funded.",
+          "followed": false,
+          "vp": 2
         }
       ],
       "ledger": {
-        "applied": 5,
+        "applied": 6,
         "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": -6,
-        "value": 6,
-        "games": 4,
+        "vpNotFollowed": -8,
+        "value": 8,
+        "games": 5,
         "unpriced": 1
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
@@ -1236,6 +1323,50 @@
         "unpriced": 1
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
+    },
+    {
+      "id": "contested-first",
+      "moment": "action",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "a play this turn needs a global step, a board space or a colony slot of which {fewLeft} or fewer remain",
+      "do": "Make it the first action of the turn, ahead of production cards and anything else a rival cannot take away",
+      "why": "Three rivals placed the last three oceans between two of our turns and the ocean card was discarded: 1 TR and the placement bonus",
+      "numbers": [
+        {
+          "name": "fewLeft",
+          "value": 3,
+          "source": "the audit of Orbital Magnet Field (2026-12-20), E4; a judgment, not measured"
+        }
+      ],
+      "enforcedBy": "nothing: the autopilot runs rules in the order written, and the server only rejects the play once the step is gone",
+      "origin": [
+        "lessons.md 10 (take contested things first)",
+        "lessons.md Closing protocol (6)",
+        "lessons.md 7 (guard every move on the live track its value needs)"
+      ],
+      "proposedBy": "2026-12-20 Orbital Magnet Field",
+      "trialFromGame": 6,
+      "evidence": [
+        {
+          "game": "Orbital Magnet Field",
+          "date": "2026-12-20",
+          "gen": 6,
+          "ref": "E4",
+          "what": "As first player with oceans at 6 of 9 the tree played two production cards before Permafrost Extraction; rivals placed the last three oceans and the card was discarded.",
+          "followed": false,
+          "vp": 2
+        }
+      ],
+      "ledger": {
+        "applied": 1,
+        "followed": 0,
+        "vpFollowed": 0,
+        "vpNotFollowed": -2,
+        "value": 2,
+        "games": 1,
+        "unpriced": 0
+      }
     }
   ],
   "retired": [
