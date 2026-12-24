@@ -5,7 +5,8 @@
 // rewound over the last generation's log (board tiles, tableau, card resources).
 // Usage: node fixture.js <slug> [out.json]     (slugs: see SPECS)
 const fs = require('fs'), path = require('path');
-const GAMES = path.join(__dirname, '..', '..', 'games');
+// The recorded games (league records and transcripts) are kept outside the repo.
+const GAMES = process.env.TM_LAB_GAMES || path.join(require('os').homedir(), 'tm-claude-spike', 'lab', 'games');
 
 const TRADE = {Luna: [1, 2, 4, 7, 10, 13, 17], Ceres: [1, 2, 3, 4, 6, 8, 10], Io: [2, 3, 4, 6, 8, 10, 13], Ganymede: [0, 1, 2, 3, 4, 5, 6],
   Triton: [0, 1, 1, 2, 3, 4, 5], Miranda: [0, 1, 1, 2, 2, 3, 3], Titan: [0, 1, 1, 2, 3, 3, 4], Enceladus: [0, 1, 2, 3, 4, 4, 5]};
