@@ -21,11 +21,12 @@ const SP = {temperature: 14, oceans: 18, oxygen: 23}; // cheapest SP per step on
 // the START of a generation. Value: generations that remained, that one included. The table closes fast: the last
 // three generations took a median of 9, 7 and 5 steps, and once took 16 in the final one.
 const HISTORY = [
-  {upTo: 4, left: 1, text: 'all 7 times, that generation was the last'},
-  {upTo: 8, left: 1.2, text: '5 times in 6, that generation was the last'},
-  {upTo: 12, left: 1.9, text: '8 times in 9 there was exactly one more generation after it; once it ended at once'},
-  {upTo: 16, left: 2.25, text: 'of 8 times: 1 ended at once, 4 had one more generation, 3 had two more'},
-  {upTo: 22, left: 3, text: 'all 5 times there were exactly two more generations after it'},
+  // Counted with each game's own track maxima (one of the 14 was on the long-track Amazonis Planitia board).
+  {upTo: 4, left: 1, text: 'all 6 times, that generation was the last'},
+  {upTo: 8, left: 1.15, text: '6 times in 7, that generation was the last'},
+  {upTo: 12, left: 1.9, text: '7 times in 8 there was exactly one more generation after it; once it ended at once'},
+  {upTo: 16, left: 2.15, text: 'of 7 times: 1 ended at once, 4 had one more generation, 2 had two more'},
+  {upTo: 22, left: 3, text: '5 times in 6 there were exactly two more generations after it; once only one'}, // the usual outcome, not the mean (2.83): six observations do not separate them
   {upTo: 28, left: 4.2, text: 'of 21 times, 15 had two or three more generations after it and 6 had more'},
 ];
 /**

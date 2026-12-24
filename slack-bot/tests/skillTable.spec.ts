@@ -34,7 +34,7 @@ function player(color: string, o: Record<string, any> = {}): Record<string, any>
 /** A view seen by the first player; no Venus and no colonies, so that every price below can be worked by hand. */
 function view(game: Record<string, any>, players: Array<Record<string, any>>): View {
   return {game: {phase: 'action', passedPlayers: [], milestones: [], awards: [], spaces: [], venusScaleLevel: 0,
-    gameOptions: {expansions: {venus: false, colonies: false}}, ...game}, players, thisPlayer: players[0], cardsInHand: []};
+    gameOptions: {expansions: {venus: false, colonies: false}}, ...game}, players, thisPlayer: players[0] as Record<string, any>, cardsInHand: []};
 }
 
 /**
@@ -130,8 +130,8 @@ describe('table.js rivalRead', () => {
     expect(blue).toMatchObject({corp: 'Teractor', vp: 46, place: 1, leader: true, sources: {tr: 27, cards: 6, tiles: 3, milestones: 5, awards: 5}});
     // Birds: 4 animals now and 3 more uses = 7 VP. M€ +15 against a table average of 8: 15 x 2 / 12 = 2.5 VP.
     expect(blue.engine.map((e) => e.what)).toEqual(['Birds[4] 1 VP each (+1/gen)', 'M€ +15', '-6 on earth cards (2 earth tags)']);
-    expect(blue.engine[0].size).toBeCloseTo(7, 6);
-    expect(blue.engine[1].size).toBeCloseTo(2.5, 6);
+    expect(blue.engine[0]?.size).toBeCloseTo(7, 6);
+    expect(blue.engine[1]?.size).toBeCloseTo(2.5, 6);
     expect(blue.closest).toEqual(['Mayor 2/3', '1st Banker', 'leads Scientist (unfunded)']);
     expect(blue.threat).toEqual({cash: 40, metal: 7, hand: 6, greeneries: 1, greeneryNext: false, tempSteps: 2, passed: false});
     expect(blue.line).toBe('blue Teractor: LEADER proj 86 (1st, 33 ahead of us) | VP 46: TR 27, cards 6, tiles 3, ms 5, aw 5 | ' +
@@ -155,7 +155,7 @@ describe('table.js rivalRead', () => {
     const {rivals} = Tb.rivalRead(v);
     // Black scored 38 of 76 on cards: Physics Complex held 4 science resources at 2 VP each.
     expect(by(rivals, 'black').sources).toEqual({tr: 26, cards: 38, tiles: 2, milestones: 0, awards: 10});
-    expect(by(rivals, 'black').engine[0].what).toBe('Physics Complex[4] 2 VP each (+1/gen)');
+    expect(by(rivals, 'black').engine[0]?.what).toBe('Physics Complex[4] 2 VP each (+1/gen)');
     // Scientist: black 8, yellow 7. Tourist: black 7, orange and blue 6.
     expect(by(rivals, 'black').closest).toEqual(['1st Scientist (by 1)', '1st Tourist (by 1)']);
     expect(by(rivals, 'yellow').sources).toEqual({tr: 33, cards: 16, tiles: 10, milestones: 10, awards: 4});
@@ -194,7 +194,7 @@ describe('table.js attackAdvice', () => {
 
   it('says none is worth it when every target is far from us, and who the hit would help', () => {
     const v = last();
-    v.players[0].victoryPointsBreakdown.total = 90; // we are 28 and 22 clear of them
+    v.players[0]!.victoryPointsBreakdown.total = 90; // we are 28 and 22 clear of them
     const a = Tb.attackAdvice(v, 'Select player to remove up to 5 plants', options) as Attack;
     expect(a.worth).toBe(false);
     expect(a.lines[0]).toBe('ATTACK (5 plants): NONE WORTH IT for our place. No target is a player we are racing; a hit on blue mostly helps green. ' +
@@ -226,7 +226,7 @@ describe('table.js draftLines', () => {
   it('prices denial by the receiver\'s share of our race', () => {
     // In the final-generation view blue is 61% of our race: a card worth +12 to them is worth 7 to us to take away.
     const L = Tb.draftLines(last(), 'blue', [{name: 'X', them: {net: 12}}, {name: 'Y', them: {net: 2}}]);
-    expect(L[1].startsWith('PACK GOES TO blue Teractor: proj 76 (2nd, 2 ahead of us)')).toBe(true);
+    expect(L[1]?.startsWith('PACK GOES TO blue Teractor: proj 76 (2nd, 2 ahead of us)')).toBe(true);
     expect(L[2]).toBe('DENIAL, in M€ to us on top of the card\'s own worth: X ~7 (61% of their +12)');
     // A receiver out of our race: nothing.
     expect(Tb.draftLines(middle(), 'blue', [{name: 'X', them: {net: 12}}])[2]).toBe('DENIAL: none. blue is out of our race; take our own best card.');

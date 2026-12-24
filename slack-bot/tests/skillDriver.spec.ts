@@ -127,7 +127,7 @@ describe('the opening offer against the milestones (skill script report.js)', ()
       'V. Electrician (4 power tags): Giant Space Mirror 1, Power Supply Consortium 1; prelude Power Generation 1; corporation Thorgate 1 -> 4 of 4 on offer']);
     // Two corporations with the tag are one tag: only one of them is kept.
     const two = R.openingMilestones(game('Builder'), {corporations: {names: ['Recyclon', 'Recyclon'], max: 1}, projects: {names: ['Gyropolis', 'Aqueduct Systems', 'Gyropolis']}}, cardOf, MA.milestones);
-    expect(two[0].total).toBe(4);
+    expect(two[0]?.total).toBe(4);
     expect(R.openingMilestoneLines(two)[0]).toMatch(/corporation Recyclon 1 or Recyclon 1 -> 4 of 8 on offer$/);
   });
 
@@ -139,7 +139,7 @@ describe('the opening offer against the milestones (skill script report.js)', ()
   it('leaves out a milestone the offer carries less than half way, one already claimed, and one that counts neither tags nor card types', () => {
     const three = {projects: {names: ['Giant Space Mirror']}};
     expect(lines(game('V. Electrician'), three)).toEqual([]); // 1 of 4
-    expect(lines({game: {milestones: [{name: 'V. Electrician', color: 'red'}]}}, RECORDED)).toEqual([]);
+    expect(lines({game: {milestones: [{name: 'V. Electrician', color: 'red'}]}} as never, RECORDED)).toEqual([]);
     // T. Collector counts sets of green, blue and red cards, and Planetologist the fewest of three tags: neither is a sum.
     expect(lines(game('Mayor', 'Gardener', 'Hoverlord', 'Planetologist', 'Diversifier', 'T. Collector'), RECORDED)).toEqual([]);
   });

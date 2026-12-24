@@ -105,7 +105,8 @@
     const r = await fetch(`${T.base}/player/input?id=${T.pid}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({requestId: v.requestId, ...resp})});
     const body = await r.json().catch(() => ({message: `HTTP ${r.status}`}));
     if (!r.ok && body.id === '#invalid-request-id') { try { await T.state(); } catch { /* keep the old view */ } return `ERROR: ${body.message} (${body.id})\nThe prompt changed after this state was read; nothing was submitted. Re-read with \`pending\` and decide again.`; }
-    if (!r.ok) return `ERROR: ${body.message}${body.id ? ' (' + body.id + ')' : ''}\nsent: ${JSON.stringify(resp).slice(0, 600)}`;
+    // One line, so that `tail -1` still shows the refusal and not only what was sent.
+    if (!r.ok) return `ERROR: ${body.message}${body.id ? ' (' + body.id + ')' : ''} | sent: ${JSON.stringify(resp).slice(0, 600)}`;
     T.v = T.geo(body);
     return 'OK\n' + (body.waitingFor ? T.render(body.waitingFor) : '(no input pending - waiting for others; use `wait`)');
   };
