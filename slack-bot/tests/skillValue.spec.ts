@@ -4,9 +4,10 @@ import {afterEach, describe, expect, it} from 'vitest';
 // The skill's scripts are plain CommonJS with no build step; load the module the way the driver does.
 type Part = {what: string; value: number};
 type Valuation = {value: number; cost: number; net: number; parts: Array<Part>; confidence: string; note: string;
-  costParts?: {play: number; buy: number}; usable?: boolean};
+  costParts?: {play: number; buy: number}; usable?: boolean; worth?: boolean; reasons?: Array<string>};
 type Ctx = Record<string, unknown> & {gensLeft: number; hand: Array<string>; tableau: Array<string>};
 type Units = Record<string, number>;
+type Line = {name: string; line: string; playable: boolean; gaps: Array<string>};
 const require_ = createRequire(import.meta.url);
 const V = require_('../claude-skill/terraforming-mars/scripts/value.js') as {
   WEIGHTS: Record<string, unknown>;
@@ -17,12 +18,15 @@ const V = require_('../claude-skill/terraforming-mars/scripts/value.js') as {
   valueAction: (name: string, ctx: Ctx) => Valuation;
   valueLine: (name: string, ctx: Ctx, opts?: Record<string, unknown>) => string;
   contextFor: (view: unknown, color?: string) => Ctx & Record<string, any>;
+  gensLeftOf: (view: unknown) => {gensLeft: number; lastGen: number; source: string};
+  draftLines: (view: unknown, cards: ReadonlyArray<string>, receiver?: string) => Array<Line & {us: Valuation; them?: Valuation; reasons: Array<string>}>;
+  handLines: (view: unknown, opts?: {heldSince?: Record<string, number>}) => Array<Line & {value: Valuation}>;
   contextFromView: (view: unknown) => Ctx & Record<string, any>;
   setOverrides: (o: unknown) => void;
   FRIENDS_MODULES: Array<string>;
 };
 const effects = require_('../claude-skill/terraforming-mars/references/card-effects.json') as
-  Record<string, {module: string; type: string; customLevel: string}>;
+  Record<string, {module: string; type: string; customLevel: string; tags: Array<string>}>;
 const overrides = require_('../claude-skill/terraforming-mars/references/card-overrides.json') as Record<string, {v8: number; reason: string}>;
 
 // Every expected number below was worked by hand from the default weights, not read off the code:
@@ -42,6 +46,43 @@ const early = () => V.makeContext({generation: 2, gensLeft: 8, players: 4, produ
 const late = () => V.makeContext({generation: 8, gensLeft: 2, players: 4, tags: {science: 3, jovian: 1},
   production: {megacredits: 14, steel: 3, titanium: 2, plants: 4, energy: 3, heat: 6},
   globals: {temperature: 0, oxygen: 11, oceans: 7, venus: 16}});
+
+// Erratic Vacuum Charge (2026-12-20, 5 players) at its generation-3 draft, rebuilt from the public log: each
+// tableau is what that player had played in generations 1 and 2, tags are counted from those cards, the globals are
+// the recorded ones. Stock and production were not recorded; every player gets the same plausible figures.
+const PLAYED: Record<string, Array<string>> = {
+  green: ['Teractor', 'UNMI Contractor', 'Business Empire', 'Heavy Taxation', 'Psychrophiles', 'Venus Allies', 'Topsoil Contract'],
+  blue: ['Vitor', 'Industrial Complex', 'Giant Solar Collector', 'Nitrite Reducing Bacteria', 'Rego Plastics', 'Solar Power'],
+  yellow: ['Recyclon', 'Great Aquifer', 'Self-Sufficient Settlement', 'Restricted Area', 'Industrial Center', 'Static Harvesting',
+    'Electro Catapult', 'Martian Survey'],
+  black: ['Saturn Systems', 'Space Lanes', 'Acquired Space Agency', 'Advanced Alloys', 'Solar Wind Power', 'Mercurian Alloys',
+    'Dusk Laser Mining', 'Extremophiles', 'Imported Hydrogen', 'Directed Impactors', 'Dirigibles', 'Space Mirrors'],
+  orange: ['Nirgal Enterprises', 'Allied Bank', 'Established Methods', 'Hermetic Order of Mars', 'Underground Detonations',
+    'Productive Outpost', 'Designed Microorganisms', 'Cartel', 'Moss'],
+};
+function tagsOf(names: ReadonlyArray<string>): Record<string, number> {
+  const tags: Record<string, number> = {};
+  for (const name of names) {
+    const card = effects[name]!;
+    for (const tag of card.type === 'event' ? ['event'] : card.tags) tags[tag] = (tags[tag] ?? 0) + 1;
+  }
+  return tags;
+}
+function gen3View(patch: Record<string, unknown> = {}) {
+  const players = Object.keys(PLAYED).map((color) => ({color, name: color, tableau: PLAYED[color]!.map((name) => ({name, resources: 0})),
+    tags: tagsOf(PLAYED[color]!), megacredits: 30, steel: 2, titanium: 2, plants: 0, energy: 0, heat: 0, megacreditProduction: 5,
+    steelProduction: 1, titaniumProduction: 1, plantProduction: 0, energyProduction: 1, heatProduction: 0, terraformRating: 22,
+    steelValue: 2, titaniumValue: 3, cardCost: 3, cardDiscount: 0, cardsInHandNbr: 4, citiesCount: 0, coloniesCount: 0, fleetSize: 1}));
+  const scores = (score: number) => players.map((p) => ({color: p.color, score, claimable: false}));
+  return {
+    thisPlayer: players.find((p) => p.color === 'orange'), players, cardsInHand: [{name: 'Trees'}, {name: 'Sponsors'}],
+    game: {generation: 3, phase: 'drafting', temperature: -28, oxygenLevel: 2, oceans: 3, venusScaleLevel: 6,
+      globalsPerGeneration: [{temperature: -28, oxygen: 2, oceans: 3, venus: 2}, {temperature: -28, oxygen: 2, oceans: 3, venus: 6}],
+      milestones: [{name: 'Tactician', scores: scores(0)}, {name: 'Architect', scores: scores(0)}],
+      awards: [{name: 'Physicist', scores: scores(0)}, {name: 'Industrialist', scores: scores(0)}],
+      spaces: [], colonies: [], gameOptions: {expansions: {venus: true, colonies: true, turmoil: false}}, passedPlayers: [], ...patch},
+  };
+}
 
 describe('value', () => {
   afterEach(() => V.setOverrides(undefined));
@@ -235,6 +276,86 @@ describe('value', () => {
     // A custom card with no entry is valued on what the data shows and marked low confidence.
     V.setOverrides({});
     expect(V.valueCard('Mars University', early())).toMatchObject({confidence: 'low', note: 'not modelled: custom effects'});
+  });
+
+  it('takes generations left from the table history, and falls back to the capacity forecast without it', () => {
+    // 36 steps left at the start of generation 3 (18 + 12 + 6): clock.js fits 3.57 + 0.116 x 36 - 0.382 x 3 = 6.6
+    // generations left with this one, so 5.6 production phases.
+    const ctx = V.contextFromView(gen3View());
+    expect(ctx.gensLeft).toBeCloseTo(5.6, 5);
+    expect(ctx).toMatchObject({generation: 3, players: 5, color: 'orange', gensLeftSource: 'table', hand: ['Trees', 'Sponsors'], handSize: 2});
+    // Generation 1: 42 steps, 3.57 + 4.872 - 0.382 = 8.06 with this one.
+    expect(V.gensLeftOf(gen3View({generation: 1, globalsPerGeneration: undefined})).gensLeft).toBeCloseTo(7.06, 5);
+    expect(V.gensLeftOf(gen3View({globalsPerGeneration: undefined})).source).toBe('capacity');
+    expect(V.gensLeftOf(gen3View({phase: 'end'}))).toMatchObject({gensLeft: 0, source: 'end'});
+  });
+
+  it('builds any player\'s context from the public part of the view', () => {
+    const black = V.contextFor(gen3View(), 'black');
+    expect(black).toMatchObject({color: 'black', hand: [], handSize: 4});
+    expect(black.tags).toMatchObject({space: 6, science: 2, power: 2, venus: 2, jovian: 1, event: 1});
+    // Space Lanes: 2 M€ off Jovian, Earth and Venus tags.
+    expect(black.discounts).toEqual({all: 0, byTag: {jovian: 2, earth: 2, venus: 2}, requirement: 0});
+    expect(black.ma.milestones.map((m: {name: string}) => m.name)).toEqual(['Tactician', 'Architect']);
+    expect(black.ma.milestones[1]).toMatchObject({threshold: 3, need: 3, tags: ['city']});
+    expect(() => V.contextFor(gen3View(), 'purple')).toThrow('no player with color purple');
+  });
+
+  // The audit's costliest draft: Claude kept Bushes and passed Stratopolis to black, who could play it that turn
+  // and scored 5 VP of floaters on it; the next pack gave black Stratospheric Expedition.
+  it('recorded game: the generation-3 draft shows what the pack is worth to the receiver', () => {
+    const [bushes, stratopolis] = V.draftLines(gen3View(), ['Bushes', 'Stratopolis'], 'black');
+    expect(stratopolis!.gaps).toEqual(['needs 2 science, have 1']);
+    expect(stratopolis!.playable).toBe(false);
+    expect(stratopolis!.them!.net).toBeGreaterThan(stratopolis!.us.net + 10);
+    expect(stratopolis!.reasons).toEqual(['hosts their floaters (Dirigibles)']);
+    expect(stratopolis!.line).toMatch(/^Stratopolis: us \+\d+ \(worth ~\d+ vs 22\+3\), needs 2 science, have 1 \| black \+\d+: hosts their floaters \(Dirigibles\) !!$/);
+    expect(bushes!.line).toMatch(/^Bushes: us \+\d+ \(worth ~\d+ vs 10\+3\), needs temperature -10, now -28 \| black [+-]\d+$/);
+    const [expedition] = V.draftLines(gen3View(), ['Stratospheric Expedition'], 'black');
+    expect(expedition!.line).toContain('!!');
+    // No receiver: our side only.
+    expect(V.draftLines(gen3View(), ['Bushes'])[0]!.line).not.toContain('|');
+  });
+
+  it('lists the hand with what each card is worth now and what stops it being played', () => {
+    const [trees, sponsors] = V.handLines(gen3View(), {heldSince: {Trees: 1}});
+    expect(trees).toMatchObject({name: 'Trees', playable: false, gaps: ['needs temperature -4, now -28']});
+    expect(trees!.line).toMatch(/^Trees: worth ~\d+ in ~\d gen \(.*\) vs cost 13: [+-]\d+ \| conf med \| needs temperature -4, now -28 \| held 2 gen$/);
+    expect(sponsors!.line).toBe('Sponsors: worth ~9 now (prod 8, tags 1) vs cost 6: +3 | conf high | playable');
+    // Cash: 30 M€ and 2 titanium (3 each) pay for a 36 M€ space card; without the titanium it is 3 short.
+    const poor = gen3View();
+    poor.cardsInHand = [{name: 'Giant Ice Asteroid'}];
+    expect(V.handLines(poor)[0]!.gaps).toEqual([]);
+    (poor.thisPlayer as {titanium: number}).titanium = 1;
+    expect(V.handLines(poor)[0]!.gaps).toEqual(['costs 36, cash 33']);
+  });
+
+  it('credits a card that completes a milestone or passes an award leader', () => {
+    // V. Electrician needs 4 power tags; the player has 3 and one of three milestones is unclaimed. Power Plant
+    // (power and building tags, +1 energy production): 6.749 + tags 1 + (5 VP x 5.1879 - 8 M€) x 0.6 = 18.51.
+    const ma = {milestonesLeft: 1, awardsLeft: 3, awards: [], milestones: [{name: 'V. Electrician', score: 3, threshold: 4, need: 1, claimable: false}]};
+    const v = V.valueCard('Power Plant', {...early(), ma});
+    near(v.value, 18.51);
+    expect(v.reasons).toEqual(['completes V. Electrician 4/4']);
+    // Two short: one tag leaves it one short, a quarter of the prize (2.69).
+    const short = V.valueCard('Power Plant', {...early(), ma: {...ma, milestones: [{...ma.milestones[0], score: 2, need: 2}]}});
+    near(short.value, 7.75 + 2.69);
+    expect(short.reasons).toEqual(['one short of V. Electrician 3/4']);
+    // All three claimed: nothing.
+    near(V.valueCard('Power Plant', {...early(), ma: {...ma, milestonesLeft: 0}}).value, 7.75);
+    // A funded Scientist award, level with the leader at 2: Research's two science tags take the lead,
+    // 3 VP x 5.1879 x 0.7 = 10.89.
+    const award = {milestonesLeft: 0, awardsLeft: 2, milestones: [], awards: [{name: 'Scientist', score: 2, lead: 2, rank: 1, funded: true, tags: ['science']}]};
+    const research = V.valueCard('Research', {...early(), ma: award});
+    near(research.value, 16.19 + 10.89);
+    expect(research.reasons).toEqual(['takes the lead in Scientist 4 to 2']);
+  });
+
+  it('tells a pass guard whether an unused action is worth taking', () => {
+    const cash = {megacredits: 30, steel: 0, titanium: 1, plants: 0, energy: 0, heat: 0};
+    expect(V.valueAction('Underground Detonations', {...early(), stock: cash})).toMatchObject({usable: true, worth: false});
+    expect(V.valueAction('Security Fleet', {...early(), stock: cash})).toMatchObject({usable: true, worth: true});
+    expect(V.valueAction('Security Fleet', early())).toMatchObject({usable: false, worth: false});
   });
 
   it('has a hand rating for every custom card of the friends\' expansions, and values every card to a finite number', () => {

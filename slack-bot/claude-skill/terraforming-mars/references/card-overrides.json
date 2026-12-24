@@ -2929,19 +2929,9 @@
   "v8": 15,
   "v5": 12,
   "v2": 8,
-  "effect": {
-   "action": {
-    "addResources": [
-     {
-      "count": 1,
-      "to": "self",
-      "type": "Floater"
-     }
-    ]
-   }
-  },
+  "effect": {},
   "resourceWorth": 2.4,
-  "reason": "action: 1 floater a generation; a floater here pays 3 M€ of any Venus-tag card (the shared payment table, not the class), taken as 2.4 because Venus cards are not always there to buy"
+  "reason": "action: 1 floater a generation on any card; a floater here pays 3 M€ of any Venus-tag card (the shared payment table, not the class), taken as 2.4 because Venus cards are not always there to buy"
  },
  "Psychrophiles": {
   "v8": 7,

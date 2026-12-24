@@ -113,6 +113,8 @@ const WEIGHTS = {
   // audited games the seat left an action or the resource for it unused seven times, resources get removed, and
   // the turn a use needs is sometimes better spent.
   actionUseProb: 0.85,
+  // Net M€ one use of an action must bring before an unused action is worth flagging.
+  actionWorthMargin: 1,
   // Share of the steps left on a global track that one player's repeatable action gets to take.
   actionTrackShare: 0.35,
   // Production steps a player gains later that an action can then spend ("decrease energy production 1 step to...").
@@ -151,8 +153,32 @@ const WEIGHTS = {
   // estimate assumes (the game ends early, the track is met in the last generation, the hand moves on).
   // Default 0.9: this table's games end a generation or more before a capacity forecast says, one time in three.
   delayProbPerGen: 0.9,
+  // Generations to gain one step of a production a card needs to give up (energy for a city, say).
+  gensPerMissingProd: 1,
   // M€ per step of requirement leeway (Adaptation Technology) per card played with a global requirement.
   reqBonusPerStep: 0.6,
+
+  // --- milestones and awards ----------------------------------------------------------------------------------
+  // A milestone is 5 VP for 8 M€. A card that completes one is credited with that times the chance the claim
+  // goes through (a slot is still free on our turn, the 8 M€ is there); a card that leaves it one step short
+  // with a fraction of it. Defaults: the audits found milestones lost by one step and left unclaimed with the
+  // cash in hand, so completion is far from certain.
+  milestoneVp: 5,
+  milestoneCost: 8,
+  milestoneClaimProb: 0.6,
+  milestoneNearShare: 0.25,
+  // An award is 5 VP for first and 2 for second, so passing the leader swings 3 VP. Credited at these chances
+  // when the award is funded already and when it is not (it may never be).
+  awardSwingVp: 3,
+  awardFundedProb: 0.7,
+  awardUnfundedProb: 0.15,
+  // VP per step by which a card extends a lead, or closes part of a gap, on an award.
+  awardStepVp: 0.3,
+
+  // --- draft ----------------------------------------------------------------------------------------------------
+  // draftLines explains the receiver's worth when their net reaches this, or beats ours by draftGapNet.
+  draftHighNet: 8,
+  draftGapNet: 4,
 
   // --- other players ------------------------------------------------------------------------------------------
   // Chance that some opponent has what an attack removes.
@@ -586,8 +612,8 @@ function resourceAnywhere(type, tag, ctx, V) {
   const hosts = ctx.tableau.map((n) => db()[n]).filter((c) => c && c.resourceType && (type ? c.resourceType === type : !tag || c.tags.includes(tag)));
   const fallback = (W.resourceVp[type] ?? W.resourceVp.default) * V.vp;
   if (hosts.length === 0) return {value: fallback * W.noHostFactor, sure: false};
-  const rates = hosts.map(vpPerResource).filter((r) => r !== undefined);
-  return rates.length ? {value: Math.max(...rates) * V.vp, sure: true} : {value: fallback, sure: false};
+  const scoring = hosts.filter((c) => vpPerResource(c) !== undefined).sort((a, b) => vpPerResource(b) - vpPerResource(a));
+  return scoring.length ? {value: vpPerResource(scoring[0]) * V.vp, sure: true, host: scoring[0].name} : {value: fallback, sure: false};
 }
 
 const add = (parts, what, value) => { if (Math.abs(value) > 1e-9) parts.push({what, value}); };
@@ -659,6 +685,7 @@ function effectParts(e, card, ctx, j, flags, self) {
       const own = hostsOwn(card, a) ? Math.max(vpPerResource(card) !== undefined ? vpPerResource(card) * V.vp : 0, self?.resource ?? 0) || undefined : undefined;
       const r = resourceAnywhere(a.type, a.tag, ctx, V);
       const value = own !== undefined ? Math.max(own, r.sure ? r.value : 0) : r.value;
+      if (r.sure && r.host && flags.reasons && k * r.value >= 3) flags.reasons.push(`feeds their ${r.host}`);
       add(parts, 'res', k * value);
       if (own === undefined && !r.sure) flags.estimated = true;
     }
@@ -905,7 +932,7 @@ const TRIGGERS = {
 const tagCount = (card, tag) => card.tags.filter((t) => t === tag).length;
 
 // M€ this card's tags (and its being played at all) are worth beyond its printed effects, when `j` phases remain.
-function tagParts(card, ctx, j, V) {
+function tagParts(card, ctx, j, V, flags = {reasons: []}) {
   const W = WEIGHTS;
   const parts = [];
   const fade = Math.min(1, (j + 1) / W.tagFadeGens);
@@ -920,7 +947,9 @@ function tagParts(card, ctx, j, V) {
       for (const n of names) {
         const vp = db()[n]?.victoryPoints;
         if (n === card.name || !vp || typeof vp !== 'object' || vp.tag === undefined) continue;
-        mult += weight * card.tags.filter((t) => t === vp.tag).length * (vp.each ?? 1) / (vp.per ?? 1);
+        const k = card.tags.filter((t) => t === vp.tag).length;
+        mult += weight * k * (vp.each ?? 1) / (vp.per ?? 1);
+        if (k > 0 && weight === 1) flags.reasons.push(`${vp.tag} tag scores on their ${n}`);
       }
     };
     scoring(ctx.tableau, 1);
@@ -939,8 +968,106 @@ function tagParts(card, ctx, j, V) {
     add(parts, 'tags', Math.min(3, unlock) * W.unlockTag);
   }
   let trig = 0;
-  for (const n of ctx.tableau) if (TRIGGERS[n] && n !== card.name) trig += TRIGGERS[n](card, V);
+  for (const n of ctx.tableau) {
+    if (!TRIGGERS[n] || n === card.name) continue;
+    const t = TRIGGERS[n](card, V);
+    trig += t;
+    if (t >= 2) flags.reasons.push(`triggers their ${n}`);
+  }
   add(parts, 'tags', trig);
+  return parts;
+}
+
+// Steps a card adds, when played, to the score a milestone or an award counts. From the tags the definition
+// lists, or from what its description says it counts; 0 when the card does not touch it or the kind is not known.
+function maSteps(card, def) {
+  if (!def) return 0;
+  const stays = card.type !== 'event';
+  if (def.tags) return stays ? card.tags.filter((t) => def.tags.includes(t)).length : 0;
+  const d = def.description || '';
+  const on = card.onPlay || {};
+  const num = (x) => (typeof x === 'number' ? x : 0);
+  if (/event pile|event cards? (played|in play)/i.test(d)) return card.type === 'event' ? 1 : 0;
+  if (/project cards in play/i.test(d)) {
+    const cap = /at most (\d+)/.exec(d);
+    return stays && PROJECT.has(card.type) && (!cap || card.cost <= Number(cap[1])) ? 1 : 0;
+  }
+  if (/steel and titanium production/i.test(d)) return Math.max(0, num(on.production?.steel) + num(on.production?.titanium));
+  if (/M€ production/i.test(d)) return Math.max(0, num(on.production?.megacredits));
+  if (/(own|have) (the most |\d+ )?cit(y|ies)/i.test(d)) return on.cities || (on.tile && CITY_TILE_NAMES.has(on.tile.type)) ? 1 : 0;
+  const res = /(floater|animal|microbe) resources/i.exec(d);
+  if (res) {
+    const type = res[1][0].toUpperCase() + res[1].slice(1).toLowerCase();
+    return (on.addResources || []).filter((x) => x.type === type || (x.to === 'self' && card.resourceType === type)).reduce((s, x) => s + num(x.count), 0);
+  }
+  return 0;
+}
+
+// M€ a card is worth to this player through milestones and awards, with the reason for each in `flags.reasons`.
+// Needs `ctx.ma` (the standing `contextFor` reads from the view); without it nothing is counted.
+function maParts(card, ctx, V, flags) {
+  const W = WEIGHTS;
+  const parts = [];
+  const ma = ctx.ma;
+  if (!ma) return parts;
+  const defs = maDefs();
+  if (ma.milestonesLeft > 0) {
+    const prize = (W.milestoneVp * V.vp - W.milestoneCost) * W.milestoneClaimProb;
+    for (const x of ma.milestones) {
+      const steps = maSteps(card, defs.milestones[x.name]);
+      if (!steps || x.need === undefined || x.need <= 0) continue;
+      const after = `${x.name} ${x.score + steps}/${x.threshold}`;
+      if (steps >= x.need) {
+        add(parts, 'M&A', prize);
+        flags.reasons.push(`completes ${after}`);
+      } else if (x.need - steps === 1) {
+        add(parts, 'M&A', prize * W.milestoneNearShare);
+        flags.reasons.push(`one short of ${after}`);
+      }
+    }
+  }
+  for (const x of ma.awards) {
+    if (!x.funded && ma.awardsLeft === 0) continue;
+    const steps = maSteps(card, defs.awards[x.name]);
+    if (!steps) continue;
+    const chance = x.funded ? W.awardFundedProb : W.awardUnfundedProb;
+    if (x.score <= x.lead && x.score + steps > x.lead) {
+      add(parts, 'M&A', W.awardSwingVp * V.vp * chance);
+      if (x.funded || x.score + steps >= 3) flags.reasons.push(`takes the lead in ${x.name}${x.funded ? '' : ' (not funded)'} ${x.score + steps} to ${x.lead}`);
+    } else if (x.score < x.lead && x.score + steps === x.lead) {
+      add(parts, 'M&A', W.awardSwingVp * V.vp * chance / 2);
+      if (x.funded || x.lead >= 3) flags.reasons.push(`ties ${x.name}${x.funded ? '' : ' (not funded)'} at ${x.lead}`);
+    } else if (x.funded) {
+      add(parts, 'M&A', steps * W.awardStepVp * V.vp);
+    }
+  }
+  return parts;
+}
+
+// M€ a card that holds scoring resources is worth because the tableau already has cards that add that resource
+// to any card and no host for it as good as this one. Reason: "hosts their animals".
+function hostParts(card, ctx, j, V, flags) {
+  const parts = [];
+  const rate = vpPerResource(card);
+  if (rate === undefined || !card.resourceType) return parts;
+  const best = Math.max(0, ...ctx.tableau.map((n) => db()[n]).filter((c) => c && c.resourceType === card.resourceType).map((c) => vpPerResource(c) ?? 0));
+  if (best >= rate) return parts;
+  let perGen = 0;
+  const feeders = [];
+  for (const n of ctx.tableau) {
+    const c = cardOf(n);
+    if (!c || n === card.name) continue;
+    const adds = (c.action?.or || (c.action ? [c.action] : [])).flatMap((o) => o.addResources || [])
+      .filter((x) => x.to === 'any' && (x.type ? x.type === card.resourceType : !x.tag || card.tags.includes(x.tag)));
+    if (adds.length === 0) continue;
+    perGen += Math.max(...adds.map((x) => count(x.count, c, ctx, true)));
+    feeders.push(n);
+  }
+  if (perGen === 0) return parts;
+  // One feeding a generation, each resource scoring `rate` VP at the end instead of the best it had before.
+  add(parts, 'res', perGen * (rate - best) * WEIGHTS.vpEnd * WEIGHTS.actionUseProb * (j + 1) / m(j));
+  flags.reasons.push(`hosts their ${card.resourceType.toLowerCase()}s (${feeders.slice(0, 2).join(', ')})`);
+  flags.estimated = true;
   return parts;
 }
 
@@ -1049,6 +1176,15 @@ function requirementStatus(card, ctx) {
     prob *= Math.pow(W.otherReqProb, r.count - have);
     notes.push(`needs ${r.count} ${r.production ? r.production + ' production' : r.type} (have ${have})`);
   }
+  // A production the card lowers must be there to lower (M€ production can go to -5).
+  for (const [r, c] of Object.entries(card.onPlay?.production || {})) {
+    const d = typeof c === 'number' ? c : 0;
+    const short = -d - (ctx.production[r] + (r === 'megacredits' ? 5 : 0));
+    if (d >= 0 || short <= 0) continue;
+    delay = Math.max(delay, W.gensPerMissingProd * short);
+    prob *= Math.pow(W.otherReqProb, short);
+    notes.push(`needs ${-d} ${r === 'megacredits' ? 'M€' : r} production to give up (have ${ctx.production[r]})`);
+  }
   return {delay, prob, closed, notes};
 }
 
@@ -1105,7 +1241,9 @@ function grossParts(card, ctx, j, flags) {
       flags.unmodelled = 'custom action';
     }
   }
-  parts.push(...tagParts(card, ctx, j, V));
+  parts.push(...tagParts(card, ctx, j, V, flags));
+  parts.push(...maParts(card, ctx, V, flags));
+  parts.push(...hostParts(card, ctx, j, V, flags));
   if (PROJECT.has(card.type)) {
     // Steel and titanium in hand are priced below face value; paying with them recovers the difference.
     const cost = playCost(card, ctx);
@@ -1124,22 +1262,22 @@ function grossParts(card, ctx, j, flags) {
  */
 function valueCard(name, ctx, opts = {}) {
   const card = cardOf(name);
-  if (!card) return {value: 0, cost: 0, net: 0, parts: [], confidence: 'low', note: 'unknown card', costParts: {play: 0, buy: 0}};
+  if (!card) return {value: 0, cost: 0, net: 0, parts: [], confidence: 'low', note: 'unknown card', costParts: {play: 0, buy: 0}, reasons: []};
   if (opts.gensLeft !== undefined) ctx = {...ctx, gensLeft: opts.gensLeft};
   const g = ctx.gensLeft;
   const isProject = PROJECT.has(card.type);
   const buy = isProject && (opts.buy ?? !ctx.hand.includes(name)) ? ctx.cardCost : 0;
   const play = playCost(card, ctx);
   const cost = play + buy;
-  const out = (value, parts, confidence, note) => ({value: round1(value), cost, net: round1(value - cost), parts, confidence, note,
-    costParts: {play, buy}});
+  const out = (value, parts, confidence, note, reasons = []) => ({value: round1(value), cost, net: round1(value - cost), parts, confidence, note,
+    costParts: {play, buy}, reasons});
 
   const req = opts.ignoreRequirements ? {delay: 0, prob: 1, notes: []} : requirementStatus(card, ctx);
   if (req.closed) return out(0, [], 'high', `unplayable: ${req.closed}`);
   if (req.delay > g + 0.5) return out(0, [], 'med', `unplayable before the end: ${req.notes.join(', ')}`);
   const delay = Math.min(req.delay, g);
   const j = g - delay;
-  const flags = {};
+  const flags = {reasons: []};
   let parts = grossParts(card, ctx, j, flags);
   if (flags.dead) return out(0, [], 'high', `unplayable: ${flags.dead}`);
   const notes = [];
@@ -1156,18 +1294,19 @@ function valueCard(name, ctx, opts = {}) {
   if (flags.unmodelled) notes.push(`not modelled: ${flags.unmodelled}`);
   const value = parts.reduce((s, p) => s + p.value, 0);
   const confidence = flags.unmodelled ? 'low' : (flags.rated || flags.patched || flags.estimated || delay > 0.05 || req.prob < 1 || card.customLevel !== 'none') ? 'med' : 'high';
-  return out(value, merge(parts), confidence, notes.join('; '));
+  return out(value, merge(parts), confidence, notes.join('; '), [...new Set(flags.reasons)]);
 }
 
 /**
  * Values ONE use now of a blue card's action: `value` is what it gains, `cost` what it spends (both in M€),
- * `net` the difference. `usable` is false when the player cannot pay for any option right now.
+ * `net` the difference. `usable` is false when the player cannot pay for any option right now; `worth` is true
+ * when it is usable and nets at least `actionWorthMargin`, which is what a pass guard should ask.
  *
  * Hand-written actions come from card-overrides.json (`act8`/`act5`/`act2`: net M€ of one use), with cost 0.
  */
 function valueAction(name, ctx, opts = {}) {
   const card = cardOf(name);
-  const none = (note) => ({value: 0, cost: 0, net: 0, parts: [], confidence: 'low', note, usable: false});
+  const none = (note) => ({value: 0, cost: 0, net: 0, parts: [], confidence: 'low', note, usable: false, worth: false});
   if (!card) return none('unknown card');
   if (!card.hasAction) return none('no action');
   if (opts.gensLeft !== undefined) ctx = {...ctx, gensLeft: opts.gensLeft};
@@ -1177,7 +1316,7 @@ function valueAction(name, ctx, opts = {}) {
     if (!o || o.act8 === undefined) return {...none('hand-written action, not rated'), usable: true};
     const v = interpolate({v8: o.act8, v5: o.act5, v2: o.act2}, g);
     return {value: round1(v), cost: 0, net: round1(v), parts: [{what: 'rated', value: round1(v)}], confidence: 'med',
-      note: `hand-rated: ${o.actReason || o.reason}`, usable: true};
+      note: `hand-rated: ${o.actReason || o.reason}`, usable: true, worth: v >= WEIGHTS.actionWorthMargin};
   }
   const flags = {played: true};
   const usable = bestActionUse(card, ctx, g, flags, true);
@@ -1188,11 +1327,11 @@ function valueAction(name, ctx, opts = {}) {
   if (!usable) notes.push('cannot pay for it now');
   if (flags.unmodelled) notes.push(`not modelled: ${flags.unmodelled}`);
   return {value: round1(best.gain), cost: round1(best.cost), net: round1(best.net), parts: merge(best.parts), confidence,
-    note: notes.join('; '), usable: !!usable};
+    note: notes.join('; '), usable: !!usable, worth: !!usable && best.net >= WEIGHTS.actionWorthMargin};
 }
 
 const LABEL = {prod: 'prod', TR: 'TR', VP: 'VP', cards: 'cards', res: 'res', 'M€': 'M€', tiles: 'tiles', tags: 'tags',
-  action: 'action', discount: 'discount', attack: 'attack', colony: 'colony', metal: 'metal', pay: 'metal', rated: 'rated', spend: 'spend'};
+  action: 'action', discount: 'discount', attack: 'attack', colony: 'colony', metal: 'metal', pay: 'metal', rated: 'rated', spend: 'spend', 'M&A': 'M&A'};
 
 /** One short suffix for a card line: `worth ~31 now (prod 18, TR 9, tags 4) vs cost 9+3: +19 | conf high`. */
 function valueLine(name, ctx, opts = {}) {
@@ -1208,5 +1347,81 @@ function valueLine(name, ctx, opts = {}) {
   return `worth ~${Math.round(v.value)} ${later ? `in ~${later[1]} gen` : 'now'}${shown ? ` (${shown})` : ''} vs cost ${cost}: ${sign(v.net)} | conf ${v.confidence}${custom}`;
 }
 
-module.exports = {WEIGHTS, valueCard, valueAction, valueLine, contextFromView, neutralContext, makeContext, unitValues,
+// What stops this player playing the card right now, as short phrases; empty when nothing does.
+function playGaps(card, ctx) {
+  const gaps = [];
+  const req = requirementStatus(card, ctx);
+  if (req.closed) return [`closed: ${req.closed}`];
+  for (const n of req.notes) gaps.push(n.replace(/ \((have|now) ([^)]*)\)/, ', $1 $2').replace(' (unchecked)', ''));
+  const cost = playCost(card, ctx);
+  let cash = ctx.stock.megacredits;
+  if (card.tags.includes('building')) cash += ctx.stock.steel * ctx.steelValue;
+  if (card.tags.includes('space')) cash += ctx.stock.titanium * ctx.titaniumValue;
+  if (PROJECT.has(card.type) && cost > cash) gaps.push(`costs ${cost}, cash ${cash}`);
+  return gaps;
+}
+
+const signed = (x) => (x >= 0 ? '+' : '') + Math.round(x);
+
+/**
+ * One entry per card of a draft pack: what it is worth to us, whether we can play it now, and what it is worth
+ * to the player the rest of the pack goes to.
+ *
+ * Returns `[{name, line, us, them, playable, gaps, reasons}]` in the order given. `line` reads
+ * `Card: us +12 (worth ~24 vs 9+3), playable | black +14: completes V. Electrician 4/4`. The receiver's reason is
+ * given when their net is at least `draftHighNet`, or beats ours by `draftGapNet`, or a milestone or award is in it.
+ * `receiverColor` may be omitted when the receiver is not known.
+ */
+function draftLines(view, cardNames, receiverColor) {
+  const W = WEIGHTS;
+  const mine = contextFor(view);
+  const theirs = receiverColor && receiverColor !== mine.color ? contextFor(view, receiverColor) : undefined;
+  return cardNames.map((name) => {
+    const card = cardOf(name);
+    const us = valueCard(name, mine, {buy: true});
+    const gaps = card ? playGaps(card, mine) : ['unknown card'];
+    const {play, buy} = us.costParts;
+    let line = `${name}: us ${signed(us.net)} (worth ~${Math.round(us.value)} vs ${play}+${buy}), ${gaps.length ? gaps.join('; ') : 'playable'}`;
+    if (us.reasons.length) line += ` [${us.reasons.join('; ').replace(/\btheir\b/g, 'our')}]`;
+    if (us.confidence === 'low') line += ' (custom card: read it)';
+    let them, reasons = [];
+    if (theirs && card) {
+      them = valueCard(name, theirs, {buy: true});
+      reasons = them.reasons.slice();
+      const theirGaps = playGaps(card, theirs).filter((g) => !g.startsWith('costs'));
+      const beatsUs = them.net >= us.net + W.draftGapNet && them.net >= W.draftHighNet / 2;
+      const high = them.net >= W.draftHighNet || beatsUs || reasons.some((r) => /completes|takes the lead/.test(r));
+      if (high && reasons.length === 0) {
+        const top = them.parts.find((p) => LABEL[p.what] && p.value > 0);
+        if (top) reasons.push(`${LABEL[top.what]} ${Math.round(top.value)}`);
+      }
+      line += ` | ${receiverColor} ${signed(them.net)}`;
+      if (high) line += `: ${reasons.join('; ')}${theirGaps.length ? ` (${theirGaps.join('; ')})` : ''}`;
+      if (beatsUs) line += ' !!';
+    }
+    return {name, line, us, them, playable: gaps.length === 0, gaps, reasons};
+  });
+}
+
+/**
+ * One entry per card in our hand: what it is worth now against its play cost, and whether it can be played or
+ * what is missing.
+ *
+ * Returns `[{name, line, value, playable, gaps}]`. `opts.heldSince` may map card name to the generation it
+ * was first held (the view does not say); the line then ends with how long it has been in hand.
+ */
+function handLines(view, opts = {}) {
+  const ctx = contextFor(view);
+  return ctx.hand.map((name) => {
+    const card = cardOf(name);
+    const value = valueCard(name, ctx, {buy: false});
+    const gaps = card ? playGaps(card, ctx) : ['unknown card'];
+    let line = `${name}: ${valueLine(name, ctx, {buy: false})} | ${gaps.length ? gaps.join('; ') : 'playable'}`;
+    const since = opts.heldSince?.[name];
+    if (since !== undefined && ctx.generation > since) line += ` | held ${ctx.generation - since} gen`;
+    return {name, line, value, playable: gaps.length === 0, gaps};
+  });
+}
+
+module.exports = {WEIGHTS, draftLines, handLines, playGaps: (name, ctx) => playGaps(cardOf(name), ctx), valueCard, valueAction, valueLine, contextFromView, neutralContext, makeContext, unitValues,
   contextFor, gensLeftOf, estimateLastGen, setOverrides, FRIENDS_MODULES};
