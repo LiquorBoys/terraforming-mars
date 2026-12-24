@@ -14,6 +14,8 @@ const load = async () => {
   const path = '../public/stats/compute.js';
   return await import(/* @vite-ignore */ path) as {
     computeLeague: (games: Array<Game>) => League; START_RATING: number; K: number; THIN_PLAYS: number; SHRINK: number;
+    disagreements: (league: Array<{name: string; plays: number; score: number}>, model: Array<{name: string; middle?: {net: number}}>, minPlays?: number) =>
+      {compared: number; modelHigher: Array<{name: string; gap: number}>; leagueHigher: Array<{name: string; gap: number}>};
     rateGame: (players: Array<Player>, ratingOf: (key: string) => number) => Array<{key: string; delta: number; surprise: number}>;
   };
 };
@@ -97,6 +99,22 @@ describe('cards', () => {
     expect(pets).toMatchObject({plays: 1, wins: 1, people: 1, avgRank: 1});
     expect(pets!.rawSurprise).toBeCloseTo(0.5);
     expect(pets!.score).toBeCloseTo(0.5 / (1 + SHRINK));
+  });
+});
+
+describe('model against league', () => {
+  it('ranks each card both ways and lists the widest gaps in each direction', async () => {
+    const {disagreements} = await load();
+    const league = [
+      {name: 'A', plays: 6, score: -0.2}, {name: 'B', plays: 6, score: 0}, {name: 'C', plays: 6, score: 0.2},
+      {name: 'Thin', plays: 2, score: 0.9}, {name: 'Unpriced', plays: 9, score: 0.5},
+    ];
+    const model = [{name: 'A', middle: {net: 20}}, {name: 'B', middle: {net: 5}}, {name: 'C', middle: {net: -3}}, {name: 'Thin', middle: {net: 30}}];
+    const d = disagreements(league, model, 5);
+    // A is the model's top (1) and the league's bottom (0); C the reverse; B is in the middle on both.
+    expect(d.compared).toBe(3);
+    expect(d.modelHigher).toMatchObject([{name: 'A', gap: 1}]);
+    expect(d.leagueHigher).toMatchObject([{name: 'C', gap: -1}]);
   });
 });
 

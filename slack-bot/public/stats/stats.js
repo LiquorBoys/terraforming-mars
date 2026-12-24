@@ -1,7 +1,7 @@
 // Draws the league page. All numbers come from compute.js; this file only lays them out.
 // Names and game titles are other people's text, so they only ever reach the page through
 // textContent, never as HTML.
-import {computeLeague, START_RATING} from './compute.js';
+import {computeLeague, disagreements, START_RATING} from './compute.js';
 
 const DATA_URL = 'https://raw.githubusercontent.com/LiquorBoys/tm-league/main/games.json';
 // ?data=some-file.json loads a file that sits next to this page instead (for previews).
@@ -222,10 +222,21 @@ function cardsView(league, model) {
   const about = model ?
     `Net is what a card is worth in M€ minus what it costs to buy and play, for a player with nothing special in play, at three points in a game. It is a model's estimate (${model.generated ? 'generated ' + day(model.generated) : 'undated'}), not a ranking anyone agreed on. Plays, wins and "against expectation" are from this league's games: how much better than their rating predicted the people who had the card in play finished.` :
     'The model\'s valuations are not published yet. Plays, wins and "against expectation" are from this league\'s games: how much better than their rating predicted the people who had the card in play finished. With this few games it mostly says who likes which card.';
-  return el('section', {class: 'card'},
+  const table = el('section', {class: 'card'},
     el('h2', {text: 'Cards'}), el('p', {class: 'sub', text: about}),
     el('div', {style: 'display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap'}, search, count),
     el('div', {class: 'scroll'}, el('table', {}, el('thead', {}, head), tbody)));
+  if (!model) return el('div', {}, table);
+  // Where the model and the table part company: each is a lesson for one of them.
+  const d = disagreements(league.cards, model.cards);
+  const item = (r) => ({name: r.name, value: Math.abs(r.gap), figure: `${signed(Math.round(r.net))} M€ · ${signed(r.score, 2)}`,
+    detail: [{value: `${signed(Math.round(r.net))} M€`, label: 'model, mid-game net'}, {value: signed(r.score, 2), label: 'league, against expectation'}, {value: `${r.plays}`, label: 'plays'}]});
+  const sub = `Of the ${d.compared} cards played at least five times. Figures: the model's mid-game net, then the league's against-expectation score.`;
+  return el('div', {},
+    el('div', {class: 'lists'},
+      rankedList('The model rates these higher than the table plays them', sub, d.modelHigher.map(item)),
+      rankedList('The table does better with these than the model expects', sub, d.leagueHigher.map(item))),
+    table);
 }
 
 /** A ranked list: a name, a bar and a figure per row, bars on one baseline, one hue. */

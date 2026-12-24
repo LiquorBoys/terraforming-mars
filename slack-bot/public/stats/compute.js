@@ -80,6 +80,30 @@ function awardWinners(award) {
   return award.scores.filter((s) => s.score === top).map((s) => s.color);
 }
 
+/**
+ * Where a valuation model and the league's own results disagree most about a card. Only cards the league has
+ * played at least `minPlays` times and the model prices are compared. Each card gets its rank among those,
+ * once by the model's mid-game net worth and once by the league's against-expectation score, both as a
+ * fraction from 0 (lowest) to 1 (highest); `gap` is model minus league. `modelHigher` lists the cards the model
+ * rates well above how their players did, `leagueHigher` the reverse, each with the largest gap first.
+ */
+export function disagreements(leagueCards, modelCards, minPlays = THIN_PLAYS) {
+  const model = new Map((modelCards ?? []).map((c) => [c.name, c]));
+  const both = leagueCards.filter((c) => c.plays >= minPlays && model.get(c.name)?.middle).map((c) => ({name: c.name, plays: c.plays, score: c.score, net: model.get(c.name).middle.net}));
+  if (both.length < 2) return {compared: both.length, modelHigher: [], leagueHigher: []};
+  const fraction = (key) => {
+    const order = [...both].sort((a, b) => a[key] - b[key] || a.name.localeCompare(b.name));
+    return new Map(order.map((c, i) => [c.name, i / (order.length - 1)]));
+  };
+  const byNet = fraction('net'), byScore = fraction('score');
+  const rows = both.map((c) => ({...c, gap: byNet.get(c.name) - byScore.get(c.name)}));
+  return {
+    compared: both.length,
+    modelHigher: rows.filter((r) => r.gap > 0).sort((a, b) => b.gap - a.gap || a.name.localeCompare(b.name)),
+    leagueHigher: rows.filter((r) => r.gap < 0).sort((a, b) => a.gap - b.gap || a.name.localeCompare(b.name)),
+  };
+}
+
 export function computeLeague(games) {
   const sorted = [...games].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   const players = new Map();
