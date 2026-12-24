@@ -126,7 +126,9 @@ generation, listing the routine: `races`, `clock`, rewrite the ROLLING SCHEDULE 
 pack, and `endgame` in the last two generations. Answer any open prompt first and do the routine while the table drafts.
 Play the card that unlocks a contested milestone first: in the 2026-10-11 game the gen-start check was skipped for 3 gens
 and a rival took a milestone we had built the corp around. Whenever our action menu is open, tm.sh also appends any
-`stocks` `!!` flag as STOCK ALERTS.
+`stocks` `!!` flag as STOCK ALERTS. These notices are printed above the command's result; when one was printed the
+output ends with a single line `[notice above: ...]` naming it (before the refusal, when the result is one). If
+that line is in your `tail`, re-run the command's read (`pending`) without `tail` or do what it names.
 
 ## Rolling schedule (the fix for deciding only on the current gen)
 At setup and at EVERY gen start, rewrite the plan file's "ROLLING SCHEDULE": (1) cash forecast per remaining gen (TR + production, no new buys), total MC to allocate; (2) the outlets with current price per VP (caps and contested ones marked); (3) the phase (build / tiles / convert) and its end gen; (4) VP checkpoints vs the target and vs each rival's projection; (5) the 2-3 biggest decisions due in the next 3 gens. Before any play or buy ask: what does this do to the schedule (cash in later gens, an outlet it uses or blocks, a race it enters)? A play that is good only locally (like trading idle stock) fails this question. Update the schedule when the forecast changes; log forecast vs actual in the postmortem.

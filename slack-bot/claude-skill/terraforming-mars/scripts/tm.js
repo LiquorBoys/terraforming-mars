@@ -1197,9 +1197,10 @@ ${fs.readFileSync(f, 'utf8')}` :
     // Things the skill asks for at fixed moments, pushed into the output at those moments instead of
     // being left to memory. In the first games against people the seats skipped the per-generation
     // Analyst and Planner and the per-turn stock check entirely.
+    // Returns the notice lines and, for each notice, a phrase for the pointer line (see layout in driver.js).
     const reminders = () => {
-      if (!T.v?.game || T.v.game.phase === 'end') return '';
-      const L = [];
+      const L = [], P = [];
+      if (!T.v?.game || T.v.game.phase === 'end') return {lines: L, pointers: P};
       try {
         const file = path.join(CACHE, 'seen.json');
         let seen = {}; try { seen = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first call */ }
@@ -1215,8 +1216,10 @@ ${fs.readFileSync(f, 'utf8')}` :
         const now = gen > was.gen ? {gen, shown: 0} : was;
         if (DRIVER.includes(cmd) && now.shown < 3) {
           now.shown += 1; seen[T.pid] = now; fs.writeFileSync(file, JSON.stringify(seen));
-          if (gen === 1) L.push('=== NEW GAME: do SKILL.md "Start gate" steps 1-5 before the first game action, and say "gate done" ===');
-          else {
+          if (gen === 1) {
+            L.push('=== NEW GAME: do SKILL.md "Start gate" steps 1-5 before the first game action, and say "gate done" ===');
+            P.push('NEW GAME: start gate steps 1-5 before the first action');
+          } else {
             let late = false;
             try { late = require('./endgame.js').stage(T.v).stage !== 'earlier'; } catch { /* no forecast: leave the line out */ }
             L.push(`=== GENERATION ${gen} has started: the gen-start routine is due (notice ${now.shown} of 3) ===`,
@@ -1225,6 +1228,7 @@ ${fs.readFileSync(f, 'utf8')}` :
               '  3. synergy "<pack cards>" once per draft pack.',
               ...(late ? ['  4. endgame: this is one of the last two generations by this table\'s history.'] : []),
               '  Answer any open prompt first; do the routine while the table drafts.');
+            P.push(`generation ${gen} routine due: races, clock, schedule${late ? ', endgame' : ''}`);
           }
         }
       } catch { /* a read-only cache must not break the command */ }
@@ -1232,17 +1236,30 @@ ${fs.readFileSync(f, 'utf8')}` :
         const wf = T.v.waitingFor;
         if (wf && ['pending', 'turn', 'waitturn', 'brief'].includes(cmd) && /Take your (first|next) action/.test(t(wf))) {
           const flags = require('./report.js').stocks(T).split('\n').filter((l) => l.includes('!!'));
-          if (flags.length) L.push('STOCK ALERTS (act on these first, see "Main agent per turn"):', ...flags.map((l) => '  ' + l.trim()));
+          if (flags.length) {
+            L.push('STOCK ALERTS (act on these first, see "Main agent per turn"):', ...flags.map((l) => '  ' + l.trim()));
+            P.push(`${flags.length} STOCK ALERT${flags.length > 1 ? 'S' : ''}: act on ${flags.length > 1 ? 'them' : 'it'} first`);
+          }
           const st = require('./endgame.js').stage(T.v);
-          if (st.stage === 'last') L.push(`!! LAST GENERATION by this table's history (${st.text}). Run \`endgame\` now and follow its order; production and engine cards are worth nothing from here.`);
-          else if (st.stage === 'penultimate') L.push(`!! ONE MORE GENERATION after this by this table's history (${st.text}). Run \`endgame\`: it compares spending now with banking for the last generation.`);
+          if (st.stage === 'last') {
+            L.push(`!! LAST GENERATION by this table's history (${st.text}). Run \`endgame\` now and follow its order; production and engine cards are worth nothing from here.`);
+            P.push('LAST GENERATION by table history: run endgame');
+          } else if (st.stage === 'penultimate') {
+            L.push(`!! ONE MORE GENERATION after this by this table's history (${st.text}). Run \`endgame\`: it compares spending now with banking for the last generation.`);
+            P.push('ONE MORE GENERATION by table history: run endgame');
+          }
         }
       } catch { /* no card db, or nothing to report */ }
-      return L.length ? L.join('\n') + '\n\n' : '';
+      return {lines: L, pointers: P};
     };
     // Notices go first and the command's own result last: a refusal (ERROR, NOT PASSED) must be the final line,
-    // because the seat habitually reads results through `tail`.
+    // because the seat habitually reads results through `tail`. For the same reason a notice is named again in one
+    // pointer line at the end (before the refusal, when there is one): through `tail` the block above is never seen.
     const result = await dispatch(cmd, a);
-    console.log((typeof result === 'string' ? reminders() : '') + result);
+    if (typeof result !== 'string') { console.log(result); return; }
+    const note = reminders();
+    let text;
+    try { text = require('./driver.js').layout(note.lines, note.pointers, result); } catch { text = (note.lines.length ? note.lines.join('\n') + '\n\n' : '') + result; }
+    console.log(text);
   })().catch((e) => { console.log('ERROR: ' + e.message); process.exitCode = 1; });
 })();
