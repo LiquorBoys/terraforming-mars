@@ -1,0 +1,1647 @@
+{
+ "builtFrom": "/Users/alexoedelman/tm-claude-spike/lab/league-copy",
+ "games": [
+  {
+   "id": "g11dbaf8204c4",
+   "name": "Active Carbon Cloud",
+   "board": "arabia terra",
+   "generations": 7,
+   "players": 5,
+   "endedAt": "2026-12-13T23:00:04.567Z",
+   "rows": 128,
+   "globalsPerGeneration": [
+    {
+     "temperature": -22,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 2
+    },
+    {
+     "temperature": -20,
+     "oxygen": 3,
+     "oceans": 2,
+     "venus": 8
+    },
+    {
+     "temperature": -12,
+     "oxygen": 3,
+     "oceans": 4,
+     "venus": 8
+    },
+    {
+     "temperature": -12,
+     "oxygen": 6,
+     "oceans": 4,
+     "venus": 8
+    },
+    {
+     "temperature": 0,
+     "oxygen": 10,
+     "oceans": 6,
+     "venus": 8
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 7,
+     "venus": 8
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 12
+    }
+   ]
+  },
+  {
+   "id": "g283b1fdc0309",
+   "name": "Silent Quartz Unit",
+   "board": "vastitas borealis",
+   "generations": 10,
+   "players": 5,
+   "endedAt": "2026-12-14T02:17:33.306Z",
+   "rows": 208,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 0,
+     "oceans": 1,
+     "venus": 0
+    },
+    {
+     "temperature": -28,
+     "oxygen": 0,
+     "oceans": 1,
+     "venus": 2
+    },
+    {
+     "temperature": -24,
+     "oxygen": 1,
+     "oceans": 1,
+     "venus": 8
+    },
+    {
+     "temperature": -24,
+     "oxygen": 1,
+     "oceans": 1,
+     "venus": 16
+    },
+    {
+     "temperature": -22,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 24
+    },
+    {
+     "temperature": -16,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 30
+    },
+    {
+     "temperature": -12,
+     "oxygen": 3,
+     "oceans": 1,
+     "venus": 30
+    },
+    {
+     "temperature": 4,
+     "oxygen": 4,
+     "oceans": 9,
+     "venus": 30
+    },
+    {
+     "temperature": 8,
+     "oxygen": 6,
+     "oceans": 9,
+     "venus": 30
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ]
+  },
+  {
+   "id": "g290325b2986d",
+   "name": "Binary Hydrogen Stream",
+   "board": "t. cimmeria",
+   "generations": 9,
+   "players": 5,
+   "endedAt": "2026-11-29T19:39:45.934Z",
+   "rows": 153,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 5,
+     "oceans": 7,
+     "venus": 2
+    },
+    {
+     "temperature": -30,
+     "oxygen": 5,
+     "oceans": 9,
+     "venus": 2
+    },
+    {
+     "temperature": -30,
+     "oxygen": 6,
+     "oceans": 9,
+     "venus": 2
+    },
+    {
+     "temperature": -30,
+     "oxygen": 6,
+     "oceans": 9,
+     "venus": 4
+    },
+    {
+     "temperature": -26,
+     "oxygen": 6,
+     "oceans": 9,
+     "venus": 6
+    },
+    {
+     "temperature": -20,
+     "oxygen": 8,
+     "oceans": 9,
+     "venus": 18
+    },
+    {
+     "temperature": -8,
+     "oxygen": 9,
+     "oceans": 9,
+     "venus": 22
+    },
+    {
+     "temperature": 0,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 24
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ]
+  },
+  {
+   "id": "g3d690060904d",
+   "name": "Massive Stellar Cloud",
+   "board": "amazonis planitia",
+   "generations": 9,
+   "players": 5,
+   "endedAt": "2026-12-13T21:41:14.324Z",
+   "rows": 168,
+   "globalsPerGeneration": [
+    {
+     "temperature": -28,
+     "oxygen": 0,
+     "oceans": 0,
+     "venus": 8
+    },
+    {
+     "temperature": -24,
+     "oxygen": 0,
+     "oceans": 0,
+     "venus": 16
+    },
+    {
+     "temperature": -20,
+     "oxygen": 0,
+     "oceans": 1,
+     "venus": 18
+    },
+    {
+     "temperature": -18,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 22
+    },
+    {
+     "temperature": -12,
+     "oxygen": 4,
+     "oceans": 2,
+     "venus": 24
+    },
+    {
+     "temperature": 0,
+     "oxygen": 7,
+     "oceans": 4,
+     "venus": 26
+    },
+    {
+     "temperature": 2,
+     "oxygen": 9,
+     "oceans": 8,
+     "venus": 32
+    },
+    {
+     "temperature": 12,
+     "oxygen": 13,
+     "oceans": 11,
+     "venus": 33
+    },
+    {
+     "temperature": 14,
+     "oxygen": 18,
+     "oceans": 11,
+     "venus": 33
+    }
+   ]
+  },
+  {
+   "id": "g3e541e64f822",
+   "name": "Rarefied Neutron Signal",
+   "board": "t. cimmeria",
+   "generations": 9,
+   "players": 4,
+   "endedAt": "2026-12-07T01:02:15.201Z",
+   "rows": 135,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 1,
+     "oceans": 4,
+     "venus": 0
+    },
+    {
+     "temperature": -30,
+     "oxygen": 2,
+     "oceans": 4,
+     "venus": 0
+    },
+    {
+     "temperature": -28,
+     "oxygen": 4,
+     "oceans": 4,
+     "venus": 0
+    },
+    {
+     "temperature": -28,
+     "oxygen": 5,
+     "oceans": 5,
+     "venus": 0
+    },
+    {
+     "temperature": -22,
+     "oxygen": 8,
+     "oceans": 5,
+     "venus": 10
+    },
+    {
+     "temperature": -18,
+     "oxygen": 9,
+     "oceans": 7,
+     "venus": 10
+    },
+    {
+     "temperature": -12,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 10
+    },
+    {
+     "temperature": -4,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 16
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 18
+    }
+   ]
+  },
+  {
+   "id": "g49878dc34cc0",
+   "name": "Dense Plasma Source",
+   "board": "amazonis p.",
+   "generations": 9,
+   "players": 4,
+   "endedAt": "2026-12-13T19:51:20.245Z",
+   "rows": 131,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 0,
+     "oceans": 0,
+     "venus": 4
+    },
+    {
+     "temperature": -30,
+     "oxygen": 0,
+     "oceans": 0,
+     "venus": 6
+    },
+    {
+     "temperature": -28,
+     "oxygen": 1,
+     "oceans": 0,
+     "venus": 10
+    },
+    {
+     "temperature": -20,
+     "oxygen": 1,
+     "oceans": 0,
+     "venus": 12
+    },
+    {
+     "temperature": -18,
+     "oxygen": 1,
+     "oceans": 0,
+     "venus": 14
+    },
+    {
+     "temperature": -18,
+     "oxygen": 4,
+     "oceans": 0,
+     "venus": 20
+    },
+    {
+     "temperature": -14,
+     "oxygen": 5,
+     "oceans": 0,
+     "venus": 30
+    },
+    {
+     "temperature": -8,
+     "oxygen": 11,
+     "oceans": 4,
+     "venus": 30
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ]
+  },
+  {
+   "id": "g4a795f8530a0",
+   "name": "Erratic Vacuum Charge",
+   "board": "Elysium",
+   "generations": 8,
+   "players": 5,
+   "endedAt": "2026-12-21T03:15:25.210Z",
+   "rows": 129,
+   "globalsPerGeneration": [
+    {
+     "temperature": -28,
+     "oxygen": 2,
+     "oceans": 3,
+     "venus": 2
+    },
+    {
+     "temperature": -28,
+     "oxygen": 2,
+     "oceans": 3,
+     "venus": 6
+    },
+    {
+     "temperature": -22,
+     "oxygen": 2,
+     "oceans": 4,
+     "venus": 6
+    },
+    {
+     "temperature": -20,
+     "oxygen": 4,
+     "oceans": 5,
+     "venus": 8
+    },
+    {
+     "temperature": -16,
+     "oxygen": 8,
+     "oceans": 5,
+     "venus": 18
+    },
+    {
+     "temperature": -14,
+     "oxygen": 11,
+     "oceans": 7,
+     "venus": 20
+    },
+    {
+     "temperature": -10,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 20
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 20
+    }
+   ]
+  },
+  {
+   "id": "g55519321551",
+   "name": "Binary Pressure Unit",
+   "board": "amazonis p.",
+   "generations": 8,
+   "players": 5,
+   "endedAt": "2026-11-22T23:22:59.493Z",
+   "rows": 132,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 0
+    },
+    {
+     "temperature": -30,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 2
+    },
+    {
+     "temperature": -24,
+     "oxygen": 4,
+     "oceans": 2,
+     "venus": 4
+    },
+    {
+     "temperature": -16,
+     "oxygen": 5,
+     "oceans": 3,
+     "venus": 4
+    },
+    {
+     "temperature": -12,
+     "oxygen": 6,
+     "oceans": 3,
+     "venus": 8
+    },
+    {
+     "temperature": 4,
+     "oxygen": 8,
+     "oceans": 5,
+     "venus": 14
+    },
+    {
+     "temperature": 8,
+     "oxygen": 12,
+     "oceans": 5,
+     "venus": 26
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ]
+  },
+  {
+   "id": "g73740e84b671",
+   "name": "Residual Oxygen Drift",
+   "board": "elysium",
+   "generations": 8,
+   "players": 4,
+   "endedAt": "2026-11-22T19:18:34.793Z",
+   "rows": 109,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 2
+    },
+    {
+     "temperature": -30,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 2
+    },
+    {
+     "temperature": -30,
+     "oxygen": 4,
+     "oceans": 1,
+     "venus": 2
+    },
+    {
+     "temperature": -20,
+     "oxygen": 4,
+     "oceans": 3,
+     "venus": 2
+    },
+    {
+     "temperature": -18,
+     "oxygen": 6,
+     "oceans": 6,
+     "venus": 2
+    },
+    {
+     "temperature": -6,
+     "oxygen": 10,
+     "oceans": 6,
+     "venus": 8
+    },
+    {
+     "temperature": 0,
+     "oxygen": 13,
+     "oceans": 9,
+     "venus": 12
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 16
+    }
+   ]
+  },
+  {
+   "id": "g922df0c7a586",
+   "name": "Cosmic Inertia Fragment",
+   "board": "vastitas borealis",
+   "generations": 8,
+   "players": 5,
+   "endedAt": "2026-12-14T00:36:21.615Z",
+   "rows": 153,
+   "globalsPerGeneration": [
+    {
+     "temperature": -24,
+     "oxygen": 0,
+     "oceans": 0,
+     "venus": 2
+    },
+    {
+     "temperature": -24,
+     "oxygen": 0,
+     "oceans": 0,
+     "venus": 2
+    },
+    {
+     "temperature": -20,
+     "oxygen": 0,
+     "oceans": 2,
+     "venus": 2
+    },
+    {
+     "temperature": -14,
+     "oxygen": 3,
+     "oceans": 4,
+     "venus": 2
+    },
+    {
+     "temperature": -10,
+     "oxygen": 5,
+     "oceans": 4,
+     "venus": 2
+    },
+    {
+     "temperature": 0,
+     "oxygen": 6,
+     "oceans": 6,
+     "venus": 8
+    },
+    {
+     "temperature": 8,
+     "oxygen": 11,
+     "oceans": 8,
+     "venus": 10
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 14
+    }
+   ]
+  },
+  {
+   "id": "g9a59a6d805bd",
+   "name": "Cosmic Neutron Current",
+   "board": "vastitas borealis nova",
+   "generations": 8,
+   "players": 5,
+   "endedAt": "2026-11-30T00:10:26.749Z",
+   "rows": 133,
+   "globalsPerGeneration": [
+    {
+     "temperature": -18,
+     "oxygen": 1,
+     "oceans": 0,
+     "venus": 2
+    },
+    {
+     "temperature": -14,
+     "oxygen": 3,
+     "oceans": 0,
+     "venus": 4
+    },
+    {
+     "temperature": -10,
+     "oxygen": 4,
+     "oceans": 1,
+     "venus": 4
+    },
+    {
+     "temperature": -4,
+     "oxygen": 5,
+     "oceans": 1,
+     "venus": 4
+    },
+    {
+     "temperature": 4,
+     "oxygen": 5,
+     "oceans": 6,
+     "venus": 14
+    },
+    {
+     "temperature": 8,
+     "oxygen": 8,
+     "oceans": 6,
+     "venus": 18
+    },
+    {
+     "temperature": 8,
+     "oxygen": 13,
+     "oceans": 7,
+     "venus": 22
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ]
+  },
+  {
+   "id": "gb6a1d9a7405b",
+   "name": "Volatile Matter Stream",
+   "board": "amazonis p.",
+   "generations": 12,
+   "players": 4,
+   "endedAt": "2026-12-06T23:56:13.480Z",
+   "rows": 164,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 0,
+     "oceans": 3,
+     "venus": 0
+    },
+    {
+     "temperature": -30,
+     "oxygen": 0,
+     "oceans": 3,
+     "venus": 0
+    },
+    {
+     "temperature": -30,
+     "oxygen": 0,
+     "oceans": 3,
+     "venus": 4
+    },
+    {
+     "temperature": -28,
+     "oxygen": 0,
+     "oceans": 3,
+     "venus": 12
+    },
+    {
+     "temperature": -28,
+     "oxygen": 3,
+     "oceans": 3,
+     "venus": 16
+    },
+    {
+     "temperature": -26,
+     "oxygen": 3,
+     "oceans": 4,
+     "venus": 20
+    },
+    {
+     "temperature": -22,
+     "oxygen": 3,
+     "oceans": 4,
+     "venus": 26
+    },
+    {
+     "temperature": -16,
+     "oxygen": 4,
+     "oceans": 4,
+     "venus": 30
+    },
+    {
+     "temperature": -10,
+     "oxygen": 8,
+     "oceans": 8,
+     "venus": 30
+    },
+    {
+     "temperature": 8,
+     "oxygen": 9,
+     "oceans": 9,
+     "venus": 30
+    },
+    {
+     "temperature": 8,
+     "oxygen": 12,
+     "oceans": 9,
+     "venus": 30
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ]
+  },
+  {
+   "id": "gd123388316b2",
+   "name": "Rarefied Oxygen Mass",
+   "board": "terra cimmeria nova",
+   "generations": 9,
+   "players": 5,
+   "endedAt": "2026-11-29T22:57:21.186Z",
+   "rows": 161,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 3,
+     "oceans": 3,
+     "venus": 2
+    },
+    {
+     "temperature": -30,
+     "oxygen": 4,
+     "oceans": 4,
+     "venus": 6
+    },
+    {
+     "temperature": -30,
+     "oxygen": 4,
+     "oceans": 4,
+     "venus": 8
+    },
+    {
+     "temperature": -22,
+     "oxygen": 5,
+     "oceans": 7,
+     "venus": 12
+    },
+    {
+     "temperature": -18,
+     "oxygen": 5,
+     "oceans": 8,
+     "venus": 22
+    },
+    {
+     "temperature": -12,
+     "oxygen": 6,
+     "oceans": 9,
+     "venus": 24
+    },
+    {
+     "temperature": 0,
+     "oxygen": 9,
+     "oceans": 9,
+     "venus": 30
+    },
+    {
+     "temperature": 8,
+     "oxygen": 11,
+     "oceans": 9,
+     "venus": 30
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ]
+  },
+  {
+   "id": "gebe1c82d671d",
+   "name": "Orbital Magnet Field",
+   "board": "Terra Cimmeria Fan",
+   "generations": 8,
+   "players": 5,
+   "endedAt": "2026-12-21T04:50:54.854Z",
+   "rows": 166,
+   "globalsPerGeneration": [
+    {
+     "temperature": -24,
+     "oxygen": 0,
+     "oceans": 1,
+     "venus": 2
+    },
+    {
+     "temperature": -14,
+     "oxygen": 1,
+     "oceans": 2,
+     "venus": 8
+    },
+    {
+     "temperature": -10,
+     "oxygen": 1,
+     "oceans": 4,
+     "venus": 8
+    },
+    {
+     "temperature": -6,
+     "oxygen": 1,
+     "oceans": 5,
+     "venus": 10
+    },
+    {
+     "temperature": -6,
+     "oxygen": 4,
+     "oceans": 6,
+     "venus": 18
+    },
+    {
+     "temperature": 4,
+     "oxygen": 5,
+     "oceans": 9,
+     "venus": 22
+    },
+    {
+     "temperature": 8,
+     "oxygen": 7,
+     "oceans": 9,
+     "venus": 28
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ]
+  }
+ ],
+ "unattributed": {
+  "otherPlayerInCardBlock": 250,
+  "otherPlayerInTradeOrColony": 183,
+  "outsideAnyBlock": 0,
+  "ambiguousGlobalChoice": 0,
+  "unmatchedActionOption": 41,
+  "unmatchedActionCards": {
+   "Jupiter Floating Station": 5,
+   "Vermin": 14,
+   "Applied Science": 6,
+   "Mohole Lake": 9,
+   "Energy Market": 3,
+   "Titan Shuttles": 4
+  }
+ },
+ "checks": {
+  "trackValuesAtGenerationEnd": 488,
+  "trackValuesAtGenerationEndExact": 487,
+  "players": 66,
+  "terraformRatingExact": 66,
+  "trackStepsPerPlayer": 264,
+  "trackStepsPerPlayerExact": 264,
+  "productions": 396,
+  "productionsExact": 335,
+  "cardResources": 2070,
+  "cardResourcesExact": 2056,
+  "productionsWithin2": 60
+ },
+ "cardFlow": [
+  {
+   "game": "Active Carbon Cloud",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 6,
+   "boughtInResearch": 9,
+   "drawn": 5,
+   "projectCardsPlayed": 16,
+   "sold": 4,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Active Carbon Cloud",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 5,
+   "boughtInResearch": 15,
+   "drawn": 19,
+   "projectCardsPlayed": 35,
+   "sold": 5,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Active Carbon Cloud",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 7,
+   "boughtInResearch": 16,
+   "drawn": 12,
+   "projectCardsPlayed": 27,
+   "sold": 5,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Active Carbon Cloud",
+   "player": "Simas Glinskis",
+   "color": "red",
+   "keptAtStart": 4,
+   "boughtInResearch": 11,
+   "drawn": 4,
+   "projectCardsPlayed": 16,
+   "sold": 3,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Active Carbon Cloud",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 3,
+   "boughtInResearch": 14,
+   "drawn": 9,
+   "projectCardsPlayed": 17,
+   "sold": 9,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Silent Quartz Unit",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 3,
+   "boughtInResearch": 21,
+   "drawn": 28,
+   "projectCardsPlayed": 35,
+   "sold": 0,
+   "inHandAtEnd": 6
+  },
+  {
+   "game": "Silent Quartz Unit",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 6,
+   "boughtInResearch": 21,
+   "drawn": 7,
+   "projectCardsPlayed": 31,
+   "sold": 6,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Silent Quartz Unit",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 3,
+   "boughtInResearch": 16,
+   "drawn": 17,
+   "projectCardsPlayed": 31,
+   "sold": 0,
+   "inHandAtEnd": 5
+  },
+  {
+   "game": "Silent Quartz Unit",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 3,
+   "boughtInResearch": 22,
+   "drawn": 36,
+   "projectCardsPlayed": 54,
+   "sold": 6,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Silent Quartz Unit",
+   "player": "Simas Glinskis",
+   "color": "red",
+   "keptAtStart": 1,
+   "boughtInResearch": 22,
+   "drawn": 27,
+   "projectCardsPlayed": 40,
+   "sold": 10,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Binary Hydrogen Stream",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 6,
+   "boughtInResearch": 19,
+   "drawn": 12,
+   "projectCardsPlayed": 34,
+   "sold": 3,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Binary Hydrogen Stream",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 4,
+   "boughtInResearch": 19,
+   "drawn": 21,
+   "projectCardsPlayed": 38,
+   "sold": 0,
+   "inHandAtEnd": 9
+  },
+  {
+   "game": "Binary Hydrogen Stream",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 0,
+   "boughtInResearch": 11,
+   "drawn": 14,
+   "projectCardsPlayed": 14,
+   "sold": 0,
+   "inHandAtEnd": 3
+  },
+  {
+   "game": "Binary Hydrogen Stream",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 4,
+   "boughtInResearch": 17,
+   "drawn": 21,
+   "projectCardsPlayed": 28,
+   "sold": 5,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Binary Hydrogen Stream",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 4,
+   "boughtInResearch": 17,
+   "drawn": 11,
+   "projectCardsPlayed": 23,
+   "sold": 9,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Massive Stellar Cloud",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 7,
+   "boughtInResearch": 7,
+   "drawn": 3,
+   "projectCardsPlayed": 14,
+   "sold": 3,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Massive Stellar Cloud",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 7,
+   "boughtInResearch": 23,
+   "drawn": 15,
+   "projectCardsPlayed": 40,
+   "sold": 0,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Massive Stellar Cloud",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 4,
+   "boughtInResearch": 14,
+   "drawn": 32,
+   "projectCardsPlayed": 29,
+   "sold": 20,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Massive Stellar Cloud",
+   "player": "Simas Glinskis",
+   "color": "red",
+   "keptAtStart": 4,
+   "boughtInResearch": 17,
+   "drawn": 18,
+   "projectCardsPlayed": 33,
+   "sold": 8,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Massive Stellar Cloud",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 6,
+   "boughtInResearch": 19,
+   "drawn": 25,
+   "projectCardsPlayed": 35,
+   "sold": 16,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Rarefied Neutron Signal",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 5,
+   "boughtInResearch": 22,
+   "drawn": 9,
+   "projectCardsPlayed": 32,
+   "sold": 5,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Rarefied Neutron Signal",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 2,
+   "boughtInResearch": 14,
+   "drawn": 6,
+   "projectCardsPlayed": 21,
+   "sold": 0,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Rarefied Neutron Signal",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 5,
+   "boughtInResearch": 21,
+   "drawn": 30,
+   "projectCardsPlayed": 47,
+   "sold": 10,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Rarefied Neutron Signal",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 4,
+   "boughtInResearch": 16,
+   "drawn": 12,
+   "projectCardsPlayed": 25,
+   "sold": 4,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Dense Plasma Source",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 5,
+   "boughtInResearch": 19,
+   "drawn": 3,
+   "projectCardsPlayed": 22,
+   "sold": 5,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Dense Plasma Source",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 3,
+   "boughtInResearch": 21,
+   "drawn": 23,
+   "projectCardsPlayed": 38,
+   "sold": 11,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Dense Plasma Source",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 5,
+   "boughtInResearch": 18,
+   "drawn": 9,
+   "projectCardsPlayed": 26,
+   "sold": 1,
+   "inHandAtEnd": 5
+  },
+  {
+   "game": "Dense Plasma Source",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 5,
+   "boughtInResearch": 24,
+   "drawn": 17,
+   "projectCardsPlayed": 33,
+   "sold": 12,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Erratic Vacuum Charge",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 5,
+   "boughtInResearch": 18,
+   "drawn": 11,
+   "projectCardsPlayed": 26,
+   "sold": 8,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Erratic Vacuum Charge",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 8,
+   "boughtInResearch": 15,
+   "drawn": 14,
+   "projectCardsPlayed": 30,
+   "sold": 4,
+   "inHandAtEnd": 2
+  },
+  {
+   "game": "Erratic Vacuum Charge",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 4,
+   "boughtInResearch": 14,
+   "drawn": 0,
+   "projectCardsPlayed": 17,
+   "sold": 0,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Erratic Vacuum Charge",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 3,
+   "boughtInResearch": 18,
+   "drawn": 9,
+   "projectCardsPlayed": 23,
+   "sold": 6,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Erratic Vacuum Charge",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 3,
+   "boughtInResearch": 19,
+   "drawn": 0,
+   "projectCardsPlayed": 18,
+   "sold": 1,
+   "inHandAtEnd": 3
+  },
+  {
+   "game": "Binary Pressure Unit",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 1,
+   "boughtInResearch": 17,
+   "drawn": 12,
+   "projectCardsPlayed": 27,
+   "sold": 0,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Binary Pressure Unit",
+   "player": "Simas Glinskis",
+   "color": "red",
+   "keptAtStart": 4,
+   "boughtInResearch": 14,
+   "drawn": 12,
+   "projectCardsPlayed": 26,
+   "sold": 3,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Binary Pressure Unit",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 5,
+   "boughtInResearch": 15,
+   "drawn": 5,
+   "projectCardsPlayed": 20,
+   "sold": 0,
+   "inHandAtEnd": 6
+  },
+  {
+   "game": "Binary Pressure Unit",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 3,
+   "boughtInResearch": 7,
+   "drawn": 10,
+   "projectCardsPlayed": 15,
+   "sold": 8,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Binary Pressure Unit",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 5,
+   "boughtInResearch": 15,
+   "drawn": 11,
+   "projectCardsPlayed": 25,
+   "sold": 5,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Residual Oxygen Drift",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 4,
+   "boughtInResearch": 17,
+   "drawn": 22,
+   "projectCardsPlayed": 34,
+   "sold": 5,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Residual Oxygen Drift",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 2,
+   "boughtInResearch": 13,
+   "drawn": 3,
+   "projectCardsPlayed": 18,
+   "sold": 0,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Residual Oxygen Drift",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 3,
+   "boughtInResearch": 11,
+   "drawn": 4,
+   "projectCardsPlayed": 15,
+   "sold": 0,
+   "inHandAtEnd": 3
+  },
+  {
+   "game": "Residual Oxygen Drift",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 6,
+   "boughtInResearch": 15,
+   "drawn": 9,
+   "projectCardsPlayed": 28,
+   "sold": 2,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Cosmic Inertia Fragment",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 4,
+   "boughtInResearch": 18,
+   "drawn": 10,
+   "projectCardsPlayed": 24,
+   "sold": 4,
+   "inHandAtEnd": 2
+  },
+  {
+   "game": "Cosmic Inertia Fragment",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 7,
+   "boughtInResearch": 15,
+   "drawn": 9,
+   "projectCardsPlayed": 23,
+   "sold": 7,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Cosmic Inertia Fragment",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 8,
+   "boughtInResearch": 14,
+   "drawn": 17,
+   "projectCardsPlayed": 34,
+   "sold": 9,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Cosmic Inertia Fragment",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 5,
+   "boughtInResearch": 17,
+   "drawn": 18,
+   "projectCardsPlayed": 38,
+   "sold": 0,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Cosmic Inertia Fragment",
+   "player": "Simas Glinskis",
+   "color": "red",
+   "keptAtStart": 4,
+   "boughtInResearch": 15,
+   "drawn": 8,
+   "projectCardsPlayed": 19,
+   "sold": 4,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Cosmic Neutron Current",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 1,
+   "boughtInResearch": 14,
+   "drawn": 11,
+   "projectCardsPlayed": 20,
+   "sold": 6,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Cosmic Neutron Current",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 6,
+   "boughtInResearch": 20,
+   "drawn": 14,
+   "projectCardsPlayed": 36,
+   "sold": 0,
+   "inHandAtEnd": 4
+  },
+  {
+   "game": "Cosmic Neutron Current",
+   "player": "Simas Glinskis",
+   "color": "red",
+   "keptAtStart": 8,
+   "boughtInResearch": 10,
+   "drawn": 13,
+   "projectCardsPlayed": 22,
+   "sold": 8,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Cosmic Neutron Current",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 2,
+   "boughtInResearch": 11,
+   "drawn": 7,
+   "projectCardsPlayed": 18,
+   "sold": 3,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Cosmic Neutron Current",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 5,
+   "boughtInResearch": 9,
+   "drawn": 6,
+   "projectCardsPlayed": 19,
+   "sold": 0,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Volatile Matter Stream",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 4,
+   "boughtInResearch": 27,
+   "drawn": 24,
+   "projectCardsPlayed": 41,
+   "sold": 13,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Volatile Matter Stream",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 3,
+   "boughtInResearch": 20,
+   "drawn": 10,
+   "projectCardsPlayed": 28,
+   "sold": 6,
+   "inHandAtEnd": 1
+  },
+  {
+   "game": "Volatile Matter Stream",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 4,
+   "boughtInResearch": 24,
+   "drawn": 38,
+   "projectCardsPlayed": 41,
+   "sold": 0,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Volatile Matter Stream",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 7,
+   "boughtInResearch": 26,
+   "drawn": 17,
+   "projectCardsPlayed": 42,
+   "sold": 12,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Rarefied Oxygen Mass",
+   "player": "Simas Glinskis",
+   "color": "red",
+   "keptAtStart": 3,
+   "boughtInResearch": 19,
+   "drawn": 15,
+   "projectCardsPlayed": 29,
+   "sold": 8,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Rarefied Oxygen Mass",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 5,
+   "boughtInResearch": 21,
+   "drawn": 3,
+   "projectCardsPlayed": 29,
+   "sold": 0,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Rarefied Oxygen Mass",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 9,
+   "boughtInResearch": 14,
+   "drawn": 21,
+   "projectCardsPlayed": 33,
+   "sold": 9,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Rarefied Oxygen Mass",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 4,
+   "boughtInResearch": 18,
+   "drawn": 8,
+   "projectCardsPlayed": 25,
+   "sold": 0,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Rarefied Oxygen Mass",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 6,
+   "boughtInResearch": 17,
+   "drawn": 15,
+   "projectCardsPlayed": 30,
+   "sold": 8,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Orbital Magnet Field",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 6,
+   "boughtInResearch": 16,
+   "drawn": 9,
+   "projectCardsPlayed": 26,
+   "sold": 5,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Orbital Magnet Field",
+   "player": "Alex Edelman",
+   "color": "green",
+   "keptAtStart": 4,
+   "boughtInResearch": 13,
+   "drawn": 35,
+   "projectCardsPlayed": 35,
+   "sold": 10,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Orbital Magnet Field",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 5,
+   "boughtInResearch": 16,
+   "drawn": 44,
+   "projectCardsPlayed": 40,
+   "sold": 7,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Orbital Magnet Field",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 3,
+   "boughtInResearch": 17,
+   "drawn": 14,
+   "projectCardsPlayed": 23,
+   "sold": 0,
+   "inHandAtEnd": 4
+  },
+  {
+   "game": "Orbital Magnet Field",
+   "player": "The ethicist",
+   "color": "yellow",
+   "keptAtStart": 5,
+   "boughtInResearch": 15,
+   "drawn": 29,
+   "projectCardsPlayed": 29,
+   "sold": 15,
+   "inHandAtEnd": 5
+  }
+ ]
+}

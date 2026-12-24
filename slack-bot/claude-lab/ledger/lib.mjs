@@ -111,8 +111,8 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
   }
   const G = {temperature: -30, oxygen: 0, oceans: 0, venus: 0};
   const board = {cities: 0, citiesOnMars: 0, greeneries: 0, colonies: 0};
-  const blocks = [], plays = {}, uses = {}, explicit = {}, counts = {};
-  for (const c of Object.keys(P)) { plays[c] = {}; uses[c] = {}; explicit[c] = {}; counts[c] = {kept: 0, bought: 0, drew: 0, sold: 0, played: 0}; }
+  const blocks = [], plays = {}, uses = {}, explicit = {}, counts = {}, gifted = {}, fromColonies = {};
+  for (const c of Object.keys(P)) { plays[c] = {}; uses[c] = {}; explicit[c] = {}; gifted[c] = {}; fromColonies[c] = {}; counts[c] = {kept: 0, bought: 0, drew: 0, sold: 0, played: 0}; }
   const unattributed = {otherPlayerInCardBlock: 0, otherPlayerInTradeOrColony: 0, outsideAnyBlock: 0, ambiguousGlobalChoice: 0, unmatchedActionOption: 0, unmatchedActionCards: {}};
   const checks = {globals: []};
   let cur = null;
@@ -164,6 +164,17 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
     if (!b || b.closed) return;
     b.closed = true;
     const card = cardOf(b.card);
+    // Resources this block put on ANOTHER card are a gift from the block's card when its effect adds resources
+    // elsewhere (declared, or a hand-written action); otherwise the line is the host's own trigger.
+    const says = (e) => !!e && JSON.stringify(e).includes('"addResources"');
+    b.gift = b.kind === 'play' ? says(card?.onPlay) || (card?.customLevel === 'effect' && /add .* to (any|another)/i.test(card.text || '')) :
+      b.kind === 'action' ? (card?.action ? says(card.action) : !!card?.hasAction) : b.kind === 'corpAction' ? says(card?.firstAction) : false;
+    if (b.gift) {
+      for (const [host, n] of Object.entries(b.otherAdd)) {
+        const to = gifted[b.player][host] = gifted[b.player][host] || {};
+        to[b.card] = (to[b.card] || 0) + n;
+      }
+    }
     if (b.kind === 'play') {
       const e = card?.onPlay;
       if (e?.or && e.or.some((o) => o.global) && !b.globalLogged) {
@@ -340,6 +351,8 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
         const n = num(d[1].value), card = d[3].value;
         addRes(who, card, n);
         if (mine && inCard) { if (card === cur.card) cur.selfAdd += n; else cur.otherAdd[card] = (cur.otherAdd[card] || 0) + n; cur.afterTile = false; }
+        // Outside a card's own block the resource came with a trade, a colony or a standard project.
+        else if (!(cur && inCard)) fromColonies[who][card] = (fromColonies[who][card] || 0) + n;
         continue;
       }
       if (msg === '${0} removed ${1}${2} from ${3}\'s ${4}') {
@@ -399,7 +412,7 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
     if (changed) return parseGame(rec, fix, depth + 1);
   }
   unattributed.ambiguousGlobalChoice = openChoices.length;
-  return {L, rules, players: P, blocks, plays, uses, explicit, counts, unattributed, checks, board};
+  return {L, rules, players: P, blocks, plays, uses, explicit, gifted, fromColonies, counts, unattributed, checks, board};
 }
 
 /** The option of a declared action a use took, from what the log shows: resources removed from the card itself
@@ -424,4 +437,316 @@ export function matchOption(card, block) {
     Object.entries(o.production || {}).some(([u, k]) => typeof k === 'number' && k !== 0 && block.prod[u] === k));
   if (byGain.length >= 1) return byGain[0];
   return undefined;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rows
+
+const round2 = (x) => Math.round(x * 100) / 100;
+const PROJECT = new Set(['automated', 'active', 'event']);
+const sumValues = (o) => Object.values(o).reduce((s, x) => s + x, 0);
+
+/** VP one resource on `name` scores through its printed "1 VP per N resources", or 0. */
+export function vpPerResource(name) {
+  const vp = DB[name]?.victoryPoints;
+  return vp && typeof vp === 'object' && vp.resourcesHere !== undefined ? (vp.each ?? 1) / (vp.per ?? 1) : 0;
+}
+const hasKey = (e, key) => !!e && (e[key] !== undefined || (e.or || []).some((o) => o[key] !== undefined));
+
+/** Effect classes a card belongs to, from the data the model itself reads. A card can be in several. */
+export function classesOf(name) {
+  const c = cardOf(name);
+  if (!c) return [];
+  const out = [];
+  const vp = c.victoryPoints, e = c.onPlay;
+  const perResource = vp && typeof vp === 'object' && vp.resourcesHere !== undefined;
+  if (perResource) out.push(c.hasAction ? 'accumulator' : 'accumulatorPassive');
+  else if (typeof vp === 'number' && vp !== 0) out.push('staticVP');
+  else if (vp === 'special' || (vp && typeof vp === 'object')) out.push('variableVP');
+  const prodUnits = new Set();
+  for (const o of [e, ...(e?.or || [])]) for (const [u, k] of Object.entries(o?.production || {})) if (typeof k !== 'number' || k > 0) prodUnits.add(u);
+  for (const u of prodUnits) out.push(`prod:${u}`);
+  if (prodUnits.size === 1) out.push(`prodOnly:${[...prodUnits][0]}`);
+  if (hasKey(e, 'tr') || hasKey(e, 'global') || hasKey(e, 'oceans') || hasKey(e, 'greeneries')) out.push('TR');
+  if (hasKey(e, 'drawCards')) out.push('draw');
+  if (hasKey(c.action, 'drawCards')) out.push('drawAction');
+  if ((c.cardDiscount || []).length > 0) out.push('discount');
+  if (hasKey(e, 'cities')) out.push('city');
+  if (hasKey(e, 'greeneries')) out.push('greenery');
+  if (hasKey(e, 'oceans')) out.push('ocean');
+  if (hasKey(e, 'tile')) out.push('specialTile');
+  if (c.hasAction) out.push('action');
+  if (c.customLevel === 'effect') out.push('rated');
+  return out;
+}
+
+/** Card discounts a tableau gives, as value.js `discountsOf` builds them. */
+function discountsOf(names) {
+  const d = {all: 0, byTag: {}, requirement: 0};
+  for (const n of names) {
+    for (const x of DB[n]?.cardDiscount || []) {
+      if (!x.tag) d.all += x.amount; else d.byTag[x.tag] = (d.byTag[x.tag] || 0) + x.amount;
+    }
+    if (n === 'Cutting Edge Technology') d.requirement += 2;
+  }
+  return d;
+}
+/** M€ a discount card took off one later card (declared rule applied to the card's printed tags and cost). */
+function discountOn(discounts, target) {
+  let off = 0;
+  for (const d of discounts) {
+    if (!d.tag) off += d.amount;
+    else off += d.amount * (d.per === 'card' ? (target.tags.includes(d.tag) ? 1 : 0) : target.tags.filter((t) => t === d.tag).length);
+  }
+  return Math.min(off, target.cost);
+}
+
+/**
+ * The ledger rows of one game: one per card in a tableau at the end.
+ *
+ * Every row has `measured` things (generation played, VP scored, resources at the end, payment, action uses),
+ * `play` (what the acting player gained in the card's block: derived by sequence), `tr` (track steps and TR:
+ * derived from the declared effect and the tiles, checked against each player's final TR), `pred` (the model's
+ * valuation in a context rebuilt from the log) and `real` (the same parts, realized, in M€ of the moment of play
+ * at the model's own unit prices).
+ */
+export function buildRows(rec) {
+  const g = parseGame(rec);
+  const {final, summary} = rec;
+  const L = g.L, nPlayers = final.players.length, W = V.WEIGHTS;
+  const per = final.game.globalsPerGeneration || [];
+  const spaces = Object.fromEntries((final.game.spaces || []).map((s) => [s.id, s]));
+  const colonies = (summary.expansions || []).includes('colonies');
+  const venus = (summary.expansions || []).includes('venus');
+  const priceCache = new Map();
+  // Unit prices of the model at a later moment of the same game: true phases left, tracks as reconstructed then.
+  const pricesAt = (gen, globals, base) => {
+    const key = `${gen}|${JSON.stringify(globals)}|${base.steelValue}|${base.titaniumValue}`;
+    if (!priceCache.has(key)) {
+      const ctx = V.makeContext({generation: gen, gensLeft: L - gen, lastGen: L, players: nPlayers, globals, colonies, venus,
+        steelValue: base.steelValue, titaniumValue: base.titaniumValue});
+      priceCache.set(key, V.unitValues(ctx, L - gen));
+    }
+    return priceCache.get(key);
+  };
+  const stockPrice = (U, unit) => (unit === 'megacredits' ? 1 : U[unit] ?? 0);
+  const cityVp = (space) => {
+    if (!g.rules.hexes61) return null; // the long-track board has another geometry; adjacency is not computed
+    const around = neighbours(space);
+    if (around.length === 0) return 0; // off-board city
+    return around.filter((id) => spaces[id]?.tileType === 0).length;
+  };
+  const forecastAt = (gen) => {
+    const f = CLOCK.tableForecast({generation: gen, globalsPerGeneration: per});
+    return {stepsAtStart: f.stepsAtStart, left: round2(f.left), g: round2(Math.max(0, f.left - 1))};
+  };
+  // What the acting player got out of one block, priced with the unit values U of that moment. Self-added
+  // resources are not priced here: they show up as the card's VP at the end, or as what a later use turns them into.
+  const blockWorth = (b, U, creditGift = () => true) => {
+    const out = {};
+    const put = (k, x) => { if (Math.abs(x) > 1e-9) out[k] = (out[k] || 0) + x; };
+    for (const u of UNITS) {
+      put('prod', b.prod[u] * (U[u + 'Prod'] ?? 0));
+      put(u === 'megacredits' ? 'M€' : 'res', b.stock[u] * stockPrice(U, u));
+      put('tiles', b.bonus[u] * stockPrice(U, u));
+    }
+    put('cards', b.cards * U.card + b.cardsBought * Math.max(0, U.card - 3));
+    put('tiles', b.bonusCards * U.card);
+    put('TR', (b.trFromSteps + b.trDirect) * U.tr);
+    let greeneries = 0, cityPoints = 0, cityUnknown = 0;
+    for (const t of b.tiles) {
+      if (t.what === 'greenery tile') greeneries++;
+      if (t.what === 'city tile') { const v = cityVp(t.space); if (v === null) cityUnknown++; else cityPoints += v; }
+    }
+    put('VP', greeneries * U.vp);
+    put('tiles', cityPoints * U.vp);
+    put('colony', b.colonies * U.colony);
+    // Resources put on another card count for this one only when its declared effect adds resources elsewhere;
+    // otherwise the line is the host's own trigger (Decomposers and the like), which the host's VP already holds.
+    if (b.gift) for (const [host, n] of Object.entries(b.otherAdd)) if (creditGift(host)) put('res', n * vpPerResource(host) * U.vp);
+    for (const a of b.attack) {
+      if (a.own) continue;
+      const each = a.card ? vpPerResource(a.card) * U.vp : a.prod ? U[a.unit + 'Prod'] ?? 0 : stockPrice(U, a.unit);
+      put('attack', a.n * each / Math.max(1, nPlayers - 1));
+    }
+    return {parts: out, greeneries, cityPoints, cityUnknown};
+  };
+
+  const rows = [];
+  for (const p of final.players) {
+    const color = p.color;
+    const seen = {};
+    const totals = {};
+    for (const c of p.tableau) totals[c.name] = (totals[c.name] || 0) + 1;
+    const vpOf = {};
+    for (const x of p.victoryPointsBreakdown?.detailsCards || []) vpOf[x.cardName] = (vpOf[x.cardName] || 0) + x.victoryPoint;
+    const myPlays = g.blocks.filter((b) => b.kind === 'play' && b.player === color);
+
+    p.tableau.forEach((entry, seq) => {
+      const name = entry.name, card = cardOf(name), raw = DB[name];
+      const k = seen[name] = (seen[name] || 0) + 1;
+      let list = g.plays[color][name] || [], playedBy = color;
+      if (list.length === 0) {
+        for (const other of Object.keys(g.plays)) if ((g.plays[other][name] || []).length) { list = g.plays[other][name]; playedBy = other; }
+      }
+      // A card returned to hand and played again is in the log twice and in the tableau once: the last plays count.
+      const play = list[list.length - totals[name] + k - 1] ?? list[list.length - 1];
+      const type = raw?.type ?? 'unknown';
+      const row = {
+        game: {id: summary.id, name: summary.name, board: summary.board, players: nPlayers},
+        player: {name: p.name, color},
+        card: name, type, seq,
+        classes: classesOf(name),
+        gameLength: L,
+        vp: vpOf[name] ?? 0,
+        resourcesAtEnd: entry.resources ?? 0,
+        printedCost: raw?.cost ?? null,
+      };
+      if (playedBy !== color) row.playedBy = playedBy;
+      if (!play || !card) { row.unmatched = !play ? 'no play in the log' : 'card not in the data'; rows.push(row); return; }
+
+      const gen = play.gen, j = L - gen, snap = play.snap;
+      row.genPlayed = gen;
+      row.gensAfter = j;
+      row.paid = play.pay; // null for preludes and corporations: the log prints no payment for them
+      const first = type === 'corporation' ? g.blocks.find((b) => b.kind === 'corpAction' && b.player === playedBy && b.card === name) : undefined;
+      const merged = (key) => UNITS.reduce((o, u) => { const x = play[key][u] + (first ? first[key][u] : 0); if (x) o[u] = x; return o; }, {});
+      row.play = {
+        production: merged('prod'), stock: merged('stock'), tileBonus: merged('bonus'),
+        cards: play.cards + (first?.cards || 0), bonusCards: play.bonusCards + (first?.bonusCards || 0),
+        tiles: [...play.tiles, ...(first?.tiles || [])].map((t) => ({what: t.what, space: t.space})),
+        addedHere: play.selfAdd, addedElsewhere: play.otherAdd, colonies: play.colonies + (first?.colonies || 0),
+      };
+      row.tr = {steps: play.steps, stepsDeclared: play.stepsDeclared, fromSteps: play.trFromSteps + (first?.trFromSteps || 0),
+        direct: play.trDirect + (first?.trDirect || 0), directFrom: play.trDirect ? (play.trLogged ? 'log' : 'declared') : undefined,
+        choice: play.globalChoiceResolved ?? (play.globalChoice ? 'unresolved' : undefined)};
+
+      // --- the model's prediction, in a context rebuilt from the log ---------------------------------------------
+      const baseCtx = {generation: gen, players: nPlayers, tags: snap.tags, production: snap.prod,
+        // Stock is not in the record. The metals actually paid for this card are, and that is all the model
+        // reads stock for when valuing a play (paying with metal recovers its discount to face value).
+        stock: {megacredits: play.pay?.megacredits || 0, steel: play.pay?.steel || 0, titanium: play.pay?.titanium || 0},
+        tr: snap.tr, steelValue: snap.steelValue, titaniumValue: snap.titaniumValue, discounts: discountsOf(snap.tableau),
+        globals: snap.globals, tableau: snap.tableau, cardResources: snap.res, hand: [], cities: snap.cities, greeneries: snap.greeneries,
+        coloniesCount: snap.coloniesCount, allTags: snap.allTags, venus, colonies, turmoil: false};
+      const ctx = V.makeContext({...baseCtx, gensLeft: j, lastGen: L});
+      const fc = forecastAt(gen);
+      const ctxF = V.makeContext({...baseCtx, gensLeft: fc.g, lastGen: gen + fc.g});
+      const predict = (c) => {
+        try {
+          const v = V.valueCard(name, c, {ignoreRequirements: true});
+          const parts = Object.fromEntries(v.parts.map((x) => [x.what, x.value]));
+          return {value: v.value, cost: v.cost, parts, confidence: v.confidence,
+            comparable: round2(v.value - (parts.tags || 0) - (parts.pay || 0))};
+        } catch (e) { return {error: String(e.message || e)}; }
+      };
+      row.forecast = fc;
+      row.pred = predict(ctx);
+      row.predForecast = predict(ctxF);
+
+      // --- realized, in the same units ---------------------------------------------------------------------------
+      const U = V.unitValues(ctx, j);
+      const real = {};
+      const put = (key, x) => { if (Math.abs(x) > 1e-9) real[key] = (real[key] || 0) + x; };
+      // A resource one card puts on another that scores it is credited once, to whichever of the two was played
+      // later: that is the one whose valuation at play could see the pair (value.js credits a feeder for hosts
+      // already in play, and a host for feeders already in play).
+      const firstPlay = (n) => g.plays[playedBy][n]?.[0]?.index ?? Infinity;
+      const creditGift = (host) => firstPlay(host) < play.index;
+      const addBlock = (b, U1, f) => {
+        const w = blockWorth(b, U1, creditGift);
+        for (const [key, x] of Object.entries(w.parts)) put(key, x * f);
+        return w;
+      };
+      const w0 = addBlock(play, U, 1);
+      const w1 = first ? addBlock(first, pricesAt(first.gen, first.globals, snap), m(L - first.gen) / m(j)) : undefined;
+      // A card scoring per resource is credited with its VP less what other cards' effects put on it: those
+      // resources are credited to the cards that added them (as the model does), not twice.
+      const rate = vpPerResource(name);
+      if (rate > 0) {
+        const gifts = g.gifted[playedBy][name] || {};
+        row.resourcesFromOtherCards = gifts;
+        row.resourcesFromColonies = g.fromColonies[playedBy][name] || 0;
+        // Credited elsewhere: what feeders played after this card put here, and what trades and colonies did.
+        const elsewhere = row.resourcesFromColonies + Object.entries(gifts).reduce((s, [feeder, n]) => s + (firstPlay(feeder) > play.index ? n : 0), 0);
+        row.vpNetOfGifts = round2(row.vp > 0 ? Math.max(0, row.vp - elsewhere * rate) : row.vp);
+      }
+      put('VP', (row.vpNetOfGifts ?? row.vp) * U.vp);
+      if (type === 'corporation') put('M€', raw.startingMegaCredits || 0);
+      row.tiles = {greeneries: w0.greeneries + (w1?.greeneries || 0), cityVp: w0.cityPoints + (w1?.cityPoints || 0),
+        cityVpUnknown: w0.cityUnknown + (w1?.cityUnknown || 0)};
+
+      // Action uses after the play.
+      const uses = (g.uses[playedBy][name] || []).filter((u) => u.index > play.index);
+      if (card.hasAction) {
+        const byGen = {};
+        let net = 0, costUnknown = 0;
+        const options = {};
+        for (const u of uses) {
+          byGen[u.gen] = (byGen[u.gen] || 0) + 1;
+          const Uu = pricesAt(u.gen, u.globals, snap), f = m(L - u.gen) / m(j);
+          const w = blockWorth(u, Uu, creditGift);
+          let worth = sumValues(w.parts);
+          const spend = u.optionSpend || {};
+          for (const unit of UNITS) if (spend[unit] && u.stock[unit] >= 0) worth -= spend[unit] * stockPrice(Uu, unit);
+          if (spend.cards) worth -= spend.cards;
+          if (!card.action) costUnknown++;
+          if (u.option) options[u.option] = (options[u.option] || 0) + 1;
+          net += worth * f;
+        }
+        put('action', net);
+        const gensUsed = Object.keys(byGen).map(Number);
+        row.action = {uses: uses.length, usesByGeneration: byGen, generationsAvailable: j + 1, generationsUsed: gensUsed.length,
+          usedWhenPlayed: gensUsed.includes(gen), laterGenerations: j, laterGenerationsUsed: gensUsed.filter((x) => x > gen).length,
+          options, costNotInLog: costUnknown > 0 || undefined,
+          resourcesAdded: uses.reduce((s, u) => s + u.selfAdd, 0), resourcesSpent: uses.reduce((s, u) => s + u.selfSpend, 0)};
+      }
+
+      // Discounts and metal bonuses, over the project cards this player played afterwards.
+      const later = myPlays.filter((b) => b.index > play.index && b.pay !== null && DB[b.card]);
+      if ((card.cardDiscount || []).length > 0) {
+        let total = 0, raw0 = 0;
+        for (const b of later) { const off = discountOn(card.cardDiscount, DB[b.card]); raw0 += off; total += off * m(L - b.gen) / m(j); }
+        put('discount', total);
+        row.discount = {laterProjectCards: later.length, megacreditsOff: raw0};
+      }
+      for (const [key, unit] of [['steelValue', 'steel'], ['titaniumValue', 'titanium']]) {
+        if (!card.onPlay?.[key]) continue;
+        let total = 0, units = 0;
+        for (const b of later) { const n = b.pay[unit] || 0; units += n; total += n * card.onPlay[key] * m(L - b.gen) / m(j); }
+        put('metal', total);
+        row.metal = {unit, unitsPaidOnLaterCards: units};
+      }
+
+      // Gains the log ties to this card by name.
+      const credits = (g.explicit[playedBy][name] || []).filter((x) => x.gen >= gen);
+      if (credits.length > 0) {
+        let total = 0;
+        const sums = {};
+        for (const x of credits) {
+          const Ux = pricesAt(x.gen, x.globals, snap), f = m(L - x.gen) / m(j);
+          const each = x.kind === 'prod' ? Ux[x.unit + 'Prod'] ?? 0 : x.kind === 'stock' ? stockPrice(Ux, x.unit) : x.kind === 'cards' ? Ux.card : 0.7 * Ux.card;
+          total += x.n * each * f;
+          const label = x.kind === 'prod' ? `${x.unit} production` : x.kind === 'swap' ? 'card swaps' : x.unit;
+          sums[label] = (sums[label] || 0) + x.n;
+        }
+        put('explicit', total);
+        row.explicit = {lines: credits.length, sums};
+      }
+      for (const key of Object.keys(real)) real[key] = round2(real[key]);
+      row.real = {parts: real, total: round2(sumValues(real))};
+      row.unitPrices = {vp: round2(U.vp), tr: round2(U.tr), megacreditsProd: round2(U.megacreditsProd), card: round2(U.card)};
+      rows.push(row);
+    });
+  }
+  return {rows, parsed: g};
+}
+
+/** Per player of one game: cards kept, bought, drawn, played, sold and left in hand (all measured counts). */
+export function cardFlow(rec, parsed) {
+  return rec.final.players.map((p) => {
+    const c = parsed.counts[p.color];
+    return {game: rec.summary.name, player: p.name, color: p.color, keptAtStart: c.kept, boughtInResearch: c.bought, drawn: c.drew,
+      projectCardsPlayed: c.played, sold: c.sold, inHandAtEnd: p.cardsInHandNbr ?? null};
+  });
 }
