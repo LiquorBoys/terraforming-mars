@@ -8,6 +8,7 @@ type League = {
   players: Array<{key: string; name: string; rating: number; games: number; wins: number; unspentAvg: number; unspentMax: number;
     awardsFunded: number; awardsGifted: number; secondsPerAction: number | null; history: Array<{rating: number}>}>;
   corporations: Array<{name: string; plays: number; wins: number; score: number; thin: boolean; surpriseSum: number}>;
+  cards: Array<{name: string; plays: number; wins: number; people: number; avgRank: number; rawSurprise: number; score: number; thin: boolean}>;
 };
 const load = async () => {
   const path = '../public/stats/compute.js';
@@ -81,6 +82,21 @@ describe('corporations', () => {
     expect(helion.score).toBeGreaterThan(0);
     expect(league.corporations[0]!.name).toBe('Helion');
     expect(THIN_PLAYS).toBeGreaterThan(1);
+  });
+});
+
+describe('cards', () => {
+  it('counts each card a player had in play, leaving corporations out', async () => {
+    const {computeLeague, SHRINK} = await load();
+    // Two unrated players: the winner beats a 50% expectation by half a game, the loser falls short by half.
+    const league = computeLeague([game(1, [p('a', 1, {cards: ['Corp a', 'Ants', 'Pets']}), p('b', 2, {cards: ['Corp b', 'Ants']})])]);
+    expect(league.cards.map((c) => c.name)).toEqual(['Ants', 'Pets']);
+    const [ants, pets] = league.cards;
+    expect(ants).toMatchObject({plays: 2, wins: 1, people: 2, avgRank: 1.5, thin: true});
+    expect(ants!.rawSurprise).toBeCloseTo(0);
+    expect(pets).toMatchObject({plays: 1, wins: 1, people: 1, avgRank: 1});
+    expect(pets!.rawSurprise).toBeCloseTo(0.5);
+    expect(pets!.score).toBeCloseTo(0.5 / (1 + SHRINK));
   });
 });
 

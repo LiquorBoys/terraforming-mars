@@ -171,6 +171,63 @@ function corporationsCard(league) {
       el('tbody', {}, rows))));
 }
 
+/**
+ * The cards tab: what a valuation model thinks each card is worth, beside what this league's own games say.
+ * The model's file is optional (card-values.json next to this page); without it only the league columns show.
+ */
+function cardsView(league, model) {
+  const played = new Map(league.cards.map((c) => [c.name, c]));
+  const names = new Set([...played.keys(), ...(model?.cards ?? []).map((c) => c.name)]);
+  const modelOf = new Map((model?.cards ?? []).map((c) => [c.name, c]));
+  const rows = [...names].map((name) => ({name, m: modelOf.get(name), l: played.get(name)}));
+  const stages = model ? Object.keys(model.contexts ?? {}) : [];
+  const cols = [
+    {key: 'name', label: 'Card', get: (r) => r.name, text: (r) => r.name},
+    ...(model ? [{key: 'cost', label: 'Cost', num: true, get: (r) => r.m?.cost ?? -1, text: (r) => (r.m?.cost ?? '')}] : []),
+    ...stages.map((s) => ({key: s, label: `Net, ${s}`, num: true, get: (r) => r.m?.[s]?.net ?? -999, text: (r) => (r.m?.[s] ? signed(Math.round(r.m[s].net)) : '')})),
+    ...(model ? [{key: 'conf', label: 'Confidence', get: (r) => r.m?.confidence ?? '', text: (r) => r.m?.confidence ?? ''}] : []),
+    {key: 'plays', label: 'Plays', num: true, get: (r) => r.l?.plays ?? 0, text: (r) => (r.l ? r.l.plays : '')},
+    {key: 'wins', label: 'Wins', num: true, get: (r) => r.l?.wins ?? 0, text: (r) => (r.l ? r.l.wins : '')},
+    {key: 'score', label: 'Against expectation', num: true, get: (r) => r.l?.score ?? -9, text: (r) => (r.l ? signed(r.l.score, 2) : '')},
+  ];
+  let sortKey = 'plays', dir = -1, query = '';
+  const tbody = el('tbody'), count = el('span', {class: 'muted'});
+  const draw = () => {
+    const col = cols.find((c) => c.key === sortKey);
+    const q = query.trim().toLowerCase();
+    const shown = rows.filter((r) => !q || r.name.toLowerCase().includes(q))
+      .sort((a, b) => { const x = col.get(a), y = col.get(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir || a.name.localeCompare(b.name); });
+    count.textContent = `${shown.length} of ${rows.length} cards`;
+    tbody.replaceChildren(...shown.slice(0, 400).map((r) => {
+      const tr = el('tr', {class: r.l?.thin || !r.l ? 'thin' : undefined}, ...cols.map((c) => el('td', {class: c.num ? 'num' : undefined, text: c.text(r)})));
+      if (r.m?.note || r.l) {
+        withTip(tr.firstChild, r.name, [
+          ...(r.m ? stages.map((s) => ({value: `${Math.round(r.m[s].value)} M€`, label: `worth, ${s}`})) : []),
+          ...(r.m?.note ? [{value: '', label: r.m.note}] : []),
+          ...(r.l ? [{value: `${r.l.plays}`, label: `${r.l.plays === 1 ? 'play' : 'plays'} by ${r.l.people} ${r.l.people === 1 ? 'person' : 'people'}, average finish ${fmt(r.l.avgRank, 1)}`}] : []),
+        ]);
+      }
+      return tr;
+    }));
+  };
+  const head = el('tr', {}, ...cols.map((c) => {
+    const th = el('th', {class: c.num ? 'num' : undefined, text: c.label, tabindex: 0, style: 'cursor:pointer'});
+    const pick = () => { if (sortKey === c.key) dir = -dir; else { sortKey = c.key; dir = c.key === 'name' ? 1 : -1; } draw(); };
+    th.addEventListener('click', pick); th.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(); });
+    return th;
+  }));
+  const search = el('input', {type: 'search', placeholder: 'Find a card', 'aria-label': 'Find a card', style: 'font:inherit;padding:6px 10px;border:1px solid var(--axis);border-radius:8px;background:var(--surface-1);color:inherit;min-width:220px'});
+  search.addEventListener('input', () => { query = search.value; draw(); });
+  draw();
+  const about = model ?
+    `Net is what a card is worth in M€ minus what it costs to buy and play, for a player with nothing special in play, at three points in a game. It is a model's estimate (${model.generated ? 'generated ' + day(model.generated) : 'undated'}), not a ranking anyone agreed on. Plays, wins and "against expectation" are from this league's games: how much better than their rating predicted the people who had the card in play finished.` :
+    'The model\'s valuations are not published yet. Plays, wins and "against expectation" are from this league\'s games: how much better than their rating predicted the people who had the card in play finished. With this few games it mostly says who likes which card.';
+  return el('section', {class: 'card'},
+    el('h2', {text: 'Cards'}), el('p', {class: 'sub', text: about}),
+    el('div', {style: 'display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap'}, search, count),
+    el('div', {class: 'scroll'}, el('table', {}, el('thead', {}, head), tbody)));
+}
+
 /** A ranked list: a name, a bar and a figure per row, bars on one baseline, one hue. */
 function rankedList(title, sub, items) {
   const card = el('section', {class: 'card'}, el('h2', {text: title}), el('p', {class: 'sub', text: sub}));
@@ -259,12 +316,29 @@ async function main() {
   lede.textContent = `${league.games.length} game${league.games.length === 1 ? '' : 's'} recorded, most recently ${last.name} on ${day(last.endedAt ?? last.createdAt)}.`;
   const gens = league.games.reduce((s, g) => s + g.generations, 0) / league.games.length;
   const leader = league.players[0];
-  app.replaceChildren(
+  // The model's card valuations are a separate, optional file: the page works without it.
+  let model = null;
+  try { const r = await fetch('./card-values.json', {cache: 'no-cache'}); if (r.ok) model = await r.json(); } catch { /* not published */ }
+  const leagueView = el('div', {},
     el('div', {class: 'tiles'},
       tile('Games', fmt(league.games.length)),
       tile('Players', fmt(league.players.length)),
       tile('Top rating', fmt(Math.round(leader.rating)), leader.name),
       tile('Generations per game', fmt(gens, 1))),
     ratingsCard(league), claudeChart(league), corporationsCard(league), sillyCards(league), achievementsCard(league), gamesCard(league));
+  const cardView = cardsView(league, model);
+  const tabs = [['league', 'League', leagueView], ['cards', 'Cards', cardView]];
+  const bar = el('div', {role: 'tablist', class: 'tabs'});
+  const show = (id) => {
+    for (const [key, , view] of tabs) view.hidden = key !== id;
+    for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.tab === id));
+  };
+  for (const [key, label] of tabs) {
+    const b = el('button', {role: 'tab', type: 'button', text: label, 'data-tab': key});
+    b.addEventListener('click', () => { history.replaceState(null, '', key === 'league' ? location.pathname + location.search : '#' + key); show(key); });
+    bar.append(b);
+  }
+  app.replaceChildren(bar, leagueView, cardView);
+  show(location.hash === '#cards' ? 'cards' : 'league');
 }
 main();
