@@ -175,8 +175,7 @@ export function render(pb) {
     const order = MOMENTS.map(([k]) => k);
     for (const p of [...trial].sort((a, b) => order.indexOf(a.moment) - order.indexOf(b.moment))) L.push(line(p, {moment: lower(title[p.moment])}));
   }
-  const retired = by('retired').length + (pb.retired ?? []).length;
-  if (retired) L.push('', `${retired} old lessons and principles are retired, each with its reason, in playbook.json.`);
+  // Retired principles are not mentioned: the seat has no use for them, and a pointer would invite it to open the JSON.
   return L.join('\n') + '\n';
 }
 

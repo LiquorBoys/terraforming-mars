@@ -52,8 +52,8 @@ linearly to 755k, so game 3 paid ~3× per call for games 1-2's leftovers.
    pending | head -12`): it returns the moment the next pack or prompt exists. In the 2026-11-22 game a fixed
    `sleep 60` after each pick cost the table about 19 minutes.
 4. **Keep output small.** Use `--compact` on `brief`/`turn`. Read references once, by section (`Read` with
-   offset/limit), never whole `strategy.md`/`lessons-log.md` mid-game. Never `Read` scripts during a game.
-5. **Measure.** After each game run `node scripts/cost.js <session.jsonl>` and log the cost in the postmortem.
+   offset/limit), never whole `strategy.md` mid-game. Never `Read` scripts during a game.
+5. **Measure.** After each game run `node scripts/cost.js <session.jsonl>` and put the cost in `report.md`.
 
 ## Decision tree + autopilot (default loop)
 The plan is executable AND self-checking. `cache/live/<dir>/tree.json` holds three layers; `tm.sh <pid> autopilot
@@ -112,7 +112,7 @@ goal's status, rivals' log since the tree started), not the full log; fix the la
 
 ## Start gate (do ALL of these, in order, before the first game action; say "gate done" in the narration)
 1. Session model is Sonnet (tell the user once if not); one game per session.
-2. Read lessons.md checklist; write the plan file with "Lessons applied" (incl. trades, stocks-first, attack-target check, award rules).
+2. Read `references/playbook.md` (under 70 lines; each line is a principle with the driver command that checks it and its record over the audited games); write the plan file with "Playbook applied".
 3. `races`, `ma`, `clock`: note every opponent's corp + forced first action, who can reach each milestone first and how soon.
    `clock` ends with THIS TABLE'S HISTORY: how many generations remained in the 14 recorded games from the same number of
    steps left. These players close fast (7 to 12 generations, usually 8 or 9, with 9 or more steps often closed in the last
@@ -129,19 +129,21 @@ and a rival took a milestone we had built the corp around. Whenever our action m
 `stocks` `!!` flag as STOCK ALERTS.
 
 ## Rolling schedule (the fix for deciding only on the current gen)
-At setup and at EVERY gen start, rewrite the plan file's "ROLLING SCHEDULE": (1) cash forecast per remaining gen (TR + production, no new buys), total MC to allocate; (2) the outlets with current price per VP (caps and contested ones marked); (3) the phase (build / tiles / convert) and its end gen; (4) VP checkpoints vs the target and vs each rival's projection; (5) the 2-3 biggest decisions due in the next 3 gens. Before any play or buy ask: what does this do to the schedule (cash in later gens, an outlet it uses or blocks, a race it enters)? A play that is good only locally (like trading idle stock) fails this question. Update the schedule when the forecast changes; log forecast vs actual in the postmortem.
+At setup and at EVERY gen start, rewrite the plan file's "ROLLING SCHEDULE": (1) cash forecast per remaining gen (TR + production, no new buys), total MC to allocate; (2) the outlets with current price per VP (caps and contested ones marked); (3) the phase (build / tiles / convert) and its end gen; (4) VP checkpoints vs the target and vs each rival's projection; (5) the 2-3 biggest decisions due in the next 3 gens. Before any play or buy ask: what does this do to the schedule (cash in later gens, an outlet it uses or blocks, a race it enters)? A play that is good only locally (like trading idle stock) fails this question. Update the schedule when the forecast changes, and keep every number you forecast (last generation, final VP, counts aimed for) in the plan file with the generation it was made in: `report.md` sets them beside what happened.
 
 ## Setup (once per session)
 
-0. **Lessons are binding guidance, not background reading.** Read `references/lessons.md` (its Checklist is our
-   repeated mistakes) and turn each checklist item into a concrete commitment for THIS game in the plan file
-   (section "Lessons applied", see Game plan). The commitments are then checked at every gen start (mark each
-   ON TRACK / AT RISK / DROPPED with its next action in the plan file) and at every decision they touch (with
-   `stocks`/`races`). `references/lessons-log.md` holds the raw dated evidence; consult it for detail. New lessons:
-   append to the log (shared, never rewrite others' entries), then fold into lessons.md by editing an existing
-   principle (keep it ≤ ~100 lines). The lessons files record games played with earlier versions of this skill:
-   where an entry names a helper agent (an Analyst, a Planner) or a file this skill does not describe, do the check
-   it asks for yourself, with the driver.
+0. **The playbook is binding, and it is short.** Read `references/playbook.md`: the principles that audits of our
+   games support, grouped by moment of the game (opening, draft, purchase, action phase, awards and milestones, last
+   two generations), then the ones on trial. Each line says when it applies, what to do, why, which driver command
+   or guard already checks it, and in brackets its ledger: how often the situation came up in audited games, how
+   often we did it, and the estimated VP either way. Where a line names a driver command, running that command at
+   that moment is how the principle is followed. In the plan file (section "Playbook applied", see Game plan) write
+   one line for each principle this setup triggers, by id, as a concrete commitment for THIS game; re-mark each
+   ON TRACK / AT RISK / DROPPED at every gen start. You may go against a principle when you can name what it cannot
+   see: write the reason at the time, and say so in `report.md`. Never edit the playbook: after the game you write
+   `report.md` ("After the game") and a separate audit updates the ledger. (`playbook.json` beside it is the
+   auditor's copy with every case behind each ledger; do not read it during a game.)
 1. Then read `references/strategy.md` sections 0, 2, 3
    (and 7 for expansions in this game) and `references/combos.md` (marquee combos, stock converters, hunt themes)
    before the first decision. Re-read 4-5 as the game reaches midgame/endgame. `references/api.md` is the raw API spec — only
@@ -177,7 +179,7 @@ At the initial-cards step (phase `research`, pending `initialCards`), before cho
      prelude, corps/preludes that terraform fast, then from measured steps per gen. It sets the **engine cutoff gen**
      (last gen where production/engine buys still pay back, roughly last gen minus 3-4 for pure production) and the
      pivot gen to TR/VP. Every production, engine or long-horizon buy is checked against the cutoff. Update the
-     forecast at each generation start and log old vs new so misses are visible for the postmortem;
+     forecast at each generation start and keep the old ones, with their generation: they go in `report.md`;
    - milestone targets (ordered, with the tag/resource counts needed and a target generation), and ones to deny;
    - award candidates to fund later and what to accumulate for them. Rank by STRUCTURAL lead (an engine only we
      have feeds the metric) over current count; generic metrics everyone grows are contested in 4-5P;
@@ -193,10 +195,10 @@ At the initial-cards step (phase `research`, pending `initialCards`), before cho
      turn order → projected winner of each race). Re-rank at every generation start
      (drop ones an opponent has locked up or the clock has made too slow, add newly opened ones);
    - opponent notes (filled in once their corps are known);
-   - **Lessons applied**: one line per lessons.md Checklist item (plus any other principle this setup triggers) as a
-     concrete, checkable commitment with a target expressed as a share of the expected game (recompute with `clock`), e.g. "Board VP: first city by ~40% of the expected game, greeneries right after",
-     "Stock sinks: Ti → space VP cards; steel → Space Elevator + building VP cards". Deviating from one later is
-     allowed only with a written reason in the plan file or the turn narration.
+   - **Playbook applied**: one line per playbook principle this setup triggers, by its id, as a
+     concrete, checkable commitment with a target expressed as a share of the expected game (recompute with `clock`), e.g. "`city-early`: first city by ~40% of the expected game, greeneries right after",
+     "`stock-needs-sink`: Ti → space VP cards; steel → Space Elevator + building VP cards". Deviating from one later is
+     allowed only with a written reason in the plan file or the turn narration, repeated in `report.md`.
 
 Revisit (`plan`, then edit the file) only at generation start (research phase) **and** only if something changed: a
 milestone got claimed, an award got funded, an opponent is racing you for a target, you drew a pivot card, or the
@@ -246,11 +248,11 @@ repeat until output says "no input pending" -> `wait` (blocks until GO/END; defa
   rival's likely hand.
 - Watchers stay model-free: `waitturn`/`wait`/`prewatch` in the background (one at a time; `watch` only when
   the user wants live commentary). No poll loop on `pending`: `waitturn` holds through a draft.
-- After the game: stop any running watcher, run `scripts/cost.js`.
+- After the game: stop any running watcher, run `scripts/cost.js`, write `report.md` ("After the game").
 - **Mechanical checks (no model):** `tm.sh <id> stocks` lists every stockpile with its VP sink and flags NO SINK and
   8+ plants; `tm.sh <id> races` lists all corps with their forced first actions and every open milestone/award as
   distance-to-threshold and our rank/margin. Run `races` before any race and `stocks` at the last 2 research phases
-  and before passing; they are the enforcement points for lessons checklist items 3 and 4.
+  and before passing; they are the enforcement points for playbook `stock-needs-sink` and `milestone-first`.
 - `ERROR: …` means the server rejected it and **state is unchanged** — fix and resend.
 - Waiting on humans can take minutes. Use `wait 540` in the foreground for short waits; for long ones run
   `tm.sh <pid> wait 3000` with `run_in_background: true` and you'll be notified when it's your turn. Don't poll in a
@@ -341,7 +343,7 @@ Every plan is conditional on written assumptions; re-check them against the log 
 
 **Start from strategy.md §-1 "The win model".** Judge every choice by expected final-VP margin over the best
 opponent across the whole game, given the forecast game length. Never by what it does this turn or this
-generation. lessons.md holds the principles learned from our games; its examples illustrate, they aren't rules.
+generation. `references/playbook.md` holds the principles the audited games support, each with its record.
 
 - Scale to player count (strategy.md §-1.10). Typical length with Prelude: 2P ~11, 3P 9-10, 4P 8-9, 5P 7-8 gens
   (WGT shortens it). 2P: build engines longer; 4-5P: only fast payback once about a quarter of the expected game has passed.
@@ -374,16 +376,35 @@ generation. lessons.md holds the principles learned from our games; its examples
   greeneries meet; greeneries next to your cities; ocean adjacency +2 M€ each; grab placement bonuses.
 - Colonies: build early (Pluto near-default), trade every gen at the highest `[x]` value, before opponents.
 - Tempo: often take 1 action per turn to keep information and react; take 2 when the second is contested.
-- **Closing plan (write it in the plan file at gen N-3, N = forecast last gen; see lessons.md 'Closing protocol')**: per rival, projected final VP = now + last-gen cash/price + hand VP + converters, from observed behaviour; our conversion capacity vs the gap; VP outlet list with caps (spots, cards in hand, TR steps left); production buys stop at N-4; card pipeline of 3+ cheap VP cards by N-3; compare every late buy by VP per M€ and keep the full table of outlets. If projected behind, say so and change plan (deny, slow tracks, hate-draft), not just spend.
+- **Closing plan (write it in the plan file at gen N-3, N = forecast last gen)**: per rival, projected final VP = now + last-gen cash/price + hand VP + converters, from observed behaviour; our conversion capacity vs the gap; VP outlet list with caps (spots, cards in hand, TR steps left); production buys stop at N-4; card pipeline of 3+ cheap VP cards by N-3; compare every late buy by VP per M€ and keep the full table of outlets. If projected behind, say so and change plan (deny, slow tracks, hate-draft), not just spend.
 - Last generation checklist: strategy.md §5.3 — greenery conversion, heat, standard-project VP (greenery 23 if it
   also bumps oxygen/city VP), awards, VP cards, then pass. Leftover M€ is worthless at the end.
 - Game end flow (verified): after everyone passes in the generation where all globals are maxed, final production
   runs, then each player gets `"Place any final greenery from plants"` → `greenery <id>` (or `or 1` to skip). Then
-  `wait` returns `END`, and `brief` shows `phase end` and the final VP breakdown for everyone. Post the result, and
-  append lessons to `references/lessons-log.md`, then fold general ones into `references/lessons.md`.
-  Postmortem rule: for each mistake, first ask "did lessons.md already cover this?" If yes, the gap is enforcement:
-  fix where the check should have fired (plan "Lessons applied" and its gen-start status, `stocks`/`races` checks) instead
-  of adding another lesson. Only genuinely new principles get folded in.
+  `wait` returns `END`, and `brief` shows `phase end` and the final VP breakdown for everyone. Post the result, then
+  write `report.md` (next section).
+
+## After the game: `report.md`
+
+The last thing you do in a game is write `report.md` in the game's live directory (`cache/live/<dir>/report.md`; a
+session's context note may name another path). It is evidence for a separate auditor, who checks it against the
+game log, not a verdict: do NOT edit the playbook, do not write lessons or rules for next time, and do not tidy
+what you thought with what you know now. Where you do not know what happened, say so; the auditor has the log.
+Take the numbers from the plan file and `brief`, not from memory. Name the game by its name and date and the
+players by colour; never write a player, game or spectator id. At most about 80 lines:
+
+1. **Result**: final VP and place for every player (from `brief`), and our VP by source.
+2. **Plan**: the plan at setup in three lines (corporation, engine, where the VP was to come from), then each change
+   to it: the generation, what changed, what made you change it.
+3. **Forecasts**: a table with a row for every number you forecast during the game: what it was (the last
+   generation, our final VP, the best rival's, a count you were aiming for: a milestone's requirement, an award
+   margin, cities, greeneries, resources on a card), the generation you made it in, the number, and what happened.
+   Include the ones that were wrong and the ones you revised.
+4. **Decisions**: the eight or so that you think moved the result most, good and bad. For each: the generation,
+   what you did, the reason you had at the time (quote the plan file or your narration), the playbook id when one
+   applied (`draft-receiver`) with `followed` or `not followed`, and where you overruled a driver number or a refusal
+   (`--force`), which one and why.
+5. **Driver**: anything the driver printed that was wrong, or did not print when you needed it, one line each.
 
 ## Known limitations / gotchas
 

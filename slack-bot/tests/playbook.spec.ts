@@ -107,7 +107,6 @@ describe('rendering', () => {
     expect(at('## On trial')).toBeLessThan(at('**trial-thing** (action phase)'));
     expect(text).not.toContain('gone-thing');
     expect(text).not.toContain('## Draft'); // no active principle there, so no empty heading
-    expect(text).toContain('1 old lessons and principles are retired');
     expect(text).toContain('Ledger: 1 audited games, the latest Alpha (2026-01-04).');
   });
 
