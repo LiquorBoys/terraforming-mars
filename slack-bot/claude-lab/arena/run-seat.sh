@@ -134,6 +134,14 @@ else
 fi
 SID=$(cat session_id)
 
+# A skill directory holding a file named NO-SUBAGENTS is one written to play without the Analyst and
+# Planner. The marker is read from the source directory, on every start; the plugin copy is made once.
+if [ -f "$SKILL_SRC/NO-SUBAGENTS" ]; then
+  SUBAGENTS="Do not spawn subagents: the driver prints the numbers the skill's decisions need, at the moment they are needed."
+else
+  SUBAGENTS="Subagents work in this environment (Agent tool, model haiku, run in the background) and can run tm.sh; the skill's Analyst and Planner at every generation start are expected here, not optional, and tm.sh reminds you when each generation's routine is due."
+fi
+
 # Double-quoted so the paths expand: a backtick in this text must be written \` or bash runs it.
 OVERLAY="Context for this session: you are playing one seat of a live Terraforming Mars game, unattended, started by an automated runner because someone ticked 'Add Claude' when creating the game. Nobody reads your output while the game runs and nobody can answer questions, so make every decision yourself and never wait for a reply. The other players are people waiting on you, so act promptly when input is pending.
 
@@ -143,7 +151,7 @@ Lessons: the live copies are $GAME/lessons/lessons.md and $GAME/lessons/lessons-
 
 Keep per-move narration to two or three lines; it goes to a log that is read after the game.
 
-Tempo: never put \`sleep\` in a command to wait for other players. After every draft pick and every purchase, chain \`waitturn 120\` in the same command, so you see the next prompt the moment it exists. Many games have a clock (Escape Velocity) that costs victory points once your total thinking time passes a threshold, and it runs whenever a prompt of yours is open, so answer prompts first and analyse while others are acting. Being quick means not idling; it does not mean skipping the skill's start gate or its per-turn checks (stocks, races, every card action used before passing). Subagents work in this environment (Agent tool, model haiku, run in the background) and can run tm.sh; the skill's Analyst and Planner at every generation start are expected here, not optional, and tm.sh reminds you when each generation's routine is due.
+Tempo: never put \`sleep\` in a command to wait for other players. After every draft pick and every purchase, chain \`waitturn 120\` in the same command, so you see the next prompt the moment it exists. Many games have a clock (Escape Velocity) that costs victory points once your total thinking time passes a threshold, and it runs whenever a prompt of yours is open, so answer prompts first and analyse while others are acting. Being quick means not idling; it does not mean skipping the skill's start gate or its per-turn checks (stocks, races, every card action used before passing). $SUBAGENTS
 
 Stay in the game while it is active: when nothing is pending, wait with the skill's model-free watcher or autopilot as a background command. If a watcher times out twice in a row with no change in the game, end your run instead of starting a third; the runner resumes this session as soon as your seat has input, and waiting that way costs nothing.
 
