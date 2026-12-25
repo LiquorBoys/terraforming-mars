@@ -25,6 +25,7 @@ const T = require_('../claude-skill/terraforming-mars/scripts/thesis.js') as {
   thesisFor: (view: unknown, opts?: Record<string, unknown>) => {theses: Array<Thesis>; rivals: Array<Rival>; gensLeft: number};
   thesisLines: (view: unknown, context?: Record<string, unknown>) => Array<string>;
   thesisReport: (view: unknown, context?: Record<string, unknown>) => {lines: Array<string>; records: Array<Record<string, any>>};
+  newRecords: (existing: string, records: Array<Record<string, any>>) => Array<Record<string, any>>;
   currentCount: (view: unknown, count: string, color?: string) => number;
   unitsOf: (name: string, count: string) => number;
   deckOf: (game: unknown) => Array<string>;
@@ -34,7 +35,7 @@ const T = require_('../claude-skill/terraforming-mars/scripts/thesis.js') as {
 };
 const V = require_('../claude-skill/terraforming-mars/scripts/value.js') as {
   WEIGHTS: Record<string, any>;
-  unitValues: (ctx: unknown, gensLeft: number) => Record<string, number>;
+  unitValues: (ctx: unknown, gensLeft: number) => {tr: number; vp: number; megacreditsProd: number};
   contextFor: (view: unknown, color?: string) => unknown;
 };
 const PAYERS = require_('../claude-skill/terraforming-mars/references/payers.json') as {meta: {deckSize: number; perCount: Record<string, number>}; payers: Array<Payer>};
@@ -62,6 +63,8 @@ function view(o: {game?: PlayerPart; me?: PlayerPart; players?: Record<string, P
 }
 // Measured parameters are replaced by stated ones in most tests, so that the arithmetic can be followed by hand.
 const NONE = {priors: null};
+// Element i of an array, as its element type (the config has noUncheckedIndexedAccess; a missing element fails the assertion that reads it).
+const el = <X>(a: ReadonlyArray<X> | undefined, i: number): X => (a ?? [])[i] as X;
 const defaultWeights = V.WEIGHTS.vpEnd === 12 && V.WEIGHTS.reinvestRate === 0.15 && V.WEIGHTS.flatGens === 2;
 
 afterEach(() => T.setData({}));
@@ -155,22 +158,22 @@ describe('the supply arithmetic', () => {
     //   X = 3: none left                                       -> 0
     // P(0 taken) = 1/6 * 0.39375 = 0.065625; P(2) = 0.5*0.45 + 0.3*0.25 = 0.3; P(1) = 0.634375; mean 1.234375.
     const r = T.supplyDistribution({cards: 10, countCards: 3}, [[{size: 4, factor: 1}, {size: 3, factor: 0.5}]]);
-    expect(r.after[0][0]).toBeCloseTo(0.065625, 10);
-    expect(r.after[0][1]).toBeCloseTo(0.634375, 10);
-    expect(r.after[0][2]).toBeCloseTo(0.3, 10);
-    expect(r.after[0].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
-    expect(r.shown[0]).toBeCloseTo(4 * 0.3 + 3 * 0.3 * 0.5, 12); // 1.65 marked cards shown
+    expect(el(el(r.after, 0), 0)).toBeCloseTo(0.065625, 10);
+    expect(el(el(r.after, 0), 1)).toBeCloseTo(0.634375, 10);
+    expect(el(el(r.after, 0), 2)).toBeCloseTo(0.3, 10);
+    expect(el(r.after, 0).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+    expect(el(r.shown, 0)).toBeCloseTo(4 * 0.3 + 3 * 0.3 * 0.5, 12); // 1.65 marked cards shown
     // Independent packs at the deck share would give 1 - 0.7^4 = 0.76 for the first pack; the exact figure is 5/6.
     const first = T.supplyDistribution({cards: 10, countCards: 3}, [[{size: 4, factor: 1}]]);
-    expect(first.after[0][1]).toBeCloseTo(5 / 6, 12);
+    expect(el(el(first.after, 0), 1)).toBeCloseTo(5 / 6, 12);
   });
   it('gives the Jovian figures of the 396-card deck', () => {
     // 24 Jovian cards in 396. No Jovian card in a first pack of 4: (372*371*370*369)/(396*395*394*393) = 0.77797.
     const first = T.supplyDistribution({cards: 396, countCards: 24}, [[{size: 4, factor: 1}]]);
-    expect(first.after[0][1]).toBeCloseTo(0.2220, 4);
+    expect(el(el(first.after, 0), 1)).toBeCloseTo(0.2220, 4);
     // All ten cards of a generation, nothing taken upstream: at least one Jovian with chance 0.469 (PRIORS.md section 2).
     const none = Array.from({length: 11}, (_, k) => T.hypergeometric(396, 24, 10, k));
-    expect(1 - none[0]).toBeCloseTo(0.469, 3);
+    expect(1 - el(none, 0)).toBeCloseTo(0.469, 3);
     expect(none.reduce((s, p, k) => s + p * k, 0)).toBeCloseTo(0.606, 3); // 0.61 shown per generation
     // A pack that passed through hands where such cards go at 1.2 times the deck rate is richer, not poorer.
     expect(T.takeChance(0, 3, 1.2, 0.25)).toBeCloseTo(1 - Math.pow(1 - 0.2 * 0.25 / 0.75, 3), 12);
@@ -205,17 +208,17 @@ describe('countForecast', () => {
     expect(f.budget.cards).toBeGreaterThan(5.5);
     expect(f.pursue.mean).toBeLessThanOrEqual(1 + f.supply.cardsExpected);
     expect(f.pursue.mean).toBeGreaterThan(1 + f.supply.cardsExpected - 0.25);
-    expect(f.pursue.atLeast[8]).toBe(0);
+    expect(el(f.pursue.atLeast, 8)).toBe(0);
     expect(f.binds).toBe('supply');
-    expect(f.pursue.atLeast[0]).toBeCloseTo(1, 6);
-    expect(f.pursue.atLeast[1]).toBeCloseTo(1, 6); // its own tag is certain
-    expect(f.pursue.atLeast[3]).toBeGreaterThan(f.pursue.atLeast[5]);
+    expect(el(f.pursue.atLeast, 0)).toBeCloseTo(1, 6);
+    expect(el(f.pursue.atLeast, 1)).toBeCloseTo(1, 6); // its own tag is certain
+    expect(el(f.pursue.atLeast, 3)).toBeGreaterThan(el(f.pursue.atLeast, 5));
     expect(f.pursue.dist.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 3);
     // Not trying: 3 cards a generation for 8 generations is 24 plays, a random draw from the pool thinned to 0.7:
     // 24 * 23/386 * 0.7 = 1.00 (Terraforming Ganymede itself is not played without the plan).
     expect(f.baseline.mean).toBeCloseTo(24 * 23 / 386 * 0.7, 2);
-    expect(f.pursue.byGeneration?.[0]).toMatchObject({generation: 1});
-    expect(f.pursue.byGeneration?.[7].mean).toBeGreaterThan(f.pursue.byGeneration?.[3].mean ?? 99);
+    expect(el(f.pursue.byGeneration, 0)).toMatchObject({generation: 1});
+    expect(el(f.pursue.byGeneration, 7).mean).toBeGreaterThan(el(f.pursue.byGeneration, 3).mean);
   });
 
   it('reads depletion and the untried count from the table\'s priors when they are there, and says which is measured', () => {
@@ -253,9 +256,9 @@ describe('countForecast', () => {
     // of 20 (TR 20, no production) give 10, 30, 50 M€ by the end; half of it is free for the line: 25 M€.
     const v = view({game: {generation: 9, phase: 'action'}, me: {megacredits: 10}});
     const f = T.countForecast(v, 'tag:building', {...NONE, gensLeft: 2});
-    const building = T.deckOf(v.game).filter((n) => effects[n].type !== 'event' && effects[n].tags.includes('building'));
+    const building = T.deckOf(v.game).map((n) => effects[n]).filter((c) => c !== undefined && c.type !== 'event' && c.tags.includes('building'));
     expect(building.length).toBe(96);
-    const cost = building.reduce((s, n) => s + effects[n].cost, 0) / 96 + 3; // mean printed cost, plus 3 to keep the card
+    const cost = building.reduce((s, c) => s + (c?.cost ?? 0), 0) / 96 + 3; // mean printed cost, plus 3 to keep the card
     expect(f.budget.megacredits).toBe(50);
     expect(f.budget.forLine).toBe(25);
     expect(f.budget.costPerCard).toBeCloseTo(cost, 2);
@@ -265,7 +268,7 @@ describe('countForecast', () => {
     expect(f.binds).toBe('budget');
     expect(f.pursue.mean).toBeLessThanOrEqual(25 / cost + 0.01);
     expect(f.pursue.mean).toBeGreaterThan(25 / cost - 0.15); // short of the cap only when the supply fails too
-    expect(f.pursue.atLeast[3]).toBe(0); // never a third card
+    expect(el(f.pursue.atLeast, 3)).toBe(0); // never a third card
     // With money, the same seat is limited by what it is shown.
     const rich = T.countForecast(view({game: {generation: 9, phase: 'action'}, me: {megacredits: 200}}), 'tag:building', {...NONE, gensLeft: 2});
     expect(rich.binds).toBe('supply');
@@ -342,13 +345,13 @@ describe('thesisFor', () => {
     expect(row?.worth.countAtPlay).toBeGreaterThan(4);
     expect(row?.cost).toBe(36);
     // Pursued, it is worth more than left to chance, and the difference is the extra tags at a TR each.
-    expect(row?.worth.pursue).toBeGreaterThan(row?.worth.without ?? 99);
+    expect(row?.worth.pursue).toBeGreaterThan(row?.worth.without ?? Infinity);
     expect(t?.net.delta).toBeGreaterThan(5);
     expect(t?.line.needs).toBeGreaterThan(60); // three or so Jovian cards at about 23 M€ each
     expect(t?.line.have).toBeGreaterThan(t?.line.needs ?? 0);
     // A poor seat cannot play it in generation 1: with 36 M€ and nothing else it is not played before it is paid for.
     const poor = T.thesisFor(view({game: {generation: 9, phase: 'action'}, hand: ['Terraforming Ganymede'], me: {megacredits: 20, terraformRating: 5}}), {...NONE, gensLeft: 0});
-    expect(poor.theses.find((x) => x.count === 'tag:jovian')?.payers[0].worth).toMatchObject({unaffordable: true});
+    expect(el(poor.theses.find((x) => x.count === 'tag:jovian')?.payers, 0).worth).toMatchObject({unaffordable: true});
   });
 
   it('prices what a Jovian card is worth to a rival holding Saturn Systems and Io Mining Industries', () => {
@@ -431,7 +434,7 @@ describe('thesisLines and the forecast log', () => {
     // The last generation, no Jovian tag in play, Io Mining Industries (41 M€) in hand: one VP for its own tag.
     const v = view({game: {generation: 9, phase: 'action'}, hand: ['Io Mining Industries'], me: {megacredits: 50}});
     const lines = T.thesisLines(v, {kind: 'brief', ...NONE, gensLeft: 0});
-    expect(lines[0]).toMatch(/^THESIS jovian failing: 0 tags at generation 9, expect 1; Io Mining Industries now nets -\d+: sell it or stop paying for tags$/);
+    expect(el(lines, 0)).toMatch(/^THESIS jovian failing: 0 tags at generation 9, expect 1; Io Mining Industries now nets -\d+: sell it or stop paying for tags$/);
     expect(lines.length).toBe(1);
   });
 
@@ -442,7 +445,7 @@ describe('thesisLines and the forecast log', () => {
       waitingFor: {type: 'card', title: 'Select a card to keep and pass the rest to yellow', cards: cards(['Jovian Lanterns', 'Trees', 'Mine', 'Sponsors'])}});
     const lines = T.thesisLines(v, {kind: 'draft', receiver: 'yellow', ...NONE});
     const rivals = lines.filter((l) => l.startsWith('RIVAL'));
-    expect(rivals[0]).toMatch(/^RIVAL yellow \(gets this pack\) jovian: Saturn Systems \(\+1 M€ production per tag in play\) in play; 1 tag now, expect \d(\.\d)?; each Jovian card is worth ~\+\d+ to them on top of the card/);
+    expect(el(rivals, 0)).toMatch(/^RIVAL yellow \(gets this pack\) jovian: Saturn Systems \(\+1 M€ production per tag in play\) in play; 1 tag now, expect \d(\.\d)?; each Jovian card is worth ~\+\d+ to them on top of the card/);
     // Sponsors has an Earth tag. Martian Zoo's animal per Earth tag is not in value.js: printed.
     expect(rivals.some((l) => l.startsWith('RIVAL blue earth: Martian Zoo (+1 M€ production per tag) in play; 3 tags now'))).toBe(true);
     // Point Luna's card per Earth tag is already in the model's draft line for that player, and a discount in
@@ -475,7 +478,8 @@ describe('thesisLines and the forecast log', () => {
 
 describe('score-forecasts', () => {
   it('sets each logged forecast beside the count at the end, once per moment', async () => {
-    const S = await import('../tools/score-forecasts.mjs') as {
+    const tool = '../tools/score-forecasts.mjs';
+    const S = await import(/* @vite-ignore */ tool) as {
       readForecasts: (text: string) => Array<Record<string, any>>;
       score: (record: unknown, forecasts: Array<Record<string, any>>) => {rows: Array<Record<string, any>>; summary: Array<Record<string, any>>; skipped: number};
       format: (r: unknown, name?: string) => string;
@@ -484,9 +488,10 @@ describe('score-forecasts', () => {
     const first = T.thesisReport(v, {kind: 'opening', ...NONE}).records.filter((r) => r.count === 'tag:jovian');
     expect(first.length).toBe(1);
     // The same prompt printed again adds nothing; a forecast of another game is left out of the score.
-    expect(T.newRecords(JSON.stringify(first[0]) + '\n', first)).toEqual([]);
-    const other = {...first[0], game: 'sother', name: 'Other', key: 'sother|x'};
-    const text = [first[0], first[0], other].map((r) => JSON.stringify(r)).join('\n') + '\nnot json\n';
+    const shown = el(first, 0);
+    expect(T.newRecords(JSON.stringify(shown) + '\n', first)).toEqual([]);
+    const other = {...shown, game: 'sother', name: 'Other', key: 'sother|x'};
+    const text = [shown, shown, other].map((r) => JSON.stringify(r)).join('\n') + '\nnot json\n';
     const forecasts = S.readForecasts(text);
     expect(forecasts.length).toBe(2);
     // The game ended with red on 5 Jovian tags and green on 1.
@@ -494,11 +499,11 @@ describe('score-forecasts', () => {
     const result = S.score({summary: {name: 'Test Game'}, final: {game: end.game, players: end.players}}, forecasts);
     expect(result.skipped).toBe(1);
     expect(result.rows.length).toBe(1);
-    const row = result.rows[0];
+    const row = el(result.rows, 0);
     expect(row).toMatchObject({count: 'tag:jovian', color: 'red', own: true, generation: 1, kind: 'opening', now: 0, ended: 5});
-    expect(row.errorPursued).toBeCloseTo(first[0].pursue.mean - 5, 2);
-    expect(row.errorBaseline).toBeCloseTo(first[0].baseline.mean - 5, 2);
-    expect(row.pAtLeastEnded).toBe(first[0].pursue.atLeast[5]);
+    expect(row.errorPursued).toBeCloseTo(shown.pursue.mean - 5, 2);
+    expect(row.errorBaseline).toBeCloseTo(shown.baseline.mean - 5, 2);
+    expect(row.pAtLeastEnded).toBe(shown.pursue.atLeast[5]);
     expect(result.summary).toEqual([expect.objectContaining({count: 'tag:jovian', whose: 'own', n: 1, meanErrorPursued: row.errorPursued})]);
     expect(S.format(result, 'Test Game')).toMatch(/FORECASTS AGAINST OUTCOME: Test Game \(1 forecasts; 1 in the file are for other games\)/);
   });
