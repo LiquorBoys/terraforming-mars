@@ -25,6 +25,8 @@ say() { echo "$(date '+%Y-%m-%dT%H:%M:%S') $*" >> "$LOG"; }
 cd "$GAME" || { echo "cannot enter $GAME"; exit 1; }
 URL=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("job.json","utf8")).playerUrl)') || { say "STOP: job.json unreadable"; exit 1; }
 PLAYER="${URL##*id=}"; BASE="${URL%%/player*}"
+# The seat is told the game's name so that its report can name the game without an id.
+GAME_NAME=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("job.json","utf8")).gameName || "unnamed game")')
 # The model was drawn when the seat was accepted and is fixed for the game.
 MODEL=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("job.json","utf8")).model || "opus")')
 REFS="$SKILL_SRC/references"
@@ -143,7 +145,7 @@ OVERLAY="Context for this session: you are playing one seat of a live Terraformi
 
 Environment: the skill's directory is $GAME/plugin/skills/terraforming-mars and is read-only; use that path wherever the skill text says ~/.claude/skills/terraforming-mars. TM_CACHE_DIR is set, so every cache/... path in the skill means $GAME/cache/.... Bash commands run in an OS sandbox: only $GAME is readable and writable, and only the game server is reachable over the network. There is no browser. The operator chose this session's model, so the skill's instruction to use Sonnet and to tell the user about it does not apply. scripts/cost.js cannot read session transcripts from inside the sandbox; skip it, the runner records cost.
 
-Playbook and report: the playbook the skill's start gate asks for is $GAME/playbook.md (the same file as references/playbook.md); read it there, and never edit it. After the game write your report to $GAME/report.md, as the skill's \"After the game\" section describes: it is evidence for an auditor who checks it against the game log, so write what you planned, forecast and decided, not conclusions. The runner publishes it publicly, so name the game by its name and date and players by colour, never by a player or game id.
+Playbook and report: the playbook the skill's start gate asks for is $GAME/playbook.md (the same file as references/playbook.md); read it there, and never edit it. After the game write your report to $GAME/report.md, as the skill's \"After the game\" section describes: it is evidence for an auditor who checks it against the game log, so write what you planned, forecast and decided, not conclusions. The runner publishes it publicly, so name the game by its name and date and players by colour, never by a player or game id. This game's name is \"$GAME_NAME\" and it started on $(date +%Y-%m-%d).
 
 Keep per-move narration to two or three lines; it goes to a log that is read after the game.
 

@@ -58,19 +58,26 @@ const WEIGHTS = {
   // Fraction of heat / plants that ends up in a complete set of 8 before the end (and for plants, is not removed).
   heatUse: 0.85,
   plantUse: 0.9,
-  // M€ of placement bonus and adjacency a greenery / ocean / city tile brings on average. Defaults from the
-  // Tharsis map: ocean spaces average about 2 plants or a card; land spaces about 1 M€ plus the 2 M€ ocean rebate
-  // when chosen well.
-  greeneryBonus: 1.5,
-  oceanBonus: 2.5,
-  cityBonus: 2,
-  specialTileBonus: 2,
-  // VP a city on Mars ends up scoring from adjacent greeneries: placed early (cityVpGens or more phases left) and
-  // placed in the final generation. Defaults: a city scores 2 to 3 when there is time to plant around it, 1 to 2
-  // when it has to go next to greeneries that already exist.
-  cityVpEarly: 2.2,
-  cityVpLate: 1.2,
-  cityVpGens: 4,
+  // MEASURED weights below cite the realized-value ledger of the league's games (claude-lab/ledger on the
+  // seat-lab branch; `node weights-drift.mjs` there prints each default beside the current measurement). Each
+  // was moved from its old guess toward the measurement by w = n / (n + k), k = (sd of one observation / 30% of
+  // the old value)^2, so a noisy figure seen a few times moves little. Figures are from 14 games, 2026-12-24.
+  //
+  // M€ of placement bonus and ocean rebate a tile brings, as logged with the tile at this model's prices.
+  // Measured on cards placing exactly one such tile: ocean 4.68 (n 48, sd 1.40; was 2.5), city 3.60 (n 60,
+  // sd 2.80; was 2), greenery 3.26 (n 13, sd 2.27; was 1.5), special tile 4.56 (n 56, sd 2.1; was 2).
+  greeneryBonus: 2.1,
+  oceanBonus: 4.5,
+  cityBonus: 3.2,
+  specialTileBonus: 4.1,
+  // VP a city on Mars ends up scoring from adjacent greeneries: placed with cityVpGens or more phases left, and
+  // placed in the final generation; linear in between. Measured on cities placed by cards (greeneries next to
+  // the space on the final board): 2.42 VP with 4+ phases left (n 33, sd 1.35; was 2.2), 1.80 in the last
+  // generation (n 10, sd 0.63; was 1.2), and 2.56 / 2.50 / 3.00 with 1 / 2 / 3 left (n 9 / 8 / 4), which the old
+  // ramp over 4 phases put at 1.45 / 1.70 / 1.95: the ramp is over 2 now.
+  cityVpEarly: 2.4,
+  cityVpLate: 1.65,
+  cityVpGens: 2,
   // Extra M€ per generation one step of energy production is worth beyond the heat it decays into (trade fees at
   // 3 energy, energy-hungry cards), with and without colonies in the game. Default: a third of the energy feeds a
   // trade worth 9 M€ per 3 when colonies are in.
@@ -79,12 +86,13 @@ const WEIGHTS = {
   // A track is treated as certainly open for a later conversion when at least this many steps are expected to
   // remain at that time; the chance falls linearly below it. Default 1.5: the last step is usually contested.
   openSteps: 1.5,
-  // Temperature is normally the first track to close: it is expected to be maxed when this fraction of the
-  // remaining game is still to come. Default 0.2, one to two generations before the end.
-  tempClosesEarly: 0.2,
-  // Venus steps per generation raised by the whole table (Venus does not have to close). Default from league
-  // games ending around 20% Venus over 9 generations.
-  venusStepsPerGen: 1.2,
+  // Share of the remaining game still to come when temperature is expected to be maxed. MEASURED 0.08 of a
+  // game (n 14 games, sd 0.08; was 0.2): here oceans close first (1.5 generations before the end), then
+  // temperature (0.7), then oxygen (0.4). Also claude-lab/priors/PRIORS.md section 9, which has the same figure.
+  tempClosesEarly: 0.1,
+  // Venus steps per generation raised by the whole table (Venus does not have to close). MEASURED: 1.44 a
+  // generation (n 14 games, sd 0.37; was 1.2).
+  venusStepsPerGen: 1.4,
 
   // --- cards --------------------------------------------------------------------------------------------------
   // M€ a drawn project card is worth. Default 3.5: you pay 3 to keep a researched card, and a free random draw is
@@ -95,10 +103,21 @@ const WEIGHTS = {
   // Extra M€ per kept card for each card looked at and discarded ("look at 4, keep 2"), and for a tag-filtered draw.
   cardSelection: 0.75,
   cardFiltered: 1,
-  // Cards played per generation, for pricing discounts. Default 3: a 4-5 player drafted game has the agent playing
-  // 25 to 30 project cards over nine generations.
-  cardsPlayedPerGen: 3,
+  // Project cards a player plays in a generation, by production phases left in it (the last entry is for 6 or
+  // more): prices every discount. MEASURED per game as the table's mean: 5.58, 4.32, 3.80, 3.34, 2.63, 2.37, 2.34
+  // (n 14 games each, sd 0.5 to 1.4; was 3 throughout). Players play twice as many cards at the end as at the
+  // start, which is why a flat 3 priced discounts at 8.6 M€ a card against 13.5 realized (96 plays of 17 cards).
+  cardsPlayedByPhasesLeft: [5.2, 4.2, 3.75, 3.3, 2.65, 2.4, 2.35],
+  // The same over a whole game, for callers that want one figure (the ledger report). MEASURED 3.25 (572
+  // player-generations). value.js itself reads the profile above.
+  cardsPlayedPerGen: 3.25,
+  // A player holding a card discount (on every card or on a tag) plays this many times the cards others play
+  // at the same point of the game. MEASURED 1.28 (n 47 holders, sd 0.34; no such weight before). Part of it is
+  // who takes such cards rather than what the discount does, so the figure is taken a little under.
+  discountHolderBoost: 1.25,
   // A player holding a tag discount drafts toward it: the deck share of that tag is multiplied by this.
+  // Not moved: claude-lab/priors measures 1.12 to 2.12 by tag (mean 1.56 over the 10 tags with 10+ holders of a
+  // payoff on the tag, against a random draw of their cards), an upper bound on what a discount itself does.
   tagAffinity: 1.5,
   // Share of a normal generation's card plays still to come in the current generation.
   currentGenShare: 0.5,
@@ -109,18 +128,38 @@ const WEIGHTS = {
   typicalMetalProd: {steel: 2, titanium: 1.5},
   metalGrowthGens: 6,
   metalBonusPerGen: {steel: 0.5, titanium: 0.5},
-  // Chance that a blue card's action really is used in a given later generation. Default 0.85: in the six
-  // audited games the seat left an action or the resource for it unused seven times, resources get removed, and
-  // the turn a use needs is sometimes better spent.
+  // Chance that a blue card's action is used in a given later generation. MEASURED as the share of later
+  // generations with a use, one figure per card (was 0.85 for every action). Two things decide it: what the
+  // action is for, and whether a use costs a standard resource (M€, metal, energy, heat, plants in any option):
+  //                                         free                     paid
+  //   adds a VP resource to its own card    0.96 (n 61, sd 0.16)     0.90 (n 18, sd 0.18)
+  //   raises a track or TR                  0.74 (n 20, sd 0.35)     0.56 (n 30, sd 0.32)
+  //   everything else                       0.92 (n 118, sd 0.20)    0.75 (n 51, sd 0.39)
+  // The low track figures are the track closing and the M€ being short, which is why actionTrackShare stays.
+  actionUseLater: {vpResource: {free: 0.96, paid: 0.9}, track: {free: 0.75, paid: 0.57}, other: {free: 0.92, paid: 0.75}},
+  // The same in the generation the card is played. MEASURED: free 0.95 (n 242 cards), paid 0.75 (n 114); was
+  // taken as certain.
+  actionUseFirstGen: {free: 0.95, paid: 0.76},
+  // One figure for any action in a later generation, for what has no kind: hand-written actions and the cards
+  // that feed a host. MEASURED 0.85 per card (n 339; 1154 of 1402 generation-slots = 0.82); unchanged. Without
+  // the Claude seat it is 0.88; the seat alone used its actions in 0.54 of later generations (n 31 cards).
   actionUseProb: 0.85,
+  // Resources per generation in play that reach a card which turns its resources into something (Extractor
+  // Balloons, GHG Producing Bacteria) from outside its own play and action: other cards and colonies. MEASURED
+  // 0.53 floaters (n 51 cards, sd 0.9) and 0.45 microbes (n 18, sd 0.55); half is credited to the converter,
+  // because the card that delivers a resource is priced for it too. Not priced before: such cards realized
+  // 26.5 M€ against 15.5 predicted (n 17).
+  converterInflowPerGen: {Floater: 0.25, Microbe: 0.2},
   // Net M€ one use of an action must bring before an unused action is worth flagging.
   actionWorthMargin: 1,
   // Share of the steps left on a global track that one player's repeatable action gets to take.
   actionTrackShare: 0.35,
   // Production steps a player gains later that an action can then spend ("decrease energy production 1 step to...").
   actionProdGrowth: 1,
-  // Trades per generation a player with one fleet makes, and the M€ a trade nets over its 9 M€ fee.
-  tradesPerGen: 0.8,
+  // Trades per generation a player with one fleet makes, and the M€ a trade nets over its 9 M€ fee. MEASURED
+  // 0.51 trades per player-generation (n 14 games, sd 0.11; was 0.8); fleets per player are not in the log, so
+  // this is an upper bound on the rate per fleet.
+  tradesPerGen: 0.52,
   tradeNet: 4,
   // A colony: one-off placement bonus in M€, and M€ per generation from colony bonuses when anyone trades there.
   colonyBase: 5,
@@ -186,9 +225,10 @@ const WEIGHTS = {
   // VP per card resource when nothing in play says otherwise, and the factor when no card can hold it yet.
   resourceVp: {Animal: 0.5, Microbe: 0.25, Floater: 0.25, Science: 0.3, Asteroid: 0.3, Fighter: 0.5, default: 0.25},
   noHostFactor: 0.3,
-  // Cities and colonies the whole table adds per generation, for cards scoring on them.
-  citiesPerGenPerPlayer: 0.3,
-  coloniesPerGenPerPlayer: 0.25,
+  // Cities and colonies the whole table adds per generation, for cards scoring on them. MEASURED per player and
+  // generation: cities 0.27 (n 14 games, sd 0.07; was 0.3), colonies 0.13 (n 14, sd 0.07; was 0.25).
+  citiesPerGenPerPlayer: 0.27,
+  coloniesPerGenPerPlayer: 0.14,
   // Tiles assumed adjacent to a card's own tile for "per adjacent ocean/city" VP.
   adjacentTiles: 1.5,
 };
@@ -336,6 +376,19 @@ function unitValues(ctx, j) {
   };
 }
 
+// Project cards a player plays in a generation with `i` production phases left (the measured profile, read
+// linearly between whole phases).
+function cardsPlayedAt(i) {
+  const p = WEIGHTS.cardsPlayedByPhasesLeft;
+  const x = clamp(i, 0, p.length - 1), lo = Math.floor(x);
+  return lo >= p.length - 1 ? p[p.length - 1] : p[lo] + (p[lo + 1] - p[lo]) * (x - lo);
+}
+// Cards a player has still to play when `j` phases remain, each counted at what 1 M€ saved on it then is worth
+// now: the rest of this generation and every later one. What a discount of 1 M€ on every card is worth.
+function playsAhead(j) {
+  return WEIGHTS.currentGenShare * cardsPlayedAt(j) + sumPhases(j, (i) => cardsPlayedAt(i) * m(i)) / m(j);
+}
+
 // Sum over one use per generation (this one included) of `useAt(i)`, a value in M€ of that time, in M€ of now.
 function sumUses(j, useAt) {
   return sumPhases(j + 1, (i) => Math.max(0, useAt(i)) * m(i)) / m(j);
@@ -439,8 +492,9 @@ function standing(view, color) {
       const mine = (x.scores || []).find((s) => s.color === color);
       if (!mine) continue;
       const def = defs.milestones[x.name] || {};
-      milestones.push({name: x.name, score: mine.score, threshold: def.threshold, tags: def.tags || undefined,
-        need: def.threshold !== undefined ? Math.max(0, def.threshold - mine.score) : undefined, claimable: !!mine.claimable});
+      const threshold = MA_RULES.milestones[x.name]?.threshold ?? def.threshold ?? undefined;
+      milestones.push({name: x.name, score: mine.score, threshold, tags: def.tags || undefined,
+        need: typeof threshold === 'number' ? Math.max(0, threshold - mine.score) : undefined, claimable: !!mine.claimable});
     }
   }
   const awards = [];
@@ -703,9 +757,11 @@ function effectParts(e, card, ctx, j, flags, self) {
     const k = n(a.count);
     if (a.to === 'self') {
       const known = self?.resource > 0 ? self.resource : undefined;
-      const rate = known ?? (W.resourceVp[a.type] ?? W.resourceVp.default) * V.vp;
+      // No known use: a guess when nothing says what the resource is for, nothing when the caller has worked
+      // out that the card's own action can do nothing with it (a converter whose track has closed).
+      const rate = known ?? (self?.exact ? 0 : (W.resourceVp[a.type] ?? W.resourceVp.default) * V.vp);
       add(parts, vpPerResource(card) !== undefined && known !== undefined && Math.abs(known - vpPerResource(card) * V.vp) < 1e-9 ? 'VP' : 'res', k * rate);
-      if (known === undefined) flags.estimated = true;
+      if (known === undefined && !self?.exact) flags.estimated = true;
     } else {
       // The card being played can hold its own type too, once it is on the table.
       const own = hostsOwn(card, a) ? Math.max(vpPerResource(card) !== undefined ? vpPerResource(card) * V.vp : 0, self?.resource ?? 0) || undefined : undefined;
@@ -840,7 +896,9 @@ function bestActionUse(card, ctx, j, flags, affordableOnly) {
   const a = card.action;
   if (!a) return undefined;
   const V = unitValues(ctx, j);
-  const self = {resource: selfResourceValue(card, ctx, j)};
+  // `exact` when the action itself says what a resource here is for (it scores, or an option spends it).
+  const spendsOwn = (a.or || [a]).some((o) => asSpend(o, card).spend?.resourcesHere);
+  const self = {resource: selfResourceValue(card, ctx, j), exact: spendsOwn || vpPerResource(card) !== undefined};
   let best;
   for (const raw of a.or || [a]) {
     const o = asSpend(raw, card);
@@ -873,10 +931,35 @@ function trackUseLimit(card, ctx) {
   return limit;
 }
 
+// The kind of a declarative action, for how often such actions get used: 'vpResource' when it adds a resource
+// its own card scores, 'track' when any option raises a global parameter or TR, 'other'.
+function actionKind(card) {
+  const options = (card.action.or || [card.action]).map((o) => asSpend(o, card));
+  if (vpPerResource(card) !== undefined && options.some((o) => (o.addResources || []).some((x) => x.to === 'self'))) return 'vpResource';
+  if (options.some((o) => o.global || o.tr !== undefined || o.oceans || o.greeneries)) return 'track';
+  return 'other';
+}
+
+// True when some option of the action spends a standard resource, which is what makes a use get skipped.
+function actionCostsResource(card) {
+  return (card.action.or || [card.action]).some((o) => o.spend && UNITS.some((u) => o.spend[u]));
+}
+
+// M€ now of the resources a converter is sent from outside (WEIGHTS.converterInflowPerGen), each worth what
+// its action turns a resource into: for a card that holds a resource, scores nothing for it and can spend it.
+function inflowTotal(card, ctx, j) {
+  const perGen = WEIGHTS.converterInflowPerGen[card.resourceType];
+  if (!perGen || vpPerResource(card) !== undefined) return 0;
+  if (!(card.action.or || [card.action]).some((o) => asSpend(o, card).spend?.resourcesHere)) return 0;
+  return perGen * sumUses(j, (i) => selfResourceValue(card, ctx, i));
+}
+
 // M€ now of using the card's action once in every generation left (this one included) when `j` phases remain.
 // Uses that lower a production are limited to the steps the player has to give.
 function actionTotal(card, ctx, j, flags) {
   const full = Math.floor(j + 1 + 1e-9);
+  const cost = actionCostsResource(card) ? 'paid' : 'free';
+  const later = WEIGHTS.actionUseLater[actionKind(card)][cost], first = WEIGHTS.actionUseFirstGen[cost];
   const uses = [];
   let limit = Infinity;
   for (let i = 0; i <= full; i++) {
@@ -884,8 +967,9 @@ function actionTotal(card, ctx, j, flags) {
     if (weight <= 1e-9) continue;
     const use = bestActionUse(card, ctx, i, flags);
     if (!use || use.net <= 0) continue;
-    // The use in the current generation is in the player's hands; each later one happens with actionUseProb.
-    const happens = i >= j - 1e-9 ? 1 : WEIGHTS.actionUseProb;
+    // How often the use really happens: measured for the generation the card is played, and for later ones by
+    // the kind of action.
+    const happens = i >= j - 1e-9 ? first : later;
     uses.push(weight * happens * use.net * sustainable(use.spend, ctx, j) * m(i) / m(j));
     for (const [r, c] of Object.entries(use.production || {})) {
       const d = count(c, card, ctx, true);
@@ -1004,29 +1088,89 @@ function tagParts(card, ctx, j, V, flags = {reasons: []}) {
   return parts;
 }
 
-// Steps a card adds, when played, to the score a milestone or an award counts. From the tags the definition
-// lists, or from what its description says it counts; 0 when the card does not touch it or the kind is not known.
-function maSteps(card, def) {
-  if (!def) return 0;
-  const stays = card.type !== 'event';
-  if (def.tags) return stays ? card.tags.filter((t) => def.tags.includes(t)).length : 0;
-  const d = def.description || '';
+// The milestones and awards whose score is a plain count of something a card adds when played, with what they
+// count. Each rule was read from the class's `getScore` in src/server/milestones and src/server/awards; anything
+// that is not a sum is left out on purpose, however its description reads: sets (T. Collector, Landshaper,
+// Planetologist), distinct kinds (Diversifier, Trader, Collector), a maximum (Specialist, Curator), positions on
+// the board, stock held at one moment, cards in hand. A name not listed here is never credited.
+//   tags: tags of a card that stays in play (a milestone also counts the card's wild tags; an award does not)
+//   production: steps of those productions the card gives        resources: card resources of those types it adds
+//   count: one of the named counts in MA_COUNTS below
+const PRODUCTIONS = ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat'];
+const MA_RULES = {
+  milestones: {
+    'Builder': {tags: ['building']}, 'Builder7': {tags: ['building']}, 'Ecologist': {tags: ['plant', 'animal', 'microbe']},
+    'Rim Settler': {tags: ['jovian']}, 'Terran': {tags: ['earth']}, 'Martian': {tags: ['mars']}, 'Architect': {tags: ['city']},
+    'T. Spacefarer': {tags: ['space']}, 'V. Spacefarer': {tags: ['space']}, 'Spacefarer': {tags: ['space']},
+    'V. Electrician': {tags: ['power']}, 'Agronomist': {tags: ['plant']}, 'Researcher': {tags: ['science']},
+    'Mayor': {count: 'cities'}, 'Gardener': {count: 'greeneries'}, 'Tycoon': {count: 'greenOrBlue'}, 'Tycoon10': {count: 'greenOrBlue'},
+    'Legend': {count: 'events'}, 'Legend4': {count: 'events'}, 'Tactician': {count: 'withRequirement'}, 'Tactician4': {count: 'withRequirement'},
+    'Sponsor': {count: 'cost20'}, 'Pioneer': {count: 'colonies'}, 'Hydrologist': {count: 'oceans'}, 'Thawer': {count: 'temperature'},
+    'Terra Pioneer': {count: 'tilesOnMars'}, 'Land Specialist': {count: 'specialTiles'},
+    'Terraformer': {count: 'tr', threshold: 35}, 'Terraformer29': {count: 'tr'},
+    'Energizer': {production: ['energy']}, 'Economizer': {production: ['heat']}, 'C. Forester': {production: ['plants']},
+    'Forester': {production: ['plants']}, 'Fundraiser': {production: ['megacredits']}, 'Smith': {production: ['steel', 'titanium']},
+    'Metallurgist': {production: ['steel', 'titanium']}, 'Engineer': {production: ['energy', 'heat']}, 'Producer': {production: PRODUCTIONS},
+    'Hoverlord': {resources: ['Floater']}, 'Farmer': {resources: ['Animal', 'Microbe']},
+  },
+  awards: {
+    'Scientist': {tags: ['science']}, 'Contractor': {tags: ['building']}, 'Space Baron': {tags: ['space']}, 'Venuphile': {tags: ['venus']},
+    'Biologist': {tags: ['microbe', 'plant', 'animal']}, 'Voyager': {tags: ['jovian']}, 'Traveller': {tags: ['jovian', 'earth']},
+    'Electrician': {tags: ['power']}, 'Investor': {tags: ['earth']}, 'Physicist': {tags: ['science', 'space']},
+    'Banker': {production: ['megacredits']}, 'Botanist': {production: ['plants']}, 'Naturalist': {production: ['plants', 'heat']},
+    'Manufacturer': {production: ['steel', 'heat']}, 'Blacksmith': {production: ['steel', 'titanium']},
+    'Mogul': {production: ['steel', 'titanium', 'plants', 'energy', 'heat']},
+    'Celebrity': {count: 'cost20'}, 'Incorporator': {count: 'cost10'}, 'Magnate': {count: 'green'}, 'A. Manufacturer': {count: 'blue'},
+    'Promoter': {count: 'events'}, 'Innovator': {count: 'projects'}, 'Forecaster': {count: 'withRequirement'}, 'Administrator': {count: 'noTags'},
+    'Zoologist': {resources: ['Animal']}, 'A. Zoologist': {resources: ['Animal', 'Microbe']}, 'Excentric': {resources: 'any'},
+    'Cultivator': {count: 'greeneries'}, 'Metropolist': {count: 'cities'}, 'Cosmic Settler': {count: 'citiesOffMars'},
+    'Constructor': {count: 'coloniesAndCities'}, 'Landlord': {count: 'tiles'}, 'Benefactor': {count: 'tr'},
+  },
+};
+const numeric = (x) => (typeof x === 'number' ? x : 0);
+const placesCity = (on) => (on.cities || (on.tile && CITY_TILE_NAMES.has(on.tile.type)) ? 1 : 0);
+const placesSpecial = (on) => (on.tile && !CITY_TILE_NAMES.has(on.tile.type) ? 1 : 0);
+const greenOrBlue = (card) => card.type === 'automated' || card.type === 'active';
+// What each named count gets from one card being played (`on` is its on-play effect).
+const MA_COUNTS = {
+  cities: (card, on) => placesCity(on),
+  citiesOffMars: (card, on) => (on.cities && on.citySpace !== undefined ? 1 : 0),
+  greeneries: (card, on) => on.greeneries || 0,
+  oceans: (card, on) => on.oceans || 0,
+  temperature: (card, on) => Math.max(0, numeric(on.global?.temperature)),
+  colonies: (card, on) => (on.colonies?.buildColony ? 1 : 0),
+  coloniesAndCities: (card, on) => placesCity(on) + (on.colonies?.buildColony ? 1 : 0),
+  tilesOnMars: (card, on) => (on.cities && on.citySpace === undefined ? 1 : 0) + (on.tile ? 1 : 0) + (on.greeneries || 0),
+  specialTiles: (card, on) => placesSpecial(on),
+  tiles: (card, on) => placesCity(on) + placesSpecial(on) + (on.greeneries || 0),
+  tr: (card, on) => numeric(on.tr) + (on.oceans || 0) + (on.greeneries || 0) + Object.values(on.global || {}).reduce((s, k) => s + Math.max(0, numeric(k)), 0),
+  greenOrBlue: (card) => (greenOrBlue(card) ? 1 : 0),
+  green: (card) => (card.type === 'automated' ? 1 : 0),
+  blue: (card) => (card.type === 'active' ? 1 : 0),
+  events: (card) => (card.type === 'event' ? 1 : 0),
+  projects: (card) => (PROJECT.has(card.type) ? 1 : 0),
+  cost20: (card) => (greenOrBlue(card) && card.cost >= 20 ? 1 : 0),
+  cost10: (card) => (greenOrBlue(card) && card.cost <= 10 ? 1 : 0),
+  withRequirement: (card) => (greenOrBlue(card) && card.requirements.length > 0 ? 1 : 0),
+  noTags: (card) => (card.type !== 'event' && card.type !== 'corporation' && card.tags.every((t) => t === 'wild') ? 1 : 0),
+};
+
+// Steps a card adds, when played, to the score of the milestone (`kind` 'milestones') or award ('awards') called
+// `name`: 0 unless MA_RULES lists it.
+function maSteps(card, kind, name) {
+  const rule = MA_RULES[kind][name];
+  if (!rule) return 0;
   const on = card.onPlay || {};
-  const num = (x) => (typeof x === 'number' ? x : 0);
-  if (/event pile|event cards? (played|in play)/i.test(d)) return card.type === 'event' ? 1 : 0;
-  if (/project cards in play/i.test(d)) {
-    const cap = /at most (\d+)/.exec(d);
-    return stays && PROJECT.has(card.type) && (!cap || card.cost <= Number(cap[1])) ? 1 : 0;
+  if (rule.tags) {
+    if (card.type === 'event') return 0; // an event's tags leave play with it
+    return card.tags.filter((t) => rule.tags.includes(t) || (kind === 'milestones' && t === 'wild')).length;
   }
-  if (/steel and titanium production/i.test(d)) return Math.max(0, num(on.production?.steel) + num(on.production?.titanium));
-  if (/M€ production/i.test(d)) return Math.max(0, num(on.production?.megacredits));
-  if (/(own|have) (the most |\d+ )?cit(y|ies)/i.test(d)) return on.cities || (on.tile && CITY_TILE_NAMES.has(on.tile.type)) ? 1 : 0;
-  const res = /(floater|animal|microbe) resources/i.exec(d);
-  if (res) {
-    const type = res[1][0].toUpperCase() + res[1].slice(1).toLowerCase();
-    return (on.addResources || []).filter((x) => x.type === type || (x.to === 'self' && card.resourceType === type)).reduce((s, x) => s + num(x.count), 0);
+  if (rule.production) return Math.max(0, rule.production.reduce((s, r) => s + numeric(on.production?.[r]), 0));
+  if (rule.resources) {
+    return (on.addResources || []).filter((x) => rule.resources === 'any' || rule.resources.includes(x.type ?? card.resourceType))
+      .reduce((s, x) => s + numeric(x.count), 0);
   }
-  return 0;
+  return MA_COUNTS[rule.count](card, on);
 }
 
 // M€ a card is worth to this player through milestones and awards, with the reason for each in `flags.reasons`.
@@ -1036,11 +1180,10 @@ function maParts(card, ctx, V, flags) {
   const parts = [];
   const ma = ctx.ma;
   if (!ma) return parts;
-  const defs = maDefs();
   if (ma.milestonesLeft > 0) {
     const prize = (W.milestoneVp * V.vp - W.milestoneCost) * W.milestoneClaimProb;
     for (const x of ma.milestones) {
-      const steps = maSteps(card, defs.milestones[x.name]);
+      const steps = maSteps(card, 'milestones', x.name);
       if (!steps || x.need === undefined || x.need <= 0) continue;
       const after = `${x.name} ${x.score + steps}/${x.threshold}`;
       if (steps >= x.need) {
@@ -1054,7 +1197,7 @@ function maParts(card, ctx, V, flags) {
   }
   for (const x of ma.awards) {
     if (!x.funded && ma.awardsLeft === 0) continue;
-    const steps = maSteps(card, defs.awards[x.name]);
+    const steps = maSteps(card, 'awards', x.name);
     if (!steps) continue;
     const chance = x.funded ? W.awardFundedProb : W.awardUnfundedProb;
     if (x.score <= x.lead && x.score + steps > x.lead) {
@@ -1103,19 +1246,20 @@ function passiveParts(card, ctx, j, V, flags) {
   const parts = [];
   const share = tagShare();
   for (const d of card.cardDiscount || []) {
-    let perGen;
-    if (!d.tag) perGen = W.cardsPlayedPerGen;
+    let plays;
+    const ahead = W.discountHolderBoost * playsAhead(j);
+    if (!d.tag) plays = ahead;
     else {
       const inHand = ctx.hand.filter((n) => n !== card.name && db()[n]?.tags.includes(d.tag)).length;
-      perGen = Math.min(W.cardsPlayedPerGen, W.cardsPlayedPerGen * (share[d.tag] ?? 0.1) * W.tagAffinity) + inHand / Math.max(1, j + 1);
-      if (d.per !== 'card') perGen *= 1.1; // a few cards carry the tag twice
+      plays = Math.min(1, (share[d.tag] ?? 0.1) * W.tagAffinity) * ahead + inHand / Math.max(1, j + 1) * V.perGen;
+      if (d.per !== 'card') plays *= 1.1; // a few cards carry the tag twice
     }
-    add(parts, 'discount', d.amount * perGen * V.perGen);
+    add(parts, 'discount', d.amount * plays);
     flags.estimated = true;
   }
   const b = card.globalParameterRequirementBonus;
   if (b && !b.nextCardOnly) {
-    add(parts, 'discount', b.steps * W.reqBonusPerStep * W.cardsPlayedPerGen * share.global * (b.parameter ? 0.3 : 1) * V.perGen);
+    add(parts, 'discount', b.steps * W.reqBonusPerStep * share.global * (b.parameter ? 0.3 : 1) * playsAhead(j));
     flags.estimated = true;
   }
   return parts;
@@ -1251,9 +1395,13 @@ function playCost(card, ctx) {
 }
 
 // Linear interpolation of a hand rating given at 8, 5 and 2 phases left.
+//
+// Below 2 the line from 5 through 2 is continued, unless the rating gives `v0` (the worth when played in the
+// last generation), which a card that pays per use needs: it has one use left, not the same again.
 function interpolate(o, j) {
   j = clamp(j, 0, 10);
   if (j >= 5) return o.v5 + (o.v8 - o.v5) * (j - 5) / 3;
+  if (j < 2 && o.v0 !== undefined) return o.v0 + (o.v2 - o.v0) * j / 2;
   return o.v2 + (o.v5 - o.v2) * (j - 2) / 3;
 }
 
@@ -1289,7 +1437,7 @@ function grossParts(card, ctx, j, flags) {
     parts.push(...passiveParts(card, ctx, j, V, flags));
     add(parts, 'VP', expectedVp(card, ctx, j, flags) * V.vp);
     if (card.action) {
-      add(parts, 'action', actionTotal(card, ctx, j, flags));
+      add(parts, 'action', actionTotal(card, ctx, j, flags) + inflowTotal(card, ctx, j));
     } else if (card.hasAction && card.customLevel !== 'patched') {
       flags.unmodelled = 'custom action'; // a hand-described card carries its hand-written action in `extra`
     }
@@ -1490,5 +1638,5 @@ function handLines(view, opts = {}) {
   });
 }
 
-module.exports = {WEIGHTS, draftLines, handLines, playGaps: (name, ctx) => playGaps(cardOf(name), ctx), valueCard, valueAction, valueLine, contextFromView, neutralContext, makeContext, unitValues,
+module.exports = {WEIGHTS, MA_RULES, draftLines, handLines, playGaps: (name, ctx) => playGaps(cardOf(name), ctx), valueCard, valueAction, valueLine, contextFromView, neutralContext, makeContext, unitValues,
   contextFor, gensLeftOf, estimateLastGen, setOverrides, FRIENDS_MODULES};

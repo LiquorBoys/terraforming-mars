@@ -40,11 +40,11 @@ function view(game: Record<string, any>, players: Array<Record<string, any>>): V
 /**
  * The final generation (3 steps left at its start: the table's history says it is the last), with temperature and
  * oxygen full. Prices then, from value.js: a VP is 12 M€, steel 1.6, titanium 2.7, production nothing, heat nothing,
- * a greenery 12 + 1.5 = 13.5 so a plant 13.5 / 8 x 0.9 = 1.51875 M€ = 0.1265625 VP.
- *   red (us) 60 VP: 24 M€ + 5 steel = 32 M€ = 2.6667 VP; 8 plants = 1.0125                         worth 3.6792
- *   blue     58 VP: 60 M€ + 4 titanium = 70.8 M€ = 5.9; 9 plants = 1.1391; Birds, one more use x 0.85   worth 7.8891
- *   green    70 VP: 12 M€ = 1; 20 heat = 0; 3 plants = 0.3797                                       worth 1.3797
- * The table's average worth is 4.3160, and a player with one generation left usually gains 14.3.
+ * a greenery 12 + 2.1 = 14.1 so a plant 14.1 / 8 x 0.9 = 1.58625 M€ = 0.1321875 VP.
+ *   red (us) 60 VP: 24 M€ + 5 steel = 32 M€ = 2.6667 VP; 8 plants = 1.0575                         worth 3.7242
+ *   blue     58 VP: 60 M€ + 4 titanium = 70.8 M€ = 5.9; 9 plants = 1.1897; Birds, one more use x 0.85   worth 7.9397
+ *   green    70 VP: 12 M€ = 1; 20 heat = 0; 3 plants = 0.3966                                       worth 1.3966
+ * The table's average worth is 4.3535, and a player with one generation left usually gains 14.3.
  */
 const last = () => view({generation: 9, temperature: 8, oxygenLevel: 14, oceans: 6, stepsAtGenerationStart: 3}, [
   player('red', {megacredits: 24, steel: 5, plants: 8, vp: 60}),
@@ -73,26 +73,26 @@ describe('table.js forecast', () => {
     const f = Tb.forecast(last());
     expect(f.gensLeft).toBe(1);
     expect(f.usual).toBeCloseTo(14.3, 6);
-    expect(by(f.players, 'red').parts).toMatchObject({money: expect.closeTo(2.6667, 3), plants: expect.closeTo(1.0125, 4), heat: 0, cards: 0, cities: 0, ma: 0});
-    expect(by(f.players, 'blue').parts).toMatchObject({money: expect.closeTo(5.9, 4), plants: expect.closeTo(1.1391, 3), cards: expect.closeTo(0.85, 6)});
-    expect(by(f.players, 'green').parts).toMatchObject({money: expect.closeTo(1, 6), heat: 0, plants: expect.closeTo(0.3797, 3)});
-    // 60 + 14.3 + (3.6792 - 4.3160), 58 + 14.3 + (7.8891 - 4.3160), 70 + 14.3 + (1.3797 - 4.3160)
-    expect(by(f.players, 'red').projected).toBeCloseTo(73.663, 2);
-    expect(by(f.players, 'blue').projected).toBeCloseTo(75.873, 2);
-    expect(by(f.players, 'green').projected).toBeCloseTo(81.364, 2);
+    expect(by(f.players, 'red').parts).toMatchObject({money: expect.closeTo(2.6667, 3), plants: expect.closeTo(1.0575, 4), heat: 0, cards: 0, cities: 0, ma: 0});
+    expect(by(f.players, 'blue').parts).toMatchObject({money: expect.closeTo(5.9, 4), plants: expect.closeTo(1.1897, 3), cards: expect.closeTo(0.85, 6)});
+    expect(by(f.players, 'green').parts).toMatchObject({money: expect.closeTo(1, 6), heat: 0, plants: expect.closeTo(0.3966, 3)});
+    // 60 + 14.3 + (3.7242 - 4.3535), 58 + 14.3 + (7.9397 - 4.3535), 70 + 14.3 + (1.3966 - 4.3535)
+    expect(by(f.players, 'red').projected).toBeCloseTo(73.671, 2);
+    expect(by(f.players, 'blue').projected).toBeCloseTo(75.886, 2);
+    expect(by(f.players, 'green').projected).toBeCloseTo(81.343, 2);
     expect(f.players.map((p) => p.color)).toEqual(['green', 'blue', 'red']);
     expect(by(f.players, 'red')).toMatchObject({us: true, place: 3});
   });
 
   it('says who we are racing: the chance of finishing ahead of each rival and their share of our race', () => {
     // Spread 5.5 a player with one generation left, so 5.5 x sqrt 2 = 7.778 between two players.
-    // Blue is 2.210 ahead: z = 0.2841, we finish ahead with 1 - Phi(0.2841) = 0.388, weight exp(-z^2/2) = 0.9604.
-    // Green is 7.701 ahead: z = 0.9900, 1 - Phi(0.9900) = 0.161, weight 0.6126. Shares 0.9604 / 1.5730 and the rest.
+    // Blue is 2.216 ahead: z = 0.2848, we finish ahead with 1 - Phi(0.2848) = 0.388, weight exp(-z^2/2) = 0.9602.
+    // Green is 7.672 ahead: z = 0.9864, 1 - Phi(0.9864) = 0.162, weight 0.6148. Shares 0.9602 / 1.5750 and the rest.
     const {race, reliable, lines} = Tb.forecast(last());
     expect(reliable).toBe(true);
     expect(race.leader).toBe('green');
-    expect(by(race.rivals, 'blue')).toMatchObject({gap: expect.closeTo(2.21, 2), ahead: expect.closeTo(0.388, 3), share: expect.closeTo(0.611, 3)});
-    expect(by(race.rivals, 'green')).toMatchObject({gap: expect.closeTo(7.701, 2), ahead: expect.closeTo(0.161, 3), share: expect.closeTo(0.389, 3)});
+    expect(by(race.rivals, 'blue')).toMatchObject({gap: expect.closeTo(2.216, 2), ahead: expect.closeTo(0.388, 3), share: expect.closeTo(0.610, 3)});
+    expect(by(race.rivals, 'green')).toMatchObject({gap: expect.closeTo(7.672, 2), ahead: expect.closeTo(0.162, 3), share: expect.closeTo(0.390, 3)});
     expect(race.racing).toEqual(['blue', 'green']);
     expect(lines[0]).toBe('RACE (projected final VP, each +-6; 1 generation left with this one): green 81, blue 76, US 74. We are 3rd. ' +
       'Next place up: blue, 2 ahead. Taking from a rival counts most against blue (61% of our race), green (39% of our race).');
