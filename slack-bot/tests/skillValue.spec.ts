@@ -24,6 +24,7 @@ const V = require_('../claude-skill/terraforming-mars/scripts/value.js') as {
   playGaps: (name: string, ctx: Ctx) => Array<string>;
   contextFromView: (view: unknown) => Ctx & Record<string, any>;
   setOverrides: (o: unknown) => void;
+  MA_RULES: {milestones: Record<string, unknown>; awards: Record<string, unknown>};
   FRIENDS_MODULES: Array<string>;
 };
 const effects = require_('../claude-skill/terraforming-mars/references/card-effects.json') as
@@ -38,6 +39,17 @@ const overrides = require_('../claude-skill/terraforming-mars/references/card-ov
 //     5 phases left: VP 7.8902, production 3.5982, TR 11.4884
 //     2 phases left: VP 12, production 2, TR 14          0 left: VP 12, production 0, TR 12
 //   "per generation from now" = 0.5 + M€ production: 5.1491 at 8, 2.5 at 2
+// Weights measured from the league's games (2026-12-24) that the pins below use:
+//   tiles: ocean bonus 4.5, city bonus 3.2, greenery bonus 2.1; a city scores 2.4 VP with 2+ phases left, 1.65 at 0
+//   cards a player plays with 0, 1, 2, ... phases left: 5.2, 4.2, 3.75, 3.3, 2.65, 2.4, 2.35 (6 or more);
+//     a discount holder plays 1.25 times that. "Plays ahead", each counted at what 1 M€ then is worth now:
+//     8 left: 0.5 x 2.35 + (5.2 + 4.2 + 3.75 + 3.3 x 1.15 + 2.65 x 1.3225 + 2.4 x 1.520875 + 2.35 x 1.749006
+//             + 2.35 x 2.011357) / 2.313061 = 1.175 + 32.936578 / 2.313061 = 15.4144
+//     2 left: 0.5 x 3.75 + 5.2 + 4.2 = 11.275
+//   an action is used in the generation its card is played 0.95 of the time when a use is free, 0.76 when it
+//     costs a standard resource; in a later generation 0.96 / 0.90 (adds a VP resource), 0.75 / 0.57 (raises a
+//     track), 0.92 / 0.75 (anything else)
+//   temperature is expected to close with 10% of the remaining game to come
 // A value is rounded to 0.1 by the module, so pins are compared within 0.06.
 const near = (actual: number, expected: number) => expect(Math.abs(actual - expected), `${actual} vs ${expected}`).toBeLessThanOrEqual(0.06);
 
@@ -103,15 +115,16 @@ describe('value', () => {
 
   it('prices heat and energy production by the temperature steps they can still take', () => {
     // 8 phases left, 19 temperature steps left. Heat arriving with i phases left is worth TR(i)/8 x 0.85 x chance the
-    // track is open; the track is expected to run out when 20% of the game remains, so chance = 0 at i=0, 0.352 at
-    // i=1 (0.528 steps expected / 1.5), 1 from i=2. Heat x m(i): 0, 0.4861, 1.4875, 1.5938, 1.7159, 1.8564, 2.0180,
-    // 2.2039 = 11.3616; / m(8) = 4.912. Energy is next generation's heat plus 0.6 a generation:
-    // (9.1577 + 0.6 x 10.7537) / 2.313061 = 6.749.
+    // track is open; the track is expected to run out when 10% of the game remains, so steps expected at i=0 are
+    // 19 x ((1/9 - 0.1) / 0.9) = 0.2346, chance 0.2346 / 1.5 = 0.1564; from i=1 (2.58 steps) the chance is 1.
+    // Heat x m(i) = 0.10625 x (12 + M(i)) x chance: 0.1994, 1.3813, 1.4875, 1.5938, 1.7159, 1.8565, 2.0180, 2.2039
+    // = 12.4560; / m(8) = 5.385. Energy is next generation's heat plus 0.6 a generation:
+    // (10.2523 + 0.6 x 10.7537) / 2.313061 = 7.222.
     const u = V.unitValues(early(), 8);
-    expect(u.heatProd).toBeCloseTo(4.912, 2);
-    expect(u.energyProd).toBeCloseTo(6.749, 2);
-    // A plant: greenery (VP 5.1879 + TR 9.8370 + 1.5 bonus) / 8 x 0.9.
-    expect(u.plants).toBeCloseTo(1.8591, 3);
+    expect(u.heatProd).toBeCloseTo(5.385, 2);
+    expect(u.energyProd).toBeCloseTo(7.222, 2);
+    // A plant: greenery (VP 5.1879 + TR 9.8370 + 2.1 bonus) / 8 x 0.9.
+    expect(u.plants).toBeCloseTo(1.9266, 3);
   });
 
   // [card, early value, early cost, late value, late cost]; net is value - cost. The arithmetic is beside each.
@@ -124,37 +137,45 @@ describe('value', () => {
     {card: 'Research', early: 16.19, late: 22, cost: 14},
     // 1 VP, science and space tags (2 + 0.5). 5.188 + 2.5; 12 + 1.875.
     {card: 'Trans-Neptune Probe', early: 7.69, late: 13.88, cost: 9},
-    // 2 M€ off every card, 3 cards a generation, 2 VP, Earth tag. 6 x 5.1491 + 10.376 + 1; 6 x 2.5 + 24 + 0.75.
-    {card: 'Earth Catapult', early: 42.27, late: 39.75, cost: 26},
-    // 2 temperature steps and 2 oceans (4 TR), 2 x 2.5 ocean bonus, up to 6 plants off one of 3 opponents (x0.7 / 3).
-    // 39.348 + 5 + 6 x 1.8591 x 0.7 / 3; late 56 + 5 + 6 x 3.09375 x 0.7 / 3 (plant = (12 + 14 + 1.5) / 8 x 0.9).
-    {card: 'Giant Ice Asteroid', early: 46.95, late: 65.33, cost: 39},
+    // 2 M€ off every card, 2 VP, Earth tag. Plays ahead 15.4144 (11.275 late) x 1.25 for a discount holder:
+    // 2 x 1.25 x 15.4144 + 10.376 + 1; 2 x 1.25 x 11.275 + 24 + 0.75.
+    {card: 'Earth Catapult', early: 49.91, late: 52.94, cost: 26},
+    // 2 temperature steps and 2 oceans (4 TR), 2 x 4.5 ocean bonus, up to 6 plants off one of 3 opponents (x0.7 / 3).
+    // 39.348 + 9 + 6 x 1.92655 x 0.7 / 3; late 56 + 9 + 6 x 3.16125 x 0.7 / 3 (plant = (12 + 14 + 2.1) / 8 x 0.9).
+    {card: 'Giant Ice Asteroid', early: 51.05, late: 69.43, cost: 39},
     // Steel and titanium worth 1 more. Expected production: steel 2 (typical; player has 1, 8 phases to grow), titanium
     // 1.5, plus 0.5 a generation each from bonuses: 0.8 x 2.5 x 5.1491 + 0.9 x 2 x 5.1491 + science tag 2.
     // Late (steel 3, titanium 2): 0.8 x 3.5 x 2.5 + 0.9 x 2.5 x 2.5 + 1.5.
     {card: 'Advanced Alloys', early: 21.57, late: 14.13, cost: 12},
-    // City (2.2 VP early, 1.7 with 2 phases left, + 2 bonus), 1 M€ off 3 cards a generation, science/city/building tags.
-    // (2.2 x 5.1879 + 2) + 3 x 5.1491 + 3; (1.7 x 12 + 2) + 7.5 + 2.25.
-    {card: 'Research Outpost', early: 31.86, late: 32.15, cost: 21},
+    // City (2.4 VP with 2 or more phases left, + 3.2 bonus), 1 M€ off every card, science/city/building tags.
+    // (2.4 x 5.1879 + 3.2) + 1.25 x 15.4144 + 3; (2.4 x 12 + 3.2) + 1.25 x 11.275 + 2.25.
+    {card: 'Research Outpost', early: 37.92, late: 48.34, cost: 21},
     // +2 titanium production (2.7 each x 4.6491), +2 M€ production, 1 VP per Jovian tag: own 1 + 0.35 a generation.
     // 25.105 + 9.298 + 3.8 x 5.1879 + 2; late (1 Jovian held): 10.8 + 4 + 2.7 x 12 + 1.5.
     {card: 'Io Mining Industries', early: 56.12, late: 48.7, cost: 44},
-    // Action: 1 titanium (2.7) for 1 VP, once a generation; this generation's use is certain, later ones 0.85.
-    // [(12 - 2.7 x 2.313061) + 0.85 x (8 x 12 - 2.7 x 10.753738)] / 2.313061 + 0.5; late 9.3 + 0.85 x 18.6 + 0.375.
-    {card: 'Security Fleet', early: 27.60, late: 25.49, cost: 15},
-    // +7 heat production, space tag. 7 x 4.912 + 0.5; late heat production 1.9479 (chance 0.444 then 1): 13.635 + 0.375.
-    {card: 'Soletta', early: 34.88, late: 14.01, cost: 38},
-    // City 13.413, -1 energy (6.749) +3 M€ production (13.947), 3 plants (5.577), 1 VP, city and building tags.
+    // Action: 1 titanium (2.7) for 1 VP, once a generation: adds a VP resource and costs a resource, so it is
+    // used 0.76 of the time this generation and 0.90 in each later one.
+    // [0.76 x (12 - 2.7 x 2.313061) + 0.90 x (8 x 12 - 2.7 x 10.753738)] / 2.313061 + 0.5;
+    // late 0.76 x 9.3 + 0.90 x 18.6 + 0.375.
+    {card: 'Security Fleet', early: 28.45, late: 24.18, cost: 15},
+    // +7 heat production, space tag. 7 x 5.385 + 0.5; late heat production 2.2627 (chance 0.6914 then 1):
+    // 15.839 + 0.375.
+    {card: 'Soletta', early: 38.20, late: 16.21, cost: 38},
+    // City 15.651, -1 energy (7.222) +3 M€ production (13.947), 3 plants (5.780), 1 VP, city and building tags.
     // Late: oxygen 11 is past its maximum of 7, so it can never be played.
-    {card: 'Domed Crater', early: 32.38, late: 0, cost: 27},
+    {card: 'Domed Crater', early: 34.34, late: 0, cost: 27},
     // Look at 4, keep 2: 2 x (3.5 + 0.75 x 2 / 2). An event's tags do not stay.
     {card: 'Business Contacts', early: 8.5, late: 8.5, cost: 10},
     // +3 M€ production, 2 VP, Jovian and space tags. 13.947 + 10.376 + 2; 6 + 24 + 1.5.
     {card: 'Callisto Penal Mines', early: 26.32, late: 31.5, cost: 27},
-    // Needs 0 C. Late: 2 oceans (2 left) 28 + 5, 2 VP 24. Early: 15 steps away at 19 / 8 / 0.8 = 2.969 a generation
-    // = 5.0526 generations, so played with 2.9474 left: m = 1.14158, VP 10.5118, TR 13.0937, worth 52.211 then;
-    // x (1.14158 / 2.313061) x 0.9^5.0526 = 0.28982 -> 15.131, plus the 18 M€ cost not paid now x 0.71018 = 12.783.
-    {card: 'Lake Marineris', early: 27.92, late: 57, cost: 21},
+    // Needs 0 C. Late: 2 oceans (2 left) 28 + 9, 2 VP 24. Early: 15 steps away at 19 / 8 / 0.9 = 2.639 a generation
+    // = 5.6842 generations, so played with 2.3158 left: m = 1.045124, VP 11.4819, TR 13.6977, worth
+    // 27.395 + 9 + 22.964 = 59.359 then; x (1.045124 / 2.313061) x 0.9^5.6842 = 0.248248 -> 14.736, plus the 18 M€
+    // cost not paid now x 0.751752 = 13.532.
+    {card: 'Lake Marineris', early: 28.27, late: 61, cost: 21},
+    // +1 titanium production, 2 VP, action: 1 steel (1.6) for 5 M€, costing a resource: used 0.76 now, 0.75 later.
+    // 3.4 x (0.76 + 0.75 x 4.6491) + 12.553 + 10.376 + 1; late 3.4 x (0.76 + 0.75 x 2) + 5.4 + 24 + 0.75.
+    {card: 'Space Elevator', early: 38.37, late: 37.83, cost: 30},
   ]) {
     it(`${run.card} early and late`, () => {
       const e = V.valueCard(run.card, early()), l = V.valueCard(run.card, late());
@@ -182,7 +203,7 @@ describe('value', () => {
     expect(V.valueCard('Sponsors', held).costParts).toEqual({play: 3, buy: 0});
     near(V.valueCard('Sponsors', held).net, 10.30 - 3);
     expect(V.valueLine('Sponsors', ctx)).toBe('worth ~10 now (prod 9, tags 1) vs cost 6+3: +1 | conf high');
-    expect(V.valueLine('Lake Marineris', ctx)).toBe('worth ~28 in ~5 gen (TR 8, VP 6, tiles 1) vs cost 18+3: +7 | conf med');
+    expect(V.valueLine('Lake Marineris', ctx)).toBe('worth ~28 in ~6 gen (TR 7, VP 6, tiles 2) vs cost 18+3: +7 | conf med');
   });
 
   it('counts what the tableau pays for the tags played', () => {
@@ -208,18 +229,18 @@ describe('value', () => {
   });
 
   it('values one use of an action against what it spends', () => {
-    // Underground Detonations: 10 M€ for 2 heat production. 2 x 4.912 early; 2 x 1.9479 with 2 phases left.
+    // Underground Detonations: 10 M€ for 2 heat production. 2 x 5.385 early; 2 x 2.2627 with 2 phases left.
     const e = V.valueAction('Underground Detonations', {...early(), stock: {megacredits: 30, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0}});
-    near(e.value, 9.82);
+    near(e.value, 10.77);
     expect(e.cost).toBe(10);
-    near(e.net, -0.18);
+    near(e.net, 0.77);
     expect(e.usable).toBe(true);
     const l = V.valueAction('Underground Detonations', late());
-    near(l.value, 3.90);
-    near(l.net, -6.10);
+    near(l.value, 4.53);
+    near(l.net, -5.47);
     expect(l.usable).toBe(false); // the late context holds no cash
-    // Equatorial Magnetizer late: -1 energy production (0.6 + 1.1667 = 1.7667) for 1 TR (14).
-    near(V.valueAction('Equatorial Magnetizer', late()).net, 12.23);
+    // Equatorial Magnetizer late: -1 energy production (0.6 + 0.8815 + 0.6 = 2.0815) for 1 TR (14).
+    near(V.valueAction('Equatorial Magnetizer', late()).net, 11.92);
     // Security Fleet early: 1 VP (5.188) for 1 titanium (2.7); not usable without titanium.
     const fleet = V.valueAction('Security Fleet', {...early(), stock: {megacredits: 0, steel: 0, titanium: 1, plants: 0, energy: 0, heat: 0}});
     near(fleet.net, 2.49);
@@ -229,10 +250,10 @@ describe('value', () => {
   });
 
   it('prices a two-step action by its cycle', () => {
-    // Icy Impactors: 10 M€ for 2 asteroids, or 1 asteroid for an ocean (TR 9.837 + 2.5 bonus = 12.337 early).
-    // An asteroid is worth (12.337 + 10) / (1 + 2) = 7.446, so either option nets 2 x 7.446 - 10 = 4.89 a use.
+    // Icy Impactors: 10 M€ for 2 asteroids, or 1 asteroid for an ocean (TR 9.837 + 4.5 bonus = 14.337 early).
+    // An asteroid is worth (14.337 + 10) / (1 + 2) = 8.112, so either option nets 2 x 8.112 - 10 = 6.22 a use.
     const ctx = {...early(), stock: {megacredits: 30, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0}, cardResources: {'Icy Impactors': 1}};
-    near(V.valueAction('Icy Impactors', ctx).net, 4.89);
+    near(V.valueAction('Icy Impactors', ctx).net, 6.22);
   });
 
   // Erratic Vacuum Charge, 2026-12-20, 5 players, 8 generations. In generation 1 the eventual winner played
@@ -244,16 +265,17 @@ describe('value', () => {
     const alloys = V.valueCard('Advanced Alloys', gen1);
     near(alloys.value, 20.42);
     near(alloys.net, 8.42);
-    // Heat production is worth 4.855 with 7 left, so the action (2 steps for 10 M€) never pays: the card is worth
-    // its building tag, 0.5, against 6 + 3.
+    // Heat production is worth 5.2211 with 7 left ((0.10625 x 12 x 0.3519 + 10.0529) / 2.011357), so the action
+    // (2 steps for 10 M€) nets 0.44 in generation 1 and nothing after it (4.85 a step with 6 left). A paid action
+    // is used 0.76 of the time when played: 0.76 x 0.44 + the building tag 0.5 = 0.84, against 6 + 3.
     const detonations = V.valueCard('Underground Detonations', gen1);
-    near(detonations.value, 0.5);
-    near(detonations.net, -8.5);
-    near(V.valueAction('Underground Detonations', gen1).net, -0.29);
-    // Start of generation 5 as recorded (-20 C, 4% oxygen, 5 oceans), 3 phases left: heat production 3.1413, so
-    // a use is 6.28 for 10. It was right not to use it; the mistake was the purchase.
+    near(detonations.value, 0.84);
+    near(detonations.net, -8.16);
+    near(V.valueAction('Underground Detonations', gen1).net, 0.44);
+    // Start of generation 5 as recorded (-20 C, 4% oxygen, 5 oceans), 3 phases left: heat production
+    // 0.10625 x 39 / 1.15 = 3.6033, so a use is 7.21 for 10. It was right not to use it; the mistake was the purchase.
     const gen5 = V.makeContext({generation: 5, gensLeft: 3, players: 5, globals: {temperature: -20, oxygen: 4, oceans: 5, venus: 8}});
-    near(V.valueAction('Underground Detonations', gen5).net, -3.72);
+    near(V.valueAction('Underground Detonations', gen5).net, -2.79);
   });
 
   it('runs the formula on a hand-written effect, and falls back to the hand rating without one', () => {
@@ -273,8 +295,19 @@ describe('value', () => {
     near(V.valueCard('Mars University', early()).value, 19.5);
     // Between the rated points the rating is interpolated: 6.5 phases left is halfway from 18 to 17.
     near(V.valueCard('Mars University', early(), {gensLeft: 6.5}).parts.find((p) => p.what === 'rated')!.value, 17.5);
-    // Effect plus extra: city 13.413, -1 energy 6.749, -1 M€ production 4.649, extra 18, city and building tags 1.
-    near(V.valueCard('Immigrant City', early()).value, 21.01);
+    // Effect plus extra: city 15.651, -1 energy 7.222, -1 M€ production 4.649, extra 18, city and building tags 1.
+    near(V.valueCard('Immigrant City', early()).value, 22.78);
+    // A rating may give `v0`, the worth when played in the last generation; below 2 phases it is used instead of
+    // continuing the line from 5 through 2. Red Ships as re-rated: 12 at 2, 4 at 0, so 8 with one phase left;
+    // without v0 the line gives 12 - 3.5 x 1/3 = 10.83.
+    const ships = {v8: 12, v5: 15.5, v2: 12, v0: 4, reason: 'pays per use'};
+    V.setOverrides({'Red Ships': ships});
+    const rated = (gensLeft: number) => V.valueCard('Red Ships', early(), {gensLeft, ignoreRequirements: true}).parts.find((p) => p.what === 'rated')!.value;
+    near(rated(1), 8);
+    near(rated(0), 4);
+    near(rated(3.5), 13.75);
+    V.setOverrides({'Red Ships': {...ships, v0: undefined}});
+    near(rated(1), 10.83);
     // A custom card with no entry is valued on what the data shows and marked low confidence.
     V.setOverrides({});
     expect(V.valueCard('Mars University', early())).toMatchObject({confidence: 'low', note: 'not modelled: custom effects'});
@@ -401,17 +434,17 @@ describe('value', () => {
 
   it('credits a card that completes a milestone or passes an award leader', () => {
     // V. Electrician needs 4 power tags; the player has 3 and one of three milestones is unclaimed. Power Plant
-    // (power and building tags, +1 energy production): 6.749 + tags 1 + (5 VP x 5.1879 - 8 M€) x 0.6 = 18.51.
+    // (power and building tags, +1 energy production): 7.222 + tags 1 + (5 VP x 5.1879 - 8 M€) x 0.6 = 18.99.
     const ma = {milestonesLeft: 1, awardsLeft: 3, awards: [], milestones: [{name: 'V. Electrician', score: 3, threshold: 4, need: 1, claimable: false}]};
     const v = V.valueCard('Power Plant', {...early(), ma});
-    near(v.value, 18.51);
+    near(v.value, 18.99);
     expect(v.reasons).toEqual(['completes V. Electrician 4/4']);
     // Two short: one tag leaves it one short, a quarter of the prize (2.69).
     const short = V.valueCard('Power Plant', {...early(), ma: {...ma, milestones: [{...ma.milestones[0], score: 2, need: 2}]}});
-    near(short.value, 7.75 + 2.69);
+    near(short.value, 8.22 + 2.69);
     expect(short.reasons).toEqual(['one short of V. Electrician 3/4']);
     // All three claimed: nothing.
-    near(V.valueCard('Power Plant', {...early(), ma: {...ma, milestonesLeft: 0}}).value, 7.75);
+    near(V.valueCard('Power Plant', {...early(), ma: {...ma, milestonesLeft: 0}}).value, 8.22);
     // A funded Scientist award, level with the leader at 2: Research's two science tags take the lead,
     // 3 VP x 5.1879 x 0.7 = 10.89.
     const award = {milestonesLeft: 0, awardsLeft: 2, milestones: [], awards: [{name: 'Scientist', score: 2, lead: 2, rank: 1, funded: true, tags: ['science']}]};
@@ -440,6 +473,55 @@ describe('value', () => {
     }
   });
 
+  it('counts how often an action gets used by what it is for and whether a use costs anything', () => {
+    // Penguins: add an animal, 1 VP each, free. Used 0.95 when played, 0.96 in each of the 8 later generations;
+    // every VP is 12 at the end: (0.95 x 12 + 0.96 x 96) / 2.313061 = 44.77, plus the animal tag 0.5.
+    near(V.valueCard('Penguins', early(), {ignoreRequirements: true}).value, 45.27);
+    // GHG Producing Bacteria: add a microbe, or 2 microbes for a temperature step, so a use is a third of a step:
+    // (12 + M(i)) / 3 in final-generation M€ with i phases left, times the steps expected then (0.2346 at 0, 1
+    // from 1 on). Free, raises a track: 0.95 when played (i = 8: 22.7537), 0.75 later (i = 0..7: 2.8148 + 13 + 14
+    // + 15 + 16.15 + 17.4725 + 18.9934 + 20.7424 = 118.1731). (0.75 x 118.1731 + 0.95 x 22.7537) / 3 / 2.313061
+    // = 15.887. It turns microbes into steps, so it is also credited 0.2 microbes a generation from other cards
+    // and colonies: 0.2 x (118.1731 + 22.7537) / 3 / 2.313061 = 4.062. Science and microbe tags 2.5.
+    near(V.valueCard('GHG Producing Bacteria', early(), {ignoreRequirements: true}).value, 22.45);
+    // Once the track has closed a microbe on it is worth nothing: nothing is credited for adding one.
+    const closed = V.makeContext({generation: 8, gensLeft: 1, globals: {temperature: 8, oxygen: 10, oceans: 7, venus: 10}});
+    near(V.valueAction('GHG Producing Bacteria', closed).net, 0);
+  });
+
+  it('credits milestones and awards only where the score is a plain count of what the card adds', () => {
+    expect([Object.keys(V.MA_RULES.milestones).length, Object.keys(V.MA_RULES.awards).length]).toEqual([40, 33]);
+    for (const name of ['T. Collector', 'Diversifier', 'Planetologist', 'Landshaper', 'Specialist', 'Trader']) expect(V.MA_RULES.milestones[name], name).toBeUndefined();
+    for (const name of ['Curator', 'Collector']) expect(V.MA_RULES.awards[name], name).toBeUndefined();
+    // A view at T. Collector 2 of 3 (it counts sets of a green, a blue and a red card): no card completes it.
+    const at = (name: string, score: number) => {
+      const view = gen3View();
+      view.game.milestones = [{name, scores: view.players.map((p) => ({color: p.color, score, claimable: false}))}];
+      view.game.awards = [];
+      return view;
+    };
+    const collector = V.contextFromView(at('T. Collector', 2));
+    expect(collector.ma.milestones[0]).toMatchObject({name: 'T. Collector', score: 2, threshold: 3, need: 1});
+    for (const card of ['Sponsors', 'Research Outpost', 'Business Contacts']) {
+      const v = V.valueCard(card, collector);
+      expect(v.parts.find((p) => p.what === 'M&A'), card).toBeUndefined();
+      expect(v.reasons, card).toEqual([]);
+    }
+    expect(V.draftLines(at('T. Collector', 2), ['Sponsors'])[0]!.line).not.toContain('T. Collector');
+    // Tycoon is a plain count of green and blue cards: at 14 of 15 a green card completes it, an event does not.
+    // 5.6 phases left: VP 12 / 1.15^3.6 = 7.2555, so (5 x 7.2555 - 8) x 0.6 = 16.97.
+    const tycoon = V.contextFromView(at('Tycoon', 14));
+    const sponsors = V.valueCard('Sponsors', tycoon);
+    near(sponsors.parts.find((p) => p.what === 'M&A')!.value, 16.97);
+    expect(sponsors.reasons).toEqual(['completes Tycoon 15/15']);
+    expect(V.valueCard('Business Contacts', tycoon).reasons).toEqual([]);
+    // Legend counts the event pile: the event completes it, the green card does not.
+    expect(V.valueCard('Business Contacts', V.contextFromView(at('Legend', 4))).reasons).toEqual(['completes Legend 5/5']);
+    expect(V.valueCard('Sponsors', V.contextFromView(at('Legend', 4))).reasons).toEqual([]);
+    // Hydrologist counts oceans placed: Lake Marineris places 2, from 2 of 4.
+    expect(V.valueCard('Lake Marineris', V.contextFromView(at('Hydrologist', 2)), {ignoreRequirements: true}).reasons).toEqual(['completes Hydrologist 4/4']);
+  });
+
   it('ranks the engine cards high early and the points cards high late', () => {
     const project = Object.entries(effects).filter(([, c]) => V.FRIENDS_MODULES.includes(c.module) && ['automated', 'active', 'event'].includes(c.type));
     const rank = (ctx: Ctx) => {
@@ -448,7 +530,8 @@ describe('value', () => {
     };
     const early2 = rank(V.neutralContext({generation: 2})), late2 = rank(V.neutralContext({gensLeft: 2}));
     for (const name of ['Earth Catapult', 'Research Outpost', 'Advanced Alloys', 'Mars University']) expect(early2(name), name).toBeLessThanOrEqual(40);
-    expect(early2('Immigrant City')).toBeGreaterThan(40);
+    // Immigrant City is a good card at this table (7 plays realized 30.9 M€ for 16), but not an engine card.
+    for (const name of ['Earth Catapult', 'Research Outpost']) expect(early2('Immigrant City')).toBeGreaterThan(early2(name));
     expect(early2('Underground Detonations')).toBeGreaterThan(300);
     for (const name of ['Lake Marineris', 'Advanced Ecosystems', 'Magnetic Shield', 'Immigration Shuttles']) expect(late2(name), name).toBeLessThanOrEqual(40);
     for (const name of ['Earth Catapult', 'Advanced Alloys', 'Sponsors', 'Soletta']) expect(late2(name), name).toBeGreaterThan(early2(name));
