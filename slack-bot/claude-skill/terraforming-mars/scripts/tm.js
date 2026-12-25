@@ -1352,6 +1352,18 @@ ${fs.readFileSync(f, 'utf8')}` :
             L.push(`!! ONE MORE GENERATION after this by this table's history (${st.text}). Run \`endgame\`: it compares spending now with banking for the last generation.`);
             P.push('ONE MORE GENERATION by table history: run endgame');
           }
+          // Before the last generation the per-generation solver's plan is printed with the menu: in a test game the
+          // seat never ran `turnplan` by itself. The last generation has `endgame` instead.
+          if (st.stage !== 'last') {
+            try {
+              const tp = require('./turn.js').turnplan(T).split('\n').filter(Boolean);
+              const plays = tp.filter((l) => /^\d+\. /.test(l));
+              if (plays.length) {
+                L.push(...tp.slice(0, 8).map((l) => l.slice(0, 260)));
+                P.push(`TURNPLAN: ${plays.slice(0, 2).map((l) => l.replace(/ \|.*$/, '').slice(0, 60)).join('; ')}`);
+              }
+            } catch { /* the plan is advice: never let it break the command */ }
+          }
         }
       } catch { /* no card db, or nothing to report */ }
       return {lines: L, pointers: P};
