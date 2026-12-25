@@ -209,6 +209,23 @@ function saveRecord(summary, full) {
   }
 }
 
+// What everyone at the table could see, kept per generation while a game is being played: the first and the
+// latest sighting of each generation. The finished record only has the end state and VP totals per generation;
+// who held what production, tags and resources in mid-game is what forecasts and plan checks need, and it
+// cannot be recovered afterwards. Kept on this machine only, not published with the league data.
+const SNAPSHOTS = path.join(HOME, 'snapshots');
+function saveSnapshot(gameId, spec) {
+  try {
+    const dir = path.join(SNAPSHOTS, gameId);
+    fs.mkdirSync(dir, {recursive: true});
+    const gen = String(spec.game.generation).padStart(2, '0');
+    const data = zlib.gzipSync(JSON.stringify({at: new Date().toISOString(), spec}));
+    const first = path.join(dir, `gen-${gen}-first.json.gz`);
+    if (!fs.existsSync(first)) fs.writeFileSync(first, data);
+    fs.writeFileSync(path.join(dir, `gen-${gen}-latest.json.gz`), data);
+  } catch (err) { log(`snapshot of ${gameId} not saved: ${err.message}`); }
+}
+
 let collecting = false;
 async function collect() {
   if (collecting) return;
@@ -223,6 +240,7 @@ async function collect() {
           log(`league: giving up on ${meta.gameId}: ${got.gone ? 'the server no longer has it (' + got.why + ')' : 'not finished after ' + FORGET_AFTER_DAYS + ' days'}`);
           fs.rmSync(file); continue;
         }
+        saveSnapshot(meta.gameId, got.spec);
         if (!got.ended) continue;
         // Claude's seat is "Claude" to the table; which model played it is only recorded here.
         const model = jobs().find((j) => j.job.gameId === meta.gameId)?.job.model;

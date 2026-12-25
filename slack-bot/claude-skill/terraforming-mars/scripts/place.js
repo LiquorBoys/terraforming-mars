@@ -124,8 +124,7 @@ function context(view, opts = {}) {
 
   // Generations left, this one included. The table's pace so far, sped up by half because engines grow, with a
   // floor per player; `opts.gensLeft` (the driver's clock forecast) replaces the guess.
-  const amazonis = g.gameOptions?.boardName === 'Amazonis Planitia';
-  const max = amazonis ? {temperature: 14, oxygen: 18, oceans: 11} : {temperature: 8, oxygen: 14, oceans: 9};
+  const max = require('./clock.js').maxima(g);
   const left = {temperature: Math.max(0, (max.temperature - (g.temperature ?? -30)) / 2),
     oxygen: Math.max(0, max.oxygen - (g.oxygenLevel ?? 0)), oceans: Math.max(0, max.oceans - (g.oceans ?? 0))};
   const stepsLeft = left.temperature + left.oxygen + left.oceans;

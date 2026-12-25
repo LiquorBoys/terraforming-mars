@@ -13,7 +13,7 @@
 //   stage(view)                       last generation, the one before, or earlier, from this table's history
 // Rules are from the engine source (src/server): costs, track bonuses, award ties, placement.
 
-const {tableForecast, stepsLeft} = require('./clock.js');
+const {tableForecast, stepsLeft, maxima} = require('./clock.js');
 
 const SP_COST = {'Asteroid:SP': 14, 'Aquifer': 18, 'Greenery': 23, 'City': 25, 'Air Scrapping': 15, 'Build Colony': 17};
 const AWARD_COSTS = [8, 14, 20];
@@ -124,13 +124,6 @@ function menu(view) {
     m.tradeable = new Set(((col && col.coloniesModel) || []).map((c) => c.name));
   }
   return m;
-}
-
-/** Returns the top of each global track for this game's board (Amazonis Planitia has longer tracks). */
-function maxima(game) {
-  const big = game.gameOptions && game.gameOptions.boardName === 'Amazonis Planitia';
-  return big ? {temperature: 14, oxygen: 18, oceans: 11, venus: 33, o2Bonus: 11, venusTr: 22} :
-    {temperature: 8, oxygen: 14, oceans: 9, venus: 30, o2Bonus: 8, venusTr: 16};
 }
 
 const tagCount = (tags, t) => (Array.isArray(tags) ? (tags.find((x) => x.tag === t) || {}).count || 0 : (tags || {})[t] || 0);

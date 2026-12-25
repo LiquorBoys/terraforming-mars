@@ -402,8 +402,10 @@ const zeroUnits = () => ({megacredits: 0, steel: 0, titanium: 0, plants: 0, ener
 // Fills in everything valueCard reads, from a partial context.
 function makeContext(partial = {}) {
   const globals = {temperature: -30, oxygen: 0, oceans: 0, venus: 0, ...(partial.globals || {})};
+  // `partial.max`: the tops of the tracks on this game's board (clock.js `maxima`); the standard ones without it.
+  const max = {...TRACK_MAX, ...(partial.max || {})};
   const stepsLeft = {};
-  for (const k of Object.keys(TRACK_MAX)) stepsLeft[k] = Math.max(0, (TRACK_MAX[k] - globals[k]) / TRACK_STEP[k]);
+  for (const k of Object.keys(TRACK_MAX)) stepsLeft[k] = Math.max(0, (max[k] - globals[k]) / TRACK_STEP[k]);
   const players = partial.players ?? 4;
   const generation = partial.generation ?? 1;
   const prior = WEIGHTS.lastGenPrior[players] ?? 9;
@@ -421,7 +423,7 @@ function makeContext(partial = {}) {
     cardCost: partial.cardCost ?? 3,
     discounts: {all: 0, byTag: {}, requirement: 0, ...(partial.discounts || {})},
     reqBonus: partial.reqBonus ?? 0,
-    globals, stepsLeft: {...stepsLeft, ...(partial.stepsLeft || {})},
+    globals, max, stepsLeft: {...stepsLeft, ...(partial.stepsLeft || {})},
     tableau: partial.tableau || [],
     cardResources: partial.cardResources || {},
     hand: partial.hand || [],
@@ -576,6 +578,7 @@ function contextFor(view, color) {
     tr: p.terraformRating, steelValue: p.steelValue, titaniumValue: p.titaniumValue, cardCost: p.cardCost ?? 3,
     discounts, reqBonus,
     globals: {temperature: g.temperature, oxygen: g.oxygenLevel, oceans: g.oceans, venus: g.venusScaleLevel},
+    max: require('./clock.js').maxima(g),
     tableau, cardResources, hand: color === me ? (view.cardsInHand || []).map((c) => c.name) : [],
     cities, greeneries,
     coloniesCount: {mine: p.coloniesCount || 0, all: (g.colonies || []).reduce((s, c) => s + (c.colonies || []).length, 0)},
@@ -1307,7 +1310,7 @@ function requirementStatus(card, ctx) {
       }
       const stepsNeeded = Math.ceil((r.count - leeway - now) / TRACK_STEP[track]);
       if (stepsNeeded <= 0) continue;
-      if (r.count - leeway > TRACK_MAX[track]) { closed = `${track} ${r.count} cannot be reached`; continue; }
+      if (r.count - leeway > (ctx.max || TRACK_MAX)[track]) { closed = `${track} ${r.count} cannot be reached`; continue; }
       const rate = track === 'venus' ? W.venusStepsPerGen :
         ctx.stepsLeft[track] / g / (track === 'temperature' ? 1 - W.tempClosesEarly : 1);
       const d = rate > 0 ? stepsNeeded / rate : Infinity;

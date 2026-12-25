@@ -165,7 +165,8 @@ export async function fetchGame(origin, spectatorId, fetchImpl = fetch) {
   if (s.status === 404) return {gone: true, why: `HTTP 404 ${String(s.body).slice(0, 100)}`};
   if (s.status !== 200) throw new Error(`spectator read failed: HTTP ${s.status} ${String(s.body).slice(0, 100)}`);
   const spec = s.body;
-  if (spec.game.phase !== 'end') return {ended: false, generation: spec.game.generation};
+  // The view of an unfinished game is handed back too, so the caller can keep one per generation.
+  if (spec.game.phase !== 'end') return {ended: false, generation: spec.game.generation, spec};
   const logs = [];
   for (let gen = 1; gen <= spec.game.generation; gen++) {
     const l = await get(`/api/game/logs?id=${spectatorId}&generation=${gen}`);

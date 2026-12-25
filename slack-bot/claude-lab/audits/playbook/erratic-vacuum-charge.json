@@ -1,0 +1,179 @@
+{
+ "game": {
+  "name": "Erratic Vacuum Charge",
+  "date": "2026-12-20",
+  "generations": 8,
+  "players": 5,
+  "seat": {"color": "orange", "corp": "Nirgal Enterprises", "preludes": ["Allied Bank", "Established Methods"]}
+ },
+ "result": {"claudeVp": 64, "rank": 5, "of": 5, "winnerVp": 79},
+ "source": "claude-lab/audits/erratic-vacuum-charge.json and .md (branch seat-lab), audited 2026-12-21 before the playbook existed; converted by hand to this shape on 2026-12-24 as the worked example for AUDIT-BRIEF.md. Nothing was re-audited: every figure is the original audit's. The game predates report.md, so the seat's own postmortem stands in for it under reportChecks.",
+ "notes": {
+  "times": "UTC as logged; local is UTC-8, which is why the game is dated 2026-12-20",
+  "vp": "what following the tagged principle was worth at that decision. Own VP unless vpBasis is 'relative' (VP that went to a rival instead). Estimates overlap and do not add; the own-VP items come to roughly 6 to 9.",
+  "lineRefs": "#n = line in logs/run-002.jsonl; r1 #n = line in logs/run-001.jsonl"
+ },
+ "facts": {
+  "final": "black (Saturn Systems) 79, yellow 77, blue 73, green 69, orange (Claude) 64",
+  "vpParts": "Claude 64 = TR 30 + cards 7 + tiles 17 + Gambler 5 + Cultivator 5. Black 79 = TR 31 + cards 48; no tiles, awards or milestones.",
+  "arc": [
+   {"gen": 1, "claude": {"vp": 28, "tr": 21, "mcProd": 8}, "vpLeader": {"color": "yellow", "vp": 37}},
+   {"gen": 2, "claude": {"vp": 28, "tr": 21, "mcProd": 10}, "vpLeader": {"color": "yellow", "vp": 39}},
+   {"gen": 3, "claude": {"vp": 31, "tr": 21, "mcProd": 11}, "vpLeader": {"color": "yellow", "vp": 43}},
+   {"gen": 4, "claude": {"vp": 39, "tr": 23, "mcProd": 11}, "vpLeader": {"color": "blue", "vp": 42}},
+   {"gen": 5, "claude": {"vp": 45, "tr": 25, "mcProd": 14}, "vpLeader": {"color": "blue", "vp": 48}},
+   {"gen": 6, "claude": {"vp": 49, "tr": 25, "mcProd": 14}, "vpLeader": {"color": "blue", "vp": 59}},
+   {"gen": 7, "claude": {"vp": 59, "tr": 29, "mcProd": 16}, "vpLeader": {"color": "blue", "vp": 66}},
+   {"gen": 8, "claude": {"vp": 64, "tr": 30, "mcProd": 16}, "vpLeader": {"color": "black", "vp": 79}}
+  ],
+  "milestones": "Gambler claimed by Claude in gen 1 (two awards funded as its first action); Generalist by blue in gen 1; Tropicalist by yellow.",
+  "awards": "Industrialist (funded by blue: blue 6 and yellow 6 shared first, black 2, Claude 1, green 0); Benefactor (funded by Claude: green 44, blue 37, black 31, Claude 30, yellow 28); Cultivator (funded by Claude: Claude 8, yellow 5, blue 4, green 3, black 0)."
+ },
+ "forecasts": [
+  {"what": "last generation", "madeInGen": 3, "forecast": "earliest 8, likely 9 (the driver's clock)", "actual": 8, "source": "#217"}
+ ],
+ "reportChecks": [
+  {"claim": "Card VP was the whole gap", "finding": "true against black (48 to 7); omits that about 13 of the 48 came from Claude's packs"},
+  {"claim": "no colony track ever beat the 9 M€ fee", "finding": "false for Luna in gen 3 (10 + 2 against 9)"},
+  {"claim": "3 colonies in play", "finding": "2"},
+  {"claim": "skipped Livestock would have run 2-3 gens", "finding": "true (3), net about +1 VP"},
+  {"claim": "funded Benefactor while 4th on TR", "finding": "4th by the end of gen 1; tied 3rd with blue at the moment of funding"}
+ ],
+ "decisions": [
+  {
+   "id": "E1", "kind": "error", "gen": 3, "category": "draft pick", "cause": "info-missing",
+   "what": "Two packs passed to black (Saturn Systems): kept Bushes and passed Stratopolis, kept Floating Refinery and passed Stratospheric Expedition; black played Stratopolis that generation.",
+   "better": "Keep Stratopolis (unplayable for us, playable by black that turn) and Stratospheric Expedition.",
+   "arithmetic": "black: Stratopolis 5 (15 floaters) + Stratospheric Expedition 1 + Atalanta Planitia Lab 2 drawn by it; own return from the kept cards about 1 (Bushes) + 0 (Floating Refinery)",
+   "evidence": "#194 pack text with 'pass the rest to black' and Stratopolis 'req:sciencetag>=2 1VP/3res'; picks at 02:19:20 and 02:19:53; no rivals, synergy or brief call before picking; game log 02:21:44 black played Stratopolis, 02:23:13 black drew Atalanta Planitia Lab",
+   "toolingWish": "Draft view prints the receiver's fit per card and marks cards we cannot play soon. Since built: the receiver part of the » line.",
+   "principle": "draft-receiver", "applies": true, "followed": false, "vp": 8, "vpBasis": "relative"
+  },
+  {
+   "id": "E2", "kind": "error", "gen": "5-8", "category": "milestone/award", "cause": "info-missing",
+   "what": "Industrialist, a funded award, never contested: tied first in gen 4, then 4 steel and two steps of energy production spent on Domed Crater and Shuttles; finished 1 against 6 and 6.",
+   "better": "Pay Domed Crater and the cathedral in M€ (10 M€) and skip Shuttles: final 7, sole first. Or a Ceres trade in gen 8 with the cathedral paid in M€: 6, a three-way tie.",
+   "arithmetic": "unanswered: +5 award -1 Shuttles = +4, and -3 each for blue and yellow; both moved after Claude's last pass and could answer, so about 3 in expectation. Inferred, not observed.",
+   "evidence": "ma printed '(no description found)' for all six awards (r1 #13, #119); races run 3 times, all in gen 1; the metric per src/server/awards/Industrialist.ts is steel + steel production + energy production; yellow spent 4 steel at 03:09:20",
+   "toolingWish": "ma and races print each award's metric, and for a funded award the cheapest route to tie or lead with its price. Since built: the metric and rank lines in races; the route is not printed.",
+   "principle": "award-contest-funded", "applies": true, "followed": false, "vp": 3
+  },
+  {
+   "id": "E3", "kind": "error", "gen": 7, "category": "draft pick", "cause": "info-missing",
+   "what": "Kept Ice Moon Colony (not bought) and passed Red Spot Observatory to black, who played it 2.5 minutes later.",
+   "better": "Keep Red Spot Observatory.",
+   "arithmetic": "black: 2 VP on the card + 1 Venusian animal from its science tag, plus 2 cards drawn; own cost 0 (the kept card was not bought)",
+   "evidence": "#510 pack 'pass the rest to black'; pick at 02:51:52; game log 02:54:30 black played Red Spot Observatory, drew 2, added 1 Animal to Venusian Animals; the research buy at 02:53:00 took only Wave Power and Shuttles",
+   "toolingWish": "Same as E1.",
+   "principle": "draft-receiver", "applies": true, "followed": false, "vp": 3, "vpBasis": "relative"
+  },
+  {
+   "id": "E4", "kind": "error", "gen": 4, "category": "card purchase", "cause": "no-lookahead",
+   "what": "Bought none of four cards at the research purchase: Windmills (1 VP, steel-payable) and Livestock (1 VP per animal) left, with 3 steel flagged NO SINK.",
+   "better": "Buy Windmills and Livestock for 6 M€ (it passed gen 4 with 5 M€ and gen 6 with 14). Livestock played on the first turn of gen 6 runs three times.",
+   "arithmetic": "gross 4 (Windmills 1 + Livestock 3) less one final greenery lost to -1 plant production and about 16 M€ displaced from gens 6-8",
+   "evidence": "#312 'pick | tail -1' with no names; #320 'bought no cards (O2-gated ones are stuck at 2%)'; clock at gen 3 (#217) 'earliest 8, likely 9'; game log 02:44:23 green's greenery took oxygen to 9% before Claude's first gen-6 turn",
+   "toolingWish": "At the buy prompt print, for each requirement-gated card, the forecast generation in which the requirement is met and the uses left after it.",
+   "principle": "buy-by-net", "applies": true, "followed": false, "vp": 1.5
+  },
+  {
+   "id": "E5", "kind": "error", "gen": "1-8", "category": "unused action or resource", "cause": "info-ignored",
+   "what": "Underground Detonations bought and played (9 M€) after the milestone it was for had gone; its action was never used, no tree held a rule for it, and all eight passes were forced.",
+   "better": "Do not play it; or fire the action once in gen 2 (+2 heat production: 12 heat by gen 8, which with the 4 heat left stranded is two temperature steps for 10 M€).",
+   "arithmetic": "9 M€ sunk is about 1 VP at its realized 8-11 M€ per VP; about 1 more for the early use forgone",
+   "evidence": "#39 races 02:09:34 'Generalist (need 6): blue 6!'; #60 log 02:10:16 'blue claimed Generalist milestone'; #78 tree 02:10:36 with rule ud and [\"pass\",\"--force\"]; 'NOT PASSED' occurs 0 times in both transcripts; M€ at the eight passes 4,1,1,5,6,14,4,5 against an action cost of 10",
+   "toolingWish": "Refuse a bare pass --force in a tree; refuse play of an action card while the tree has no action rule for it. Since built: --force inside a tree is ignored.",
+   "principle": "action-cards-used", "applies": true, "followed": false, "vp": 2
+  },
+  {
+   "id": "E6", "kind": "error", "gen": 1, "category": "milestone/award", "cause": "info-missing",
+   "what": "Funded Benefactor from 3 TR behind, as the second award that locked Gambler; it paid green 5 and blue 2.",
+   "better": "Unclear even in hindsight: the other open awards would have paid black or yellow. The worst choice for Claude's own rank, not for the title race.",
+   "arithmetic": "Benefactor final: green 44, blue 37, black 31, orange 30, yellow 28. 0 own VP; 5 relative to the place above.",
+   "evidence": "#72 fund calls at 02:10:30; ma '(no description found)' for all awards; races at gen 2 start: Benefactor 'us rank 4, margin -3'",
+   "toolingWish": "fund prints the award's metric, current standing and projected winner before it acts. Since built: fund refuses an award we do not lead.",
+   "principle": "award-fund-lead", "applies": true, "followed": false, "vp": 0
+  },
+  {
+   "id": "E7", "kind": "error", "gen": "all", "category": "time/process", "cause": "info-ignored",
+   "what": "Setup sent before any analysis, draft picks 8 to 12 s after each generation start, buys answered in 5 to 10 s; no synergy, rivals or stocks call by the main thread all game.",
+   "better": "Hold the pick and the buy until the numbers for them have been read; Claude used 380 s of clock against 1014 to 1748 s for the others.",
+   "arithmetic": "not costed separately: the mechanism behind E1 to E5",
+   "evidence": "Agent calls at 02:19:22, 02:25:46, 02:32:16, 02:41:59, 02:51:55 against first picks at 02:19:20, 02:25:44, 02:32:14, 02:41:57, 02:51:52; #260 'Analyst notes saved mentally'; summary clockMs orange 380011",
+   "toolingWish": "Make the generation-start notice survive tail -1. Since built: the helper agents are gone and the numbers are printed with the prompt.",
+   "principle": "read-then-act", "applies": true, "followed": false, "vp": null
+  },
+  {
+   "id": "E8", "kind": "error", "gen": "3-5", "category": "card purchase", "cause": "valuation",
+   "what": "Dead purchases: Floating Refinery (10 M€ and five actions for 2 titanium and 4 M€) and Space Port Colony (1 VP for 27 M€ with two colonies in play); 9 of 21 draft picks were never bought.",
+   "better": "Skip both; spend the picks on denial or on VP that can be played.",
+   "arithmetic": "13 M€ of buys with no VP, plus tempo",
+   "evidence": "#237 pick Bushes + Floating Refinery; #382 pick Domed Crater, Conscription, Space Port Colony; #391 rule spc 'mc >= 27'; final state: Luna colonies [orange, green] only",
+   "toolingWish": "The buy prompt evaluates scaling text against the live count ('Space Port Colony: 2 colonies in play -> 1 VP for 27').",
+   "principle": "buy-by-net", "applies": true, "followed": false, "vp": 1
+  },
+  {
+   "id": "E9", "kind": "error", "gen": "1-8", "category": "colony/trade", "cause": "info-ignored",
+   "what": "No trade in eight generations with one fleet, two from gen 6; in gen 3 Luna paid 10 plus a 2 M€ colony bonus for the 9 M€ fee, and black took it at 13 a generation later.",
+   "better": "Trade Luna in gen 3; see E2 for Ceres in gen 8.",
+   "arithmetic": "+3 M€ net in gen 3 and about 6 M€ denied to black",
+   "evidence": "game log 02:28:11 black traded Luna for 13; final state: orange fleetSize 2, 0 trades in the game log",
+   "toolingWish": "At research and at each turn print the best trade net of fee, with our colony bonus, and who can take it before us. Since built: pass refuses while a fleet is idle and the fee is cheap.",
+   "principle": "trade-idle-fleet", "applies": true, "followed": false, "vp": 0.5
+  },
+  {
+   "id": "E10", "kind": "error", "gen": "7-8", "category": "other", "cause": "tool-failure",
+   "what": "Sky Docks' discount of 1 M€ was missing on four plays (4 M€ in all); which side was at fault was not identified.",
+   "better": "n/a",
+   "arithmetic": "4 M€",
+   "evidence": "game log 02:54:37, 02:56:18, 03:04:09, 03:05:06 against 03:04:07 Bushes -9 and 02:57:55 Shipment -14",
+   "toolingWish": "Log when a card is paid at printed cost while a discount card is in our tableau.",
+   "principle": null, "note": "a driver or server fault, not a decision of the seat: no principle", "vp": 0.4
+  },
+  {
+   "id": "N1", "kind": "good", "gen": 3, "category": "tile placement", "cause": null,
+   "what": "First city, by standard project, in gen 3 of 8 at space 44, chosen for room; all six neighbours ended as our own greeneries.",
+   "arithmetic": "6 VP scored by the city. The placement scorer puts 44 eighth of 42, about 1 VP behind its best. No estimate of early against late.",
+   "evidence": "gen 3, 02:21:45, sp City then space 44 (autopilot rule city, fallbacks 44|50|57|47); plan: 'the first city (SP) at 44, plant-bonus area with room for greeneries'",
+   "principle": "city-early", "applies": true, "followed": true, "vp": null
+  },
+  {
+   "id": "N2", "kind": "good", "gen": 7, "category": "tile placement", "cause": null,
+   "what": "Domed Crater placed at 37 and a gen-7 greenery standard project at 52: 2 VP for 23 M€ after oxygen had closed.",
+   "principle": null, "vp": null
+  },
+  {
+   "id": "N3", "kind": "good", "gen": 3, "category": "draft pick", "cause": null,
+   "what": "Third pack of gen 3: kept Nitrogen from Titan, which was worth more to Saturn Systems, and let Titanium Mine go to black instead.",
+   "evidence": "pick at 02:20:14; black held 6 space tags",
+   "principle": "draft-receiver", "applies": true, "followed": true, "vp": null
+  },
+  {
+   "id": "N4", "kind": "good", "gen": 8, "category": "end-game conversion", "cause": null,
+   "what": "The gen-8 line bought VP at about 10.6 M€ each with what was in hand; the audit lists it as not an error.",
+   "principle": "endgame-solver", "applies": true, "followed": true, "vp": null
+  }
+ ],
+ "winnerDid": [
+  "Three accumulators with actions, fed every generation: Venusian Animals 14 VP, Stratopolis 5, Extremophiles 4. 123 actions to Claude's 69.",
+  "Titanium production rising to 7 at value 5 (Advanced Alloys in its opening hand).",
+  "Five trades on energy and titanium (Luna 13 M€, Titan twice, Miranda twice for 4 animals); Claude made none.",
+  "Held a hand for the last generation: 8 cards played in gen 8 for +21 VP (Claude +5 from 49 M€ and 2 cards in hand).",
+  "About 13 of its 48 card VP came on cards from Claude's packs; 11 avoidable at no cost to Claude. Black won by 2."
+ ],
+ "process": {
+  "driverCalls": {"main": 131, "subagents": 48},
+  "claudeClockSec": 380,
+  "othersClockSec": [1748, 1348, 1014, 1135],
+  "driverErrors": {"ERROR": 0, "NOT PASSED": 0, "unknownCommand": 3},
+  "forceUses": {"treesWithForce": 9, "passesForced": 8, "passesTotal": 8},
+  "autopilotLaunches": 11,
+  "costUsd": 4
+ },
+ "proposals": [],
+ "caveats": [
+  "Relative costs (E1, E3) would not have changed Claude's own place; black 11 lower makes yellow the winner.",
+  "E2 is an expectation over a contested award.",
+  "N4 is the original audit's judgment in one line; the solver was not run on this position."
+ ]
+}
