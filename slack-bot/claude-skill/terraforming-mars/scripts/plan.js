@@ -1235,8 +1235,10 @@ function buyAdviceText(a) {
 // The forecast log and the driver's commands
 
 /**
- * What a priced plan predicted, as one record for the cache's forecasts.jsonl (the driver adds `at`).
- * `vpBySource` uses the keys of the league record's `vpParts`, so a script can score it after the game.
+ * What a priced plan predicted, as one record for the cache's forecasts.jsonl (the driver adds `at`). The file is
+ * shared with thesis.js, whose records carry `count` and `pursue`; these carry `kind: 'plan'` and neither, and
+ * the same `key`, `game`, `name`, `generation`, `phase`, `color`, `player`, `viewer` fields. `vpBySource` uses the
+ * keys of the end state's VP breakdown; tools/plan-replay.cjs --score sets a record beside how the game ended.
  */
 function forecastRecord(view, r) {
   const playGen = {}, seen = {};
@@ -1244,8 +1246,11 @@ function forecastRecord(view, r) {
     const k = p.kind === 'card' ? p.name : `${p.kind}:${p.name}`, n = (seen[k] = (seen[k] || 0) + 1);
     playGen[n > 1 ? `${k}#${n}` : k] = p.gen;
   }
-  return {kind: 'plan', v: 1, game: view.game.spectatorId || view.game.id || view.id, color: view.thisPlayer.color, player: view.thisPlayer.name,
-    gen: view.game.generation, phase: view.game.phase, plan: r.name, lastGen: r.lastGen, lastGenSource: r.lastGenSource,
+  const g = view.game, game = g.spectatorId ?? g.id ?? g.name, color = view.thisPlayer.color;
+  // One record per priced plan and moment: pricing the same plan twice with the same result gives the same key, and the driver writes it once.
+  const key = [game, color, 'plan', r.name, `g${g.generation}`, g.phase, r.lastGen, r.vp, r.plays.length].join('|');
+  return {key, kind: 'plan', v: 1, game, name: g.name, color, player: view.thisPlayer.name, viewer: color,
+    generation: g.generation, phase: g.phase, plan: r.name, lastGen: r.lastGen, lastGenSource: r.lastGenSource,
     vp: r.vp, vpBySource: r.bySource, vpPlan: r.vpPlan, vpFill: r.vpFill.total,
     cashByGen: Object.fromEntries(r.gens.map((g) => [g.gen, {before: g.cashBefore, after: g.cashAfter}])),
     trByGen: Object.fromEntries(r.gens.map((g) => [g.gen, g.tr])), playGen, unplayed: r.unplayed.map((f) => f.label), theses: r.theses || []};

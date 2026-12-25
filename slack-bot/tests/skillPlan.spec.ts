@@ -83,7 +83,7 @@ describe('rollout: a two-generation plan with a production card and a standard p
 
   it('logs the prediction in the shape the scorer reads', () => {
     const r = P.rollout(v(), plan, RAW);
-    expect(P.forecastRecord(v(), r)).toEqual({kind: 'plan', v: 1, game: 's-test', color: 'orange', player: 'Claude', gen: 8, phase: 'research', plan: 'main',
+    expect(P.forecastRecord(v(), r)).toEqual({key: 's-test|orange|plan|main|g8|research|9|26|2', kind: 'plan', v: 1, game: 's-test', name: undefined, color: 'orange', player: 'Claude', viewer: 'orange', generation: 8, phase: 'research', plan: 'main',
       lastGen: 9, lastGenSource: 'given', vp: 26, vpBySource: {terraformRating: 26, milestones: 0, awards: 0, greenery: 0, city: 0, victoryPoints: 0}, vpPlan: 26, vpFill: 0,
       cashByGen: {8: {before: 30, after: 24}, 9: {before: 56, after: 42}}, trByGen: {8: 25, 9: 26}, playGen: {'Sponsors': 8, 'sp:asteroid': 9}, unplayed: [], theses: []});
   });

@@ -9,6 +9,7 @@
 // the real one. What is left is what the rollout does not see: rivals, cards drawn, the real pace of the tracks.
 //
 // Usage: node plan-replay.cjs <games dir> <league dir> [--gen 3] [--json] [slug ...]
+//        node plan-replay.cjs --score <league record .json(.gz)> <forecasts.jsonl>    the plan records of a seat's forecast log against the end state
 //   <games dir>/<slug>/logs/*.jsonl                       the seat's transcripts
 //   <games dir>/<slug>/league-<slug>.summary.json         names the league record (id)
 //   <league dir>/games/<id>.json.gz                       {summary, log, final}
@@ -156,7 +157,41 @@ function replay(gamesDir, leagueDir, slug, gen) {
     cash: r.gens.map((g) => `${g.gen}:${g.cashBefore}>${g.cashAfter}`).join(' '), left: r.left};
 }
 
-if (require.main === module) {
+/**
+ * Sets the plan records of a forecasts.jsonl (plan.js `forecastRecord`) beside how the game ended: for each, the
+ * error in final VP and by source, in the last generation, and in the generation of each card play.
+ */
+function scoreForecasts(rec, text) {
+  const fin = rec.final, ids = new Set([fin.game.spectatorId, fin.game.id, rec.summary && rec.summary.id, rec.summary && rec.summary.name, fin.game.name].filter(Boolean));
+  const rows = [];
+  for (const line of String(text).split('\n')) {
+    let f; try { f = JSON.parse(line); } catch { continue; }
+    if (!f || f.kind !== 'plan' || !(ids.has(f.game) || ids.has(f.name))) continue;
+    const p = fin.players.find((x) => x.color === f.color);
+    if (!p) continue;
+    const b = p.victoryPointsBreakdown, played = {};
+    rec.log.forEach((entries, gi) => entries.forEach((e) => { if (/^\$\{0\} played \$\{1\}/.test(e.message) && e.data[0].value === f.color) played[e.data[1].value] = gi + 1; }));
+    const cards = Object.entries(f.playGen || {}).filter(([k]) => !k.includes(':'));
+    const timing = cards.map(([k, g]) => (played[k] === undefined ? null : g - played[k]));
+    rows.push({plan: f.plan, generation: f.generation, phase: f.phase, lastGen: f.lastGen, lastGenError: f.lastGen - fin.game.generation, vp: f.vp, vpActual: b.total, vpError: f.vp - b.total,
+      bySourceError: Object.fromEntries(Object.keys(f.vpBySource).map((k) => [k, f.vpBySource[k] - b[k]])),
+      cardsPlanned: cards.length, cardsNeverPlayed: timing.filter((x) => x === null).length,
+      meanGenerationsEarly: timing.filter((x) => x !== null).length ? timing.filter((x) => x !== null).reduce((t, x) => t - x, 0) / timing.filter((x) => x !== null).length : null});
+  }
+  return rows;
+}
+
+if (require.main === module && process.argv.includes('--score')) {
+  const [recFile, logFile] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+  if (!recFile || !logFile) { console.error('usage: plan-replay.cjs --score <league record .json(.gz)> <forecasts.jsonl>'); process.exit(2); }
+  const raw = fs.readFileSync(recFile), rows = scoreForecasts(JSON.parse(recFile.endsWith('.gz') ? zlib.gunzipSync(raw) : raw), fs.readFileSync(logFile, 'utf8'));
+  console.log('plan            priced at   last gen (error)   VP predicted/actual (error)   by source (error)                              card plays: planned, never played, mean generations later than planned');
+  for (const r of rows) {
+    console.log(`${String(r.plan).padEnd(15)} gen ${String(r.generation).padEnd(2)} ${r.phase.padEnd(8)} ${r.lastGen} (${r.lastGenError >= 0 ? '+' : ''}${r.lastGenError})   ${r.vp}/${r.vpActual} (${r.vpError >= 0 ? '+' : ''}${r.vpError})   ` +
+      `${Object.entries(r.bySourceError).map(([k, x]) => `${k.replace('terraformRating', 'TR').replace('victoryPoints', 'cards')} ${x >= 0 ? '+' : ''}${x}`).join(' ')}   ${r.cardsPlanned}, ${r.cardsNeverPlayed}, ${r.meanGenerationsEarly === null ? '-' : r.meanGenerationsEarly.toFixed(1)}`);
+  }
+  if (!rows.length) console.log('(no plan records for this game in the file)');
+} else if (require.main === module) {
   const args = process.argv.slice(2), gi = args.indexOf('--gen'), gen = gi >= 0 ? Number(args[gi + 1]) : 3;
   const rest = args.filter((a, i) => !a.startsWith('--') && !(gi >= 0 && i === gi + 1));
   const [gamesDir, leagueDir, ...slugs] = rest;
@@ -179,4 +214,4 @@ if (require.main === module) {
     if (r.skipped.length) console.log(`  not read from the log: ${r.skipped.join('; ')}`);
   }
 }
-module.exports = {parseBrief, planFromLog, replay};
+module.exports = {parseBrief, planFromLog, replay, scoreForecasts};
