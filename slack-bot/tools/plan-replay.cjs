@@ -9,6 +9,7 @@
 // the real one. What is left is what the rollout does not see: rivals, cards drawn, the real pace of the tracks.
 //
 // Usage: node plan-replay.cjs <games dir> <league dir> [--gen 3] [--json] [slug ...]
+//        node plan-replay.cjs <games dir> <league dir> --step      one generation ahead, from each brief to the next
 //        node plan-replay.cjs --score <league record .json(.gz)> <forecasts.jsonl>    the plan records of a seat's forecast log against the end state
 //   <games dir>/<slug>/logs/*.jsonl                       the seat's transcripts
 //   <games dir>/<slug>/league-<slug>.summary.json         names the league record (id)
@@ -181,7 +182,41 @@ function scoreForecasts(rec, text) {
   return rows;
 }
 
-if (require.main === module && process.argv.includes('--score')) {
+/**
+ * One generation ahead: from each start-of-generation brief, the plays the seat made in that generation, and the
+ * rollout's stocks, productions and TR at the start of the next against the next brief. No error can cascade.
+ */
+function stepErrors(gamesDir, leagueDir, slug) {
+  const dir = path.join(gamesDir, slug);
+  const summary = JSON.parse(fs.readFileSync(path.join(dir, `league-${slug}.summary.json`), 'utf8'));
+  const rec = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(leagueDir, 'games', `${summary.id}.json.gz`))));
+  const briefs = {}, rows = [];
+  for (const f of fs.readdirSync(path.join(dir, 'logs')).filter((x) => x.endsWith('.jsonl')).sort()) {
+    for (const c of calls(path.join(dir, 'logs', f))) {
+      const m = /^GEN (\d+) phase drafting/m.exec(c.out);
+      if (m && !briefs[m[1]] && /^ME /m.test(c.out) && /^HAND \(/m.test(c.out)) { try { briefs[m[1]] = parseBrief(c.out.slice(c.out.search(/^GEN \d+ phase/m)), rec.final.game.gameOptions); } catch { /* a cut brief */ } }
+    }
+  }
+  const RES = ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat'], PK = {megacredits: 'megacreditProduction', steel: 'steelProduction', titanium: 'titaniumProduction', plants: 'plantProduction', energy: 'energyProduction', heat: 'heatProduction'};
+  for (const g of Object.keys(briefs).map(Number)) {
+    const a = briefs[g], b = briefs[g + 1];
+    if (!b) continue;
+    const {plan} = planFromLog(rec, a.thisPlayer.color, g, a.thisPlayer.tableau.map((c) => c.name));
+    const r = P.rollout(a, {gens: {[g]: plan.gens[g]}}, {fill: false, sensitivity: false, lastGen: g + 1}), next = r.gens[1], p = b.thisPlayer, d = {};
+    for (const k of RES) { d[k] = next.stockBefore[k] - p[k]; d[`${k} production`] = next.prodBefore[k] - p[PK[k]]; }
+    d.TR = next.trBefore - p.terraformRating;
+    d['plays not made'] = r.gens[0].failed.length;
+    rows.push({slug, gen: g, d});
+  }
+  return rows;
+}
+
+if (require.main === module && process.argv.includes('--step')) {
+  const [gamesDir, leagueDir] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+  const rows = fs.readdirSync(gamesDir).filter((s) => fs.existsSync(path.join(gamesDir, s, 'logs'))).flatMap((s) => stepErrors(gamesDir, leagueDir, s));
+  console.log(`one generation ahead, ${rows.length} pairs of start-of-generation briefs (predicted minus actual at the start of the next generation)`);
+  for (const k of Object.keys(rows[0].d)) console.log(`  ${k.padEnd(24)} mean ${(rows.reduce((t, r) => t + r.d[k], 0) / rows.length).toFixed(2).padStart(6)}   mean |error| ${(rows.reduce((t, r) => t + Math.abs(r.d[k]), 0) / rows.length).toFixed(2)}`);
+} else if (require.main === module && process.argv.includes('--score')) {
   const [recFile, logFile] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   if (!recFile || !logFile) { console.error('usage: plan-replay.cjs --score <league record .json(.gz)> <forecasts.jsonl>'); process.exit(2); }
   const raw = fs.readFileSync(recFile), rows = scoreForecasts(JSON.parse(recFile.endsWith('.gz') ? zlib.gunzipSync(raw) : raw), fs.readFileSync(logFile, 'utf8'));
@@ -214,4 +249,4 @@ if (require.main === module && process.argv.includes('--score')) {
     if (r.skipped.length) console.log(`  not read from the log: ${r.skipped.join('; ')}`);
   }
 }
-module.exports = {parseBrief, planFromLog, replay, scoreForecasts};
+module.exports = {parseBrief, planFromLog, replay, scoreForecasts, stepErrors};

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 600" width="820" height="600" role="img" aria-label="Rollout error by game and by source of VP">
+<style>
+.bg{fill:#fcfcfb}.title{font:600 15px system-ui,sans-serif;fill:#0b0b0b}.title2{font:600 13px system-ui,sans-serif;fill:#0b0b0b}.sub,.note{font:12px system-ui,sans-serif;fill:#52514e}
+.lab{font:12px system-ui,sans-serif;fill:#0b0b0b}.val,.tick{font:11px system-ui,sans-serif;fill:#52514e}.grid{stroke:#e4e3de;stroke-width:1}.zero{stroke:#52514e;stroke-width:1}.link{stroke:#c9c8c2;stroke-width:2}
+.s1{fill:#2a78d6}.s2{fill:#eb6834}.ring{stroke:#fcfcfb;stroke-width:2}
+@media (prefers-color-scheme: dark){.bg{fill:#1a1a19}.title,.title2,.lab{fill:#f0efec}.sub,.note,.val,.tick{fill:#c3c2b7}.grid{stroke:#383835}.zero{stroke:#c3c2b7}.link{stroke:#55544f}.s1{fill:#3987e5}.s2{fill:#d95926}.ring{stroke:#1a1a19}}</style>
+<rect class="bg" width="820" height="600"/>
+<text x="16" y="26" class="title" text-anchor="start">Rollout error when the plan is exactly what the seat went on to do</text>
+<text x="16" y="46" class="sub" text-anchor="start">Predicted minus actual final VP, six recorded games, rolled out to the generation each game really ended in</text>
+<circle cx="268" cy="68" r="5" class="s1"/>
+<text x="280" y="72" class="lab" text-anchor="start">from generation 3</text>
+<rect x="412" y="63" width="10" height="10" rx="2" class="s2"/>
+<text x="428" y="72" class="lab" text-anchor="start">from generation 5</text>
+<text x="250" y="110" class="lab" text-anchor="end">Dense Plasma Source (9 gens)</text>
+<line x1="367.6" x2="499.6" y1="106" y2="106" class="link"/>
+<circle cx="367.6" cy="106" r="6" class="s1 ring"><title>Dense Plasma Source, from generation 3: predicted 64, actual 72 (-8)</title></circle>
+<rect x="494.1" y="100.5" width="11" height="11" rx="2" class="s2 ring"><title>Dense Plasma Source, from generation 5: predicted 69, actual 72 (-3)</title></rect>
+<text x="250" y="138" class="lab" text-anchor="end">Erratic Vacuum Charge (8 gens)</text>
+<line x1="420.4" x2="552.4000000000001" y1="134" y2="134" class="link"/>
+<circle cx="420.4" cy="134" r="6" class="s1 ring"><title>Erratic Vacuum Charge, from generation 3: predicted 58, actual 64 (-6)</title></circle>
+<rect x="546.9000000000001" y="128.5" width="11" height="11" rx="2" class="s2 ring"><title>Erratic Vacuum Charge, from generation 5: predicted 63, actual 64 (-1)</title></rect>
+<text x="250" y="166" class="lab" text-anchor="end">Orbital Magnet Field (8 gens)</text>
+<line x1="552.4000000000001" x2="578.8" y1="162" y2="162" class="link"/>
+<circle cx="578.8" cy="162" r="6" class="s1 ring"><title>Orbital Magnet Field, from generation 3: predicted 55, actual 55 (0)</title></circle>
+<rect x="546.9000000000001" y="156.5" width="11" height="11" rx="2" class="s2 ring"><title>Orbital Magnet Field, from generation 5: predicted 54, actual 55 (-1)</title></rect>
+<text x="250" y="194" class="lab" text-anchor="end">Rarefied Neutron Signal (9 gens)</text>
+<line x1="314.8" x2="341.2" y1="190" y2="190" class="link"/>
+<circle cx="341.2" cy="190" r="6" class="s1 ring"><title>Rarefied Neutron Signal, from generation 3: predicted 61, actual 70 (-9)</title></circle>
+<rect x="309.3" y="184.5" width="11" height="11" rx="2" class="s2 ring"><title>Rarefied Neutron Signal, from generation 5: predicted 60, actual 70 (-10)</title></rect>
+<text x="250" y="222" class="lab" text-anchor="end">Silent Quartz Unit (10 gens)</text>
+<line x1="446.79999999999995" x2="684.4000000000001" y1="218" y2="218" class="link"/>
+<circle cx="446.79999999999995" cy="218" r="6" class="s1 ring"><title>Silent Quartz Unit, from generation 3: predicted 66, actual 71 (-5)</title></circle>
+<rect x="678.9000000000001" y="212.5" width="11" height="11" rx="2" class="s2 ring"><title>Silent Quartz Unit, from generation 5: predicted 75, actual 71 (+4)</title></rect>
+<text x="250" y="250" class="lab" text-anchor="end">Volatile Matter Stream (12 gens)</text>
+<line x1="499.6" x2="578.8" y1="246" y2="246" class="link"/>
+<circle cx="499.6" cy="246" r="6" class="s1 ring"><title>Volatile Matter Stream, from generation 3: predicted 86, actual 89 (-3)</title></circle>
+<rect x="573.3" y="240.5" width="11" height="11" rx="2" class="s2 ring"><title>Volatile Matter Stream, from generation 5: predicted 89, actual 89 (0)</title></rect>
+<line x1="262" x2="262" y1="90" y2="266" class="grid"/>
+<text x="262" y="282" class="tick" text-anchor="middle">-12</text>
+<line x1="367.6" x2="367.6" y1="90" y2="266" class="grid"/>
+<text x="367.6" y="282" class="tick" text-anchor="middle">-8</text>
+<line x1="473.20000000000005" x2="473.20000000000005" y1="90" y2="266" class="grid"/>
+<text x="473.20000000000005" y="282" class="tick" text-anchor="middle">-4</text>
+<line x1="578.8" x2="578.8" y1="90" y2="266" class="zero"/>
+<text x="578.8" y="282" class="tick" text-anchor="middle">0</text>
+<line x1="684.4000000000001" x2="684.4000000000001" y1="90" y2="266" class="grid"/>
+<text x="684.4000000000001" y="282" class="tick" text-anchor="middle">+4</text>
+<line x1="790" x2="790" y1="90" y2="266" class="grid"/>
+<text x="790" y="282" class="tick" text-anchor="middle">+8</text>
+<text x="16" y="306" class="note" text-anchor="start">Mean error -5.2 VP from generation 3 (worst -9), -1.8 from generation 5 (worst -10, best +4)</text>
+<text x="16" y="340" class="title2" text-anchor="start">Where the missing points are: mean error by source of VP</text>
+<text x="250" y="376" class="lab" text-anchor="end">TR</text>
+<rect x="565.5999999999999" y="363" width="13.200000000000045" height="8" rx="3" class="s1"><title>TR, from generation 3: mean error -0.5 VP, mean absolute 1.5</title></rect>
+<rect x="578.8" y="373" width="4.400000000000091" height="8" rx="3" class="s2"><title>TR, from generation 5: mean error +0.2 VP, mean absolute 0.2</title></rect>
+<text x="559.5999999999999" y="376" class="val" text-anchor="end">-0.5 / +0.2</text>
+<text x="250" y="404" class="lab" text-anchor="end">cards</text>
+<rect x="517.1999999999999" y="391" width="61.60000000000002" height="8" rx="3" class="s1"><title>cards, from generation 3: mean error -2.3 VP, mean absolute 3.3</title></rect>
+<rect x="530.4" y="401" width="48.39999999999998" height="8" rx="3" class="s2"><title>cards, from generation 5: mean error -1.8 VP, mean absolute 3.5</title></rect>
+<text x="511.19999999999993" y="404" class="val" text-anchor="end">-2.3 / -1.8</text>
+<text x="250" y="432" class="lab" text-anchor="end">city (greeneries by our cities)</text>
+<rect x="539.2" y="419" width="39.59999999999991" height="8" rx="3" class="s1"><title>city (greeneries by our cities), from generation 3: mean error -1.5 VP, mean absolute 1.5</title></rect>
+<rect x="561.2" y="429" width="17.59999999999991" height="8" rx="3" class="s2"><title>city (greeneries by our cities), from generation 5: mean error -0.7 VP, mean absolute 1</title></rect>
+<text x="533.2" y="432" class="val" text-anchor="end">-1.5 / -0.7</text>
+<text x="250" y="460" class="lab" text-anchor="end">greenery</text>
+<rect x="565.5999999999999" y="447" width="13.200000000000045" height="8" rx="3" class="s1"><title>greenery, from generation 3: mean error -0.5 VP, mean absolute 0.8</title></rect>
+<circle cx="578.8" cy="461" r="2.5" class="s2"><title>greenery, from generation 5: mean error 0 VP, mean absolute 0.7</title></circle>
+<text x="559.5999999999999" y="460" class="val" text-anchor="end">-0.5 / 0</text>
+<text x="250" y="488" class="lab" text-anchor="end">awards</text>
+<rect x="570" y="475" width="8.799999999999955" height="8" rx="3" class="s1"><title>awards, from generation 3: mean error -0.3 VP, mean absolute 2</title></rect>
+<rect x="578.8" y="485" width="13.200000000000045" height="8" rx="3" class="s2"><title>awards, from generation 5: mean error +0.5 VP, mean absolute 1.8</title></rect>
+<text x="564" y="488" class="val" text-anchor="end">-0.3 / +0.5</text>
+<text x="250" y="516" class="lab" text-anchor="end">milestones</text>
+<circle cx="578.8" cy="507" r="2.5" class="s1"><title>milestones, from generation 3: mean error 0 VP, mean absolute 0</title></circle>
+<circle cx="578.8" cy="517" r="2.5" class="s2"><title>milestones, from generation 5: mean error 0 VP, mean absolute 0</title></circle>
+<text x="572.8" y="516" class="val" text-anchor="end">0 / 0</text>
+<line x1="262" x2="262" y1="354" y2="530" class="grid"/>
+<text x="262" y="546" class="tick" text-anchor="middle">-12</text>
+<line x1="367.6" x2="367.6" y1="354" y2="530" class="grid"/>
+<text x="367.6" y="546" class="tick" text-anchor="middle">-8</text>
+<line x1="473.20000000000005" x2="473.20000000000005" y1="354" y2="530" class="grid"/>
+<text x="473.20000000000005" y="546" class="tick" text-anchor="middle">-4</text>
+<line x1="578.8" x2="578.8" y1="354" y2="530" class="zero"/>
+<text x="578.8" y="546" class="tick" text-anchor="middle">0</text>
+<line x1="684.4000000000001" x2="684.4000000000001" y1="354" y2="530" class="grid"/>
+<text x="684.4000000000001" y="546" class="tick" text-anchor="middle">+4</text>
+<line x1="790" x2="790" y1="354" y2="530" class="grid"/>
+<text x="790" y="546" class="tick" text-anchor="middle">+8</text>
+<text x="16" y="568" class="note" text-anchor="start">Awards average near zero because their errors have both signs (mean absolute 2 VP): who funds what, and who leads,</text>
+<text x="16" y="584" class="note" text-anchor="start">is the rivals' doing, which the rollout does not simulate.</text>
+</svg>
