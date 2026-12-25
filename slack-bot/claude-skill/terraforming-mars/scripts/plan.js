@@ -44,6 +44,11 @@ const paceOf = (k) => (k <= 1 ? 1 : PACE[Math.min(k, 7)]);
 // Free land a new city is taken to have beside it for our own later greeneries (each scores the city 1 VP).
 // The recorded games ended with 2.6 city VP per Mars city (270 VP on 103 cities), rivals' greeneries included.
 const ROOM_PER_CITY = 3;
+// What the board gives that the rollout cannot place, as means over the 14 recorded games (66 players' final boards):
+// rivals' greeneries beside one of our Mars cities (72 on 101 cities); M€ for tiles laid beside oceans (540 M€ on
+// 471 tiles); the bonuses printed on the spaces taken (land: 189 plants, 77 steel, 48 titanium on 346 tiles;
+// oceans: 117 plants on 125). Whole units are paid as they accumulate. `opts.means: false` leaves them all out.
+const MEANS = {rivalGreeneryPerCity: 0.71, tile: {megacredits: 1.15}, land: {plants: 0.55, steel: 0.22, titanium: 0.14}, ocean: {plants: 0.94}};
 const AWARD_COSTS = [8, 14, 20];
 // src/server/cards/**/standardProjects: printed costs and what each does, in the Effect schema.
 const SP = {
@@ -143,7 +148,8 @@ function initState(view, opts = {}) {
     heatAsMc: tableau.includes('Helion'), rebateCard: tableau.includes('CrediCor') ? 4 : 0, rebateSp: tableau.includes('Standard Technology') ? 3 : 0,
     fleets: p.fleetSize ?? ((g.colonies || []).length ? 1 : 0), trades: p.tradesThisGeneration || 0, tradeDiscount: 0,
     col: {}, used: new Set(p.actionsThisGeneration || []),
-    cities: p.citiesCount || 0, citiesAll: (view.players || [p]).reduce((t, o) => t + (o.citiesCount || 0), 0), greeneries: 0,
+    cities: p.citiesCount || 0, citiesAll: (view.players || [p]).reduce((t, o) => t + (o.citiesCount || 0), 0), greeneries: 0, greeneriesAll: 0,
+    citiesOff: 0, citiesOffAll: 0, othersTags: {}, means: opts.means !== false, bonus: {megacredits: 0, plants: 0, steel: 0, titanium: 0}, cityRival: 0,
     coloniesMine: p.coloniesCount || 0, coloniesAll: (g.colonies || []).reduce((t, c) => t + (c.colonies || []).length, 0),
     claimed: (g.milestones || []).filter((x) => x.color || x.playerName).length, funded: (g.awards || []).filter((x) => x.color || x.playerName).length,
     mine: {milestones: [], awards: []}, vp: {}, baseVp: {}, assumedVp: {}, costOffset: {}, notes: new Set(), me,
@@ -162,10 +168,21 @@ function initState(view, opts = {}) {
     S.col[c.name] = {track: c.trackPosition ?? 1, count: (c.colonies || []).length, mine: (c.colonies || []).filter((x) => x === me).length,
       active: c.isActive !== false, busy: !!(c.visitor || (c.visitors && c.visitors.length))};
   }
-  S.greeneries = ((g.spaces || []).filter((s) => s.tileType === 0 && s.color === me)).length;
+  const b = p.victoryPointsBreakdown, board = (g.spaces || []).length > 0;
+  // Without the board in the view, our greeneries are the greenery VP so far and every city is taken to be on Mars.
+  S.greeneries = board ? g.spaces.filter((s) => s.tileType === 0 && s.color === me).length : (b && b.greenery) || 0;
+  S.greeneriesAll = board ? g.spaces.filter((s) => s.tileType === 0).length : S.greeneries;
+  if (board) {
+    const off = g.spaces.filter((s) => (s.tileType === 2 || s.tileType === 3) && s.spaceType === 'colony');
+    S.citiesOffAll = off.length; S.citiesOff = off.filter((s) => s.color === me).length;
+  }
+  for (const o of view.players || []) {
+    if (o.color === me) continue;
+    const t = Array.isArray(o.tags) ? Object.fromEntries(o.tags.map((x) => [x.tag, x.count])) : o.tags || {};
+    for (const [k, n] of Object.entries(t)) S.othersTags[k] = (S.othersTags[k] || 0) + n;
+  }
   const room = cityRoomOf(view);
   S.cityRoom = room ?? ROOM_PER_CITY * S.cities;
-  const b = p.victoryPointsBreakdown;
   for (const n of tableau) S.baseVp[n] = cardVp(S, n);
   S.vp = b ? {milestones: b.milestones || 0, awards: b.awards || 0, greenery: b.greenery || 0, city: b.city || 0, victoryPoints: b.victoryPoints || 0} :
     {milestones: 0, awards: 0, greenery: S.greeneries, city: 0, victoryPoints: tableau.reduce((t, n) => t + S.baseVp[n], 0)};
@@ -178,7 +195,7 @@ function initState(view, opts = {}) {
 }
 
 const cloneS = (S) => ({...S, stock: {...S.stock}, prod: {...S.prod}, tags: {...S.tags}, tableau: S.tableau.slice(), res: {...S.res}, hand: S.hand.slice(),
-  G: {...S.G}, own: {...S.own}, carry: {...S.carry}, vp: {...S.vp}, disc: {all: S.disc.all, byTag: {...S.disc.byTag}, requirement: S.disc.requirement},
+  G: {...S.G}, own: {...S.own}, carry: {...S.carry}, vp: {...S.vp}, bonus: {...S.bonus}, disc: {all: S.disc.all, byTag: {...S.disc.byTag}, requirement: S.disc.requirement},
   used: new Set(S.used), col: Object.fromEntries(Object.entries(S.col).map(([k, c]) => [k, {...c}])), mine: {milestones: S.mine.milestones.slice(), awards: S.mine.awards.slice()},
   assumedVp: {...S.assumedVp}});
 
@@ -197,12 +214,12 @@ function cardVp(S, name) {
   if (vp.resourcesHere !== undefined) n = S.res[name] || 0;
   else if (vp.tag !== undefined) n = S.tags[vp.tag] || 0;
   else if (vp.nextToThis !== undefined) n = 0;
-  else if (vp.cities !== undefined) n = vp.all ? S.citiesAll : S.cities;
+  else if (vp.cities !== undefined) n = vp.all === false ? S.cities : S.citiesAll;
   else if (vp.colonies !== undefined) n = vp.all ? S.coloniesAll : S.coloniesMine;
   return Math.floor(n / per) * each;
 }
 const cardsVp = (S) => S.tableau.reduce((t, n) => t + cardVp(S, n) - (S.baseVp[n] || 0), S.vp.victoryPoints);
-const bySource = (S) => ({terraformRating: S.tr, milestones: S.vp.milestones, awards: S.vp.awards, greenery: S.vp.greenery, city: S.vp.city, victoryPoints: cardsVp(S)});
+const bySource = (S) => ({terraformRating: S.tr, milestones: S.vp.milestones, awards: S.vp.awards, greenery: S.vp.greenery, city: S.vp.city + Math.round(S.cityRival), victoryPoints: cardsVp(S)});
 const totalVp = (S) => SOURCES.reduce((t, k, i, a, b = bySource(S)) => t + b[k], 0);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -211,9 +228,19 @@ const totalVp = (S) => SOURCES.reduce((t, k, i, a, b = bySource(S)) => t + b[k],
 const stepsOpen = (S, t) => (t === 'temperature' ? (S.max.temperature - S.G.temperature) / 2 : t === 'venus' ? Math.ceil((S.max.venus - S.G.venus) / 2) : S.max[t] - S.G[t]);
 const standardTracks = (S) => S.max.temperature === 8;
 
+/** The league's mean of what a tile brings from the board (see MEANS), paid in whole units as it accumulates. */
+function tileBonus(S, kind) {
+  if (!S.means) return;
+  for (const [k, x] of Object.entries({...MEANS.tile, ...MEANS[kind]})) {
+    S.bonus[k] += x;
+    const n = Math.floor(S.bonus[k] + 1e-9);
+    S.bonus[k] -= n; S.stock[k] += n;
+  }
+}
 function placeOcean(S) {
   if (S.G.oceans >= S.max.oceans) return false;
   S.G.oceans++; S.tr++; S.own.oceans++;
+  tileBonus(S, 'ocean');
   return true;
 }
 /** Raises a track `n` steps for this seat: +1 TR a step while it is open, with the track's own bonuses. */
@@ -240,13 +267,17 @@ function raise(S, track, n) {
   return done;
 }
 function placeGreenery(S) {
-  S.vp.greenery++; S.greeneries++;
+  S.vp.greenery++; S.greeneries++; S.greeneriesAll++;
   if (S.cityRoom > 0) { S.cityRoom--; S.vp.city++; }
+  tileBonus(S, 'land');
   raise(S, 'oxygen', 1);
 }
 function placeCity(S, offBoard) {
   S.cities++; S.citiesAll++;
-  if (!offBoard) S.cityRoom += ROOM_PER_CITY;
+  if (offBoard) { S.citiesOff++; S.citiesOffAll++; return; }
+  S.cityRoom += ROOM_PER_CITY;
+  if (S.means) S.cityRival += MEANS.rivalGreeneryPerCity;
+  tileBonus(S, 'land');
 }
 
 /** The rest of the table's steps for the generation just played, at the recorded pace; no TR for this seat. */
@@ -307,7 +338,7 @@ function reqGaps(S, c) {
     } else if (r.type === 'production') have = S.prod[r.production];
     else if (r.type === 'tr') have = S.tr;
     else if (r.type === 'cities') have = r.all ? S.citiesAll : S.cities;
-    else if (r.type === 'greeneries') have = r.all ? undefined : S.greeneries;
+    else if (r.type === 'greeneries') have = r.all ? S.greeneriesAll : S.greeneries;
     else if (r.type === 'colonies') have = r.all ? S.coloniesAll : S.coloniesMine;
     else if (r.type === 'floaters') have = S.tableau.reduce((t, n) => t + ((cardOf(n) || {}).resourceType === 'Floater' ? S.res[n] || 0 : 0), 0);
     if (have === undefined) { S.notes.add(`requirement "${r.type}" is not checked`); continue; }
@@ -351,18 +382,32 @@ const payText = (pay) => ['megacredits', 'steel', 'titanium', 'heat'].filter((k)
 // ---------------------------------------------------------------------------------------------------------------
 // The Effect interpreter
 
-/** Evaluates a countable of the effects schema in state `S` (the card's own tags are already in `S.tags`). */
+/**
+ * Evaluates a countable of the effects schema in state `S`, as the engine's Counter does (src/server/behavior/
+ * Counter.ts): the keys add up; cities and greeneries are everyone's unless `all` is false; tags are ours, plus
+ * the rivals' with `all`, or theirs alone with `others`. The card's own tags are already in `S.tags`. Rivals'
+ * tags are as the view showed them.
+ */
 function cnt(S, x, self) {
   if (x == null) return 0;
   if (typeof x === 'number') return x;
-  const each = x.each ?? 1, per = x.per ?? 1;
-  let n;
-  if (x.tag !== undefined && !x.all && !x.others) n = [].concat(x.tag).reduce((t, tag) => t + (S.tags[tag] || 0), 0);
-  else if (x.resourcesHere !== undefined) n = S.res[self] || 0;
-  else if (x.cities !== undefined && x.colonies === undefined && x.greeneries === undefined) n = x.all ? S.citiesAll : S.cities;
-  else if (x.colonies !== undefined && x.tag === undefined && x.cities === undefined) n = x.all ? S.coloniesAll : S.coloniesMine;
-  else if (x.floaters !== undefined) n = S.tableau.reduce((t, c) => t + ((cardOf(c) || {}).resourceType === 'Floater' ? S.res[c] || 0 : 0), 0);
-  if (n === undefined) { S.notes.add(`${self}: a count the rollout cannot evaluate is taken as 0`); return 0; }
+  const each = x.each ?? 1, per = x.per ?? 1, mine = x.all === false;
+  let n = 0, known = false;
+  if (x.cities !== undefined) {
+    known = true;
+    const all = mine ? S.cities : S.citiesAll, off = mine ? S.citiesOff : S.citiesOffAll;
+    n += x.cities.where === 'onmars' ? all - off : x.cities.where === 'offmars' ? off : all;
+  }
+  if (x.greeneries !== undefined) { known = true; n += mine ? S.greeneries : S.greeneriesAll; }
+  if (x.oceans !== undefined && x.nextToThis === undefined) { known = true; n += S.G.oceans; }
+  if (x.floaters !== undefined) { known = true; n += S.tableau.reduce((t, c) => t + ((cardOf(c) || {}).resourceType === 'Floater' ? S.res[c] || 0 : 0), 0); }
+  if (x.tag !== undefined) {
+    known = true;
+    for (const tag of [].concat(x.tag)) n += (x.others ? 0 : S.tags[tag] || 0) + (x.all || x.others ? S.othersTags[tag] || 0 : 0);
+  }
+  if (x.resourcesHere !== undefined) { known = true; n += S.res[self] || 0; }
+  if (x.colonies !== undefined) { known = true; n += x.all ? S.coloniesAll : S.coloniesMine; }
+  if (!known || x.nextToThis !== undefined) { S.notes.add(`${self}: a count the rollout cannot evaluate is taken as 0`); return 0; }
   return Math.floor(n / per) * each;
 }
 
@@ -372,11 +417,12 @@ function addResources(S, self, a) {
   if (!n) return;
   if (a.to === 'self') { S.res[self] = (S.res[self] || 0) + n; return; }
   const hosts = S.tableau.filter((c) => { const d = cardOf(c); return d && d.resourceType && (!a.type || d.resourceType === a.type) && (!a.tag || (d.tags || []).includes(a.tag)); });
+  // Most VP gained now; between equals, the host that scores most per resource.
   let best, gain = -1;
   for (const h of hosts) {
-    const before = cardVp(S, h);
+    const before = cardVp(S, h), vp = cardOf(h).victoryPoints;
     S.res[h] = (S.res[h] || 0) + n;
-    const d = cardVp(S, h) - before;
+    const d = cardVp(S, h) - before + (vp && vp.resourcesHere !== undefined ? 0.01 * (vp.each ?? 1) / (vp.per ?? 1) : 0);
     S.res[h] -= n;
     if (d > gain) { best = h; gain = d; }
   }
@@ -402,7 +448,8 @@ function applyEffect(S, e, self, isAction) {
     } else if (k === 'resourcesHere') {
       if ((S.res[self] || 0) < sp[k]) return `needs ${sp[k]} resource${sp[k] > 1 ? 's' : ''} on it (has ${S.res[self] || 0})`;
       S.res[self] -= sp[k];
-    } else return `its cost (${k}) is not modelled`;
+    } else if (k === 'cards') S.notes.add(`${self}: the card(s) it discards are not taken from the hand`);
+    else return `its cost (${k}) is not modelled`;
   }
   if (e.removeResources && isAction) {
     const r = e.removeResources;
@@ -433,7 +480,7 @@ function applyEffect(S, e, self, isAction) {
   if (e.colonies) {
     if (e.colonies.addTradeFleet) S.fleets += e.colonies.addTradeFleet;
     if (e.colonies.tradeDiscount) S.tradeDiscount += e.colonies.tradeDiscount;
-    if (e.colonies.buildColony) S.notes.add(`${self}: the colony it builds is not placed (name it with "sp colony <name>" to price one)`);
+    if (e.colonies.buildColony) { S.coloniesMine++; S.coloniesAll++; S.notes.add(`${self}: the colony it builds is counted but not placed on a tile (no build bonus, no trade bonus)`); }
   }
   if (e.drawCards) S.notes.add('cards drawn by effects are not modelled');
   if (e.standardResource || (e.tile && !['CAPITAL', 'OCEAN_CITY'].includes(e.tile.type))) S.notes.add(`${self}: part of its effect is not modelled`);
@@ -497,6 +544,7 @@ function playCard(S, item) {
     if (!r.S) return fail(r.why);
     N = r.S;
     if (c.customLevel === 'effect' && !c.patched) N.notes.add(`${name}: hand-written card, only its printed production, resources and VP are counted`);
+    if (item.colony && N.col[item.colony]) { const col = N.col[item.colony]; col.count++; col.mine++; col.track = Math.max(col.track, col.count); if (COLONY[item.colony] && COLONY[item.colony].build) applyEffect(N, COLONY[item.colony].build, name); }
     if (c.victoryPoints === 'special' || (c.victoryPoints && c.victoryPoints.nextToThis !== undefined)) N.notes.add(`${name}: its VP rule is not modelled (counted as 0)`);
   }
   if (name === 'Standard Technology') N.rebateSp = 3;
@@ -562,14 +610,14 @@ function trade(S, item) {
   if (!col || !col.active) return fail('no such colony tile in play', {never: true});
   if (S.fleets - S.trades < 1) return fail('no trade fleet left this generation');
   if (col.busy) return fail('another fleet is on that colony this generation');
-  if (!def || !def.trade) return fail('this colony pays cards or production: not modelled', {never: true});
   const fees = [{res: 'energy', n: 3}, {res: 'titanium', n: 3}, {res: 'megacredits', n: 9}].map((f) => ({...f, n: Math.max(0, f.n - S.tradeDiscount)}));
   const fee = item.fee ? fees.find((f) => f.res === item.fee) : fees.find((f) => S.stock[f.res] >= f.n);
   if (!fee || S.stock[fee.res] < fee.n) return fail(`cannot pay the fee (${fee ? `${fee.n} ${fee.res}` : '3 energy, 3 titanium or 9 M€'})`, {short: fee ? fee.n - S.stock[fee.res] : undefined});
-  const N = cloneS(S), c = N.col[item.name], q = def.trade[Math.min(6, c.track)] || 0;
+  const N = cloneS(S), c = N.col[item.name], q = def && def.trade ? def.trade[Math.min(6, c.track)] || 0 : 0;
   N.stock[fee.res] -= fee.n;
   N.trades++; c.busy = true;
-  if (def.res) N.stock[def.res] += q + c.mine * (def.bonus || 0);
+  if (!def || !def.trade) N.notes.add(`trade with ${item.name}: the fee is paid, what it brings (cards or production) is not counted`);
+  else if (def.res) N.stock[def.res] += q + c.mine * (def.bonus || 0);
   else addResources(N, 'trade', {type: def.card, count: q + c.mine * (def.cardBonus || 0), to: 'any'});
   c.track = c.count;
   return {ok: true, S: N, pay: {[fee.res]: fee.n}, feeEq: fee.res === 'megacredits' ? fee.n : fee.res === 'titanium' ? fee.n * S.tv : fee.n};
@@ -875,7 +923,7 @@ function rollout(view, plan, opts = {}) {
   for (const [g, items] of Object.entries(P.gens)) if (Number(g) < gen0) queue.push(...items.map((item) => ({item, planned: Number(g)})));
   const failedOnce = new Map();
   for (let gen = gen0; gen <= S.lastGen; gen++) {
-    const row = {gen, cashBefore: S.stock.megacredits, stockBefore: {...S.stock}, income: S.prod.megacredits + S.tr, plays: [], failed: [], fill: []};
+    const row = {gen, cashBefore: S.stock.megacredits, stockBefore: {...S.stock}, prodBefore: {...S.prod}, trBefore: S.tr, income: S.prod.megacredits + S.tr, plays: [], failed: [], fill: []};
     const due = [...queue, ...((P.gens[gen] || []).map((item) => ({item, planned: gen})))];
     queue = [];
     const make = (item, planned, auto) => {

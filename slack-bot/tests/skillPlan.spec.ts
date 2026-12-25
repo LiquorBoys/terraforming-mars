@@ -36,7 +36,7 @@ function view(setup: Setup = {}): View {
     game: {generation: 8, phase: 'research', spectatorId: 's-test', temperature: 8, oxygenLevel: 14, oceans: 8, venusScaleLevel: undefined, spaces: [], milestones: [], awards: [],
       colonies: [], passedPlayers: [], gameOptions: {boardName: 'Tharsis', expansions: {venus: false}}, ...setup.game}};
 }
-const RAW = {lastGen: 9, fill: false, sensitivity: false};
+const RAW = {lastGen: 9, fill: false, sensitivity: false, means: false};
 
 describe('rollout: a two-generation plan with a production card and a standard project', () => {
   // Generation 8 of 9. 30 M€, M€ production 5, TR 25. Temperature -10 (9 steps left), oxygen 10 (4), oceans 5 (4).

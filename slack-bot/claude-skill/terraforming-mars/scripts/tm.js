@@ -715,6 +715,8 @@ State:
                                 status. With cards: what in the remaining pool links to them (draft/hunt checks).
   seats                         list seats (when available)
   plan                          path + contents of this seat's game plan file (cache/plans/)
+  price-plan [name] [--compare A B] [--last N]  the plan file's \`\`\`plan block rolled out to the forecast last generation
+  buy-advice ["Card"...] [--corp "X"] [--prelude "Y"]  which of the offered cards to buy (default: the pending purchase)
   ma                            this game's milestones/awards with descriptions + scores
   stocks                        every stockpile with its VP sink (flags NO SINK, 8+ plants)
   table                         projected final VP of every player with the arithmetic, who we are racing, one read per rival
@@ -1143,6 +1145,8 @@ ${fs.readFileSync(f, 'utf8')}` :
 (no plan yet — write one with the Write tool; see SKILL.md "Game plan")`;
         break;
       }
+      case 'price-plan': try { const f = path.join(CACHE, 'plans', `${T.v.game.spectatorId}-${T.v.thisPlayer.color}.md`), r = require('./plan.js').pricePlan(T.v, fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '', a, {db: T.db}); out = r.text; for (const rec of r.records) fs.appendFileSync(path.join(CACHE, 'forecasts.jsonl'), JSON.stringify({at: new Date().toISOString(), ...rec}) + '\n'); } catch (e) { out = `PRICE-PLAN failed: ${e.message}`; } break; // the plan file's block rolled out to the forecast end; each prediction is logged
+      case 'buy-advice': try { const f = path.join(CACHE, 'plans', `${T.v.game.spectatorId}-${T.v.thisPlayer.color}.md`); out = require('./plan.js').buyAdviceCommand(T.v, a, {db: T.db, planText: fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''}).text; } catch (e) { out = `BUY-ADVICE failed: ${e.message}`; } break; // which of the offered cards to buy
       case 'refreshdb': out = await T.loadDb(true); break;
       case 'wait': out = await T.wait(Number(a[0] || 540)); break;
       case 'play': out = await T.play(a[0], J(a[1])); break;
