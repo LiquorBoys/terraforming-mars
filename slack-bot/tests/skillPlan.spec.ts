@@ -267,6 +267,81 @@ describe('rollout: the production phase, tiles, tracks, actions, milestones, tra
   });
 });
 
+describe('rollout: the end of the game, awards, the server\'s own prices', () => {
+  it('places a last greenery from the plants of the final production when the solver is off', () => {
+    // 5 plants and 3 plant production: 8 after the last production, one greenery, no city of ours beside it.
+    const r = P.rollout(view({game: {generation: 9}, me: {plants: 5, plantProduction: 3}}), {gens: {}}, RAW);
+    expect(r.bySource).toMatchObject({greenery: 1, city: 0, terraformRating: 20});
+    expect(r.vp).toBe(21);
+  });
+
+  it('funds awards at 8 then 14 M€ and scores them on the standings shown', () => {
+    // Banker: we lead alone, 5 VP. Scientist: red leads, we are second of three, 2 VP. 22 M€ for 7 VP.
+    const awards = [{name: 'Banker', scores: [{color: 'orange', score: 9}, {color: 'red', score: 5}, {color: 'blue', score: 1}]},
+      {name: 'Scientist', scores: [{color: 'orange', score: 3}, {color: 'red', score: 6}, {color: 'blue', score: 1}]}];
+    const r = P.rollout(view({game: {generation: 9, awards}, me: {megacredits: 30}}), {gens: {9: ['fund Banker', 'fund scientist']}}, RAW);
+    expect(r.plays.map((p: Any) => [p.label, p.paid, p.vp])).toEqual([['fund Banker', 8, 5], ['fund Scientist', 14, 2]]);
+    expect(r.bySource.awards).toBe(7);
+    expect(r.left.megacredits).toBe(8);
+  });
+
+  it('takes the server\'s price for a hand card over its own reading of the discounts', () => {
+    // The view prices Sponsors at 4 (a discount the data does not carry); the printed 6 is not charged.
+    const r = P.rollout(view({game: {generation: 9}, me: {megacredits: 10}, hand: [['Sponsors', 4]]}), {gens: {9: ['Sponsors']}}, RAW);
+    expect(r.left.megacredits).toBe(6);
+  });
+});
+
+describe('rollout: sets and fractions', () => {
+  it('converts only complete sets: 7 heat and 7 plants buy nothing', () => {
+    const r = P.rollout(view({game: {generation: 9, temperature: 0, oxygenLevel: 10}, me: {heat: 7, plants: 7}}), {gens: {9: ['convert heat', 'convert plants']}}, RAW);
+    expect(r.plays).toEqual([]);
+    expect(r.gens[0].failed.map((f: Any) => [f.label, f.short])).toEqual([['convert heat', 1], ['convert plants', 1]]);
+    expect(r.vp).toBe(20);
+  });
+
+  it('scores a card that pays 1 VP per 2 resources in whole VP', () => {
+    // Tardigrades: 1 VP per 4 microbes, action: add 1 microbe. 3 microbes (0 VP so far); a use in gen 8 makes 4 (1 VP), one in gen 9 makes 5 (still 1).
+    const v = view({tableau: [['Tardigrades', 3]], me: {victoryPointsBreakdown: {terraformRating: 20, milestones: 0, awards: 0, greenery: 0, city: 0, victoryPoints: 0, total: 20}}});
+    const r = P.rollout(v, {gens: {8: ['action Tardigrades'], 9: ['action Tardigrades']}}, RAW);
+    expect(r.plays.map((p: Any) => p.vp)).toEqual([1, 0]);
+    expect(r.bySource.victoryPoints).toBe(1);
+  });
+});
+
+describe('rollout: what the board and the rivals add, as league means', () => {
+  it('pays the mean placement bonuses in whole units as they accumulate, and a share of a rival greenery per new city', () => {
+    // Last generation, 100 M€, oxygen at its maximum. A city (25), then two greeneries (23 each): 29 M€ left before bonuses.
+    // Each tile: 1.15 M€ for oceans beside it -> 1.15, 2.30, 3.45: 1 M€ each time (3 in all). Land bonuses per tile:
+    // 0.55 plants -> 0.55, 1.10, 1.65: one plant, with the second tile; 0.22 steel and 0.14 titanium never reach 1.
+    // City VP: the two greeneries go beside the new city (2), plus 0.71 of a rival greenery, rounded: 3.
+    const r = P.rollout(view({game: {generation: 9}, me: {megacredits: 100}}), {gens: {9: ['sp city', 'sp greenery', 'sp greenery']}}, {lastGen: 9, fill: false, sensitivity: false});
+    expect(r.left).toMatchObject({megacredits: 32, plants: 1, steel: 0, titanium: 0});
+    expect(r.bySource).toMatchObject({greenery: 2, city: 3, terraformRating: 20});
+    expect(r.plays.map((p: Any) => p.vp)).toEqual([1, 2, 2]);
+    const bare = P.rollout(view({game: {generation: 9}, me: {megacredits: 100}}), {gens: {9: ['sp city', 'sp greenery', 'sp greenery']}}, RAW);
+    expect(bare.left).toMatchObject({megacredits: 29, plants: 0});
+    expect(bare.bySource.city).toBe(2);
+  });
+
+  it('counts rivals\' tags as the view shows them, the way the engine counts', () => {
+    // Toll Station (12 M€, space): +1 M€ production per space tag the OTHER players have: red 3 + blue 2 = 5; ours do not count.
+    // Galilean Waystation (15 M€, space): +1 per Jovian tag of ALL players: ours 2 + red 1 = 3.
+    const v = view({game: {generation: 9}, me: {megacredits: 27, tags: {space: 4, jovian: 2}}, hand: [['Toll Station', 12], ['Galilean Waystation', 15]]});
+    v.players[1].tags = {space: 3, jovian: 1};
+    v.players[2].tags = {space: 2};
+    const r = P.rollout(v, {gens: {9: ['Toll Station', 'Galilean Waystation']}}, RAW);
+    expect(r.gens[0].production.megacredits).toBe(8);
+  });
+
+  it('pays the fee of a trade whose income it cannot count, and says so', () => {
+    const col = [{name: 'Pluto', trackPosition: 2, colonies: [], isActive: true}];
+    const r = P.rollout(view({game: {generation: 9, colonies: col}, me: {megacredits: 10}}), {gens: {9: ['trade Pluto']}}, RAW);
+    expect(r.left.megacredits).toBe(1);
+    expect(r.notes.join(' ')).toMatch(/trade with Pluto: the fee is paid/);
+  });
+});
+
 describe('compare', () => {
   it('rolls two plans out side by side and says where they part', () => {
     const v = view({me: {megacredits: 30, megacreditProduction: 5, terraformRating: 25}, hand: [['Sponsors', 6]], game: {temperature: -10, oxygenLevel: 10, oceans: 5}});
@@ -317,6 +392,17 @@ describe('buyAdvice: the purchase as a knapsack', () => {
     expect(text.split('\n')[0]).toBe('BUY ADVICE gen 8 (20 M€, last gen 9): BUY 2 of 3: Earth Office, Micro-Mills -> worth +25 M€ now (+2.1 VP) after the 6 M€');
     expect(text).toContain('NOT Sabotage (-14): playable in gen 9, but only by displacing Asteroid (gen 8 -> 9)');
     expect(text.split('\n').length).toBeLessThanOrEqual(15);
+  });
+
+  it('waits with a card that gains by waiting, and discounts what is played later to today\'s money', () => {
+    // Generation 5 of 9: money held now is worth 1.15^2 = 1.3225 of the last generation's, next generation 1.15.
+    // Sponsors is worth 2 if played now and 10 from generation 6 on. Now: 2 against 10 x 1.15 / 1.3225 = 8.7 by waiting: wait.
+    // In gen 6: 10 against 10 x 1 / 1.15 = 8.7 by waiting again: play. In today's money 8.7; less the 3 M€ to buy: 5.7.
+    // A VP now costs 12 / 1.3225 = 9.07 M€: 5.7 M€ is 0.6 VP.
+    const a = P.buyAdvice(view({game: {generation: 5, temperature: -10}, me: {megacredits: 20}}), ['Sponsors'], {lastGen: 9, worth: (_n: string, gen: number) => (gen === 5 ? 2 : 10)});
+    expect(a.best.buy).toEqual(['Sponsors']);
+    expect(a.best.schedule).toEqual([{name: 'Sponsors', gen: 6, worth: 8.7, bought: true}]);
+    expect(a.best).toMatchObject({worth: 5.7, vpEq: 0.6});
   });
 
   it('only tries the subsets the cash can buy', () => {
