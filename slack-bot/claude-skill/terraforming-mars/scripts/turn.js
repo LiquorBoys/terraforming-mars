@@ -39,10 +39,12 @@ const WEIGHTS = {
   // one slot left), when a rival is one step from it, and otherwise. Defaults from the audits: two milestones
   // were lost to a rival's very next turn.
   milestoneKeep: {rivalReady: 0.1, rivalNear: 0.5, clear: 0.85},
-  // Chance an award lead that "holds" by endgame.js's verdict pays in the end, and the chance the slot and the
-  // price are still there next generation with one slot left and with more.
+  // Chance an award lead that "holds" by endgame.js's verdict pays in the end, and the chance a slot is still
+  // free next generation: when the rivals who lead an unfunded award of their own and can pay for it outnumber
+  // the slots left, when they are as many, and when slots are to spare. In the lab's bot games seats that
+  // waited lost about one VP a game in awards to seats that funded as soon as they led.
   awardHold: 0.85,
-  awardKeep: {lastSlot: 0.3, open: 0.9},
+  awardKeep: {taken: 0.25, contested: 0.6, open: 0.9},
   // A card that cannot be played yet takes part in next generation's budget when value.js expects it playable
   // within this many generations.
   laterDelay: 1.2,
@@ -230,10 +232,17 @@ function candidates(view, db, effects, ctx, W, M = V) {
   // Awards endgame.js would fund.
   let awards = [];
   try { awards = E.awardVp(view); } catch { /* no verdicts: no award items */ }
+  const price = awards.length ? awards[0].price : 0, slotsLeft = awards.length ? awards[0].slotsLeft : 0;
+  const wanting = new Set((game.awards || []).filter((x) => !x.color && !x.playerName && (x.scores || []).length).map((x) => {
+    const top = [...x.scores].sort((a, b) => b.score - a.score);
+    return top[0].color !== me && top[0].score > 0 && (top.length < 2 || top[0].score > top[1].score) ? top[0].color : undefined;
+  }).filter((c) => c && (rivals.find((o) => o.color === c) || {megacredits: 0}).megacredits >= price)).size;
+  const slotKeep = slotsLeft - wanting >= 1 ? W.awardKeep.open : slotsLeft - wanting === 0 ? W.awardKeep.contested : W.awardKeep.taken;
   for (const a of awards.filter((x) => x.verdict === 'fund')) {
     const worth = (u) => (a.mine - a.rivalVp) * u.vp * W.awardHold - a.price;
     add({id: `aw:${a.name}`, kind: 'award', what: `fund ${a.name}`, cash: a.price, now: () => ({value: worth(U) + a.price, net: worth(U)}),
-      later: () => worth(U1) * ratio * (a.slotsLeft <= 1 ? W.awardKeep.lastSlot : W.awardKeep.open), first: a.slotsLeft <= 1 ? 'last award slot' : undefined});
+      later: () => worth(U1) * ratio * slotKeep,
+      first: slotKeep < W.awardKeep.open ? `${slotsLeft} award slot(s) left and ${wanting} rival(s) lead an award they can fund` : undefined});
   }
 
   // Standard projects, at the model's unit prices; they are there next generation too.

@@ -171,6 +171,39 @@ describe('the plays of a generation (skill script turn.js)', () => {
     });
   });
 
+  describe('awards', () => {
+    // Orange leads Banker 12 to 4: by endgame.js's verdict the lead holds. Funding nets (5 - 2) VP x 9 x 0.85 - 8 = +15.
+    const banker = {name: 'Banker', scores: [{color: 'orange', score: 12}, {color: 'red', score: 4}, {color: 'blue', score: 1}]};
+    const miner = (red: number) => ({name: 'Miner', scores: [{color: 'orange', score: 0}, {color: 'red', score: red}, {color: 'blue', score: 0}]});
+    const taken = (name: string) => ({name, color: 'blue', playerName: 'blue', scores: []});
+    const game = (awards: Array<Record<string, unknown>>, redCash: number) => {
+      const v = view({megacredits: 20, hand: ['Marginal']});
+      v.game.awards = awards;
+      v.players[1]!.megacredits = redCash;
+      (v.waitingFor as {options: Array<unknown>}).options.push({type: 'or', title: 'Fund an award (20 M€)', options: [{type: 'option', title: 'Banker'}, {type: 'option', title: 'Miner'}]});
+      return v;
+    };
+
+    it('funds the award first when a rival who leads another can pay for the last slot', () => {
+      // One slot left at 20 M€ and red, with 25 M€, leads Miner. Funding nets 3 x 9 x 0.85 - 20 = +2.95; next
+      // generation the slot is there one time in four: 2.95 x 0.8696 x 0.25 = 0.6. Marginal (+4, 10 M€) cannot
+      // be paid for as well, and comes down next generation for 4 x 0.7826 = 3.1: 6.1 in all, against 4 + 0.6.
+      const r = T.turn(game([banker, miner(5), taken('Thermalist'), taken('Landlord')], 25), undefined, effects, {model, weights: {holdMargin: 0}});
+      expect(ids(r)).toEqual(['aw:Banker']);
+      expect(r.plays[0]!.first).toBe('1 award slot(s) left and 1 rival(s) lead an award they can fund');
+      expect(r.plays[0]!.net).toBeCloseTo(2.95, 0); // 22.95 - 20, shown to one decimal
+      expect(r.later).toBe(3.1);
+    });
+
+    it('plays the card and leaves the award for later when nobody else wants the slot', () => {
+      // Red leads nothing: the slot is there next generation nine times in ten, 2.95 x 0.8696 x 0.9 = 2.3,
+      // so Marginal now and the award next generation is 4 + 2.3 = 6.3, against 2.95 + 3.1 = 6.1.
+      const r = T.turn(game([banker, miner(0), taken('Thermalist'), taken('Landlord')], 25), undefined, effects, {model, weights: {holdMargin: 0}});
+      expect(ids(r)).toEqual(['card:Marginal']);
+      expect(r.held).toEqual([expect.objectContaining({id: 'aw:Banker', planned: true})]);
+    });
+  });
+
   describe('cash kept for next generation', () => {
     it('leaves a cheap card that nets +3 unplayed when its 6 M€ are what next generation is short of', () => {
       // 14 M€, income 28. Big Later (40 M€, +25) cannot be played yet and will be next generation.
