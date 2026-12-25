@@ -484,12 +484,15 @@ function countForecast(view, count, opts = {}) {
   const costPerCard = (poolCards.length ? poolCards.reduce((sum, n) => sum + costOf(n), 0) / poolCards.length : 0) + cardCost;
 
   // What the player already holds or is being offered (the viewer only): played first, at no supply risk.
+  // `opts.exempt` names held cards whose cost the caller accounts for itself (a thesis's own payers): they are
+  // played whatever the line's budget says. The rest are paid for from the line's budget, most units first.
+  const exempt = new Set(opts.exempt || []);
   const heldNames = [];
   let heldCost = 0;
   if (isMe && !opts.ignoreHeld) {
     const add = (list, buy, limit = Infinity) => {
-      const with_ = list.filter((n) => unitsOf(n, count) > 0 && !heldNames.includes(n)).sort((a, b) => unitsOf(b, count) - unitsOf(a, count)).slice(0, limit);
-      for (const n of with_) { heldNames.push(n); heldCost += (PROJECT.has(db()[n]?.type) ? costOf(n) + (buy ? cardCost : 0) : 0); }
+      const with_ = list.filter((n) => unitsOf(n, count) > 0 && !heldNames.includes(n)).sort((x, y) => unitsOf(y, count) - unitsOf(x, count)).slice(0, limit);
+      for (const n of with_) { heldNames.push(n); if (!exempt.has(n)) heldCost += (PROJECT.has(db()[n]?.type) ? costOf(n) + (buy ? cardCost : 0) : 0); }
     };
     add(s.reach.hand, false); add(s.reach.drafted, true); add(s.reach.buying, true); add(s.reach.projects, true);
     add(s.reach.pack, true, 1); // one card from the pack in front of us
@@ -497,6 +500,9 @@ function countForecast(view, count, opts = {}) {
     add(s.reach.preludes, false, 2);
   }
   const heldUnits = heldNames.reduce((sum, n) => sum + unitsOf(n, count), 0);
+  const free = heldNames.filter((n) => exempt.has(n)), paid = heldNames.filter((n) => !exempt.has(n));
+  const freeUnits = free.reduce((sum, n) => sum + unitsOf(n, count), 0);
+  const paidUnitsOf = (k) => paid.slice(0, k).reduce((sum, n) => sum + unitsOf(n, count), 0);
 
   // Supply: this generation's remaining packs, then one draft per generation left.
   const dep = depletionFor(count, opts);
@@ -532,54 +538,50 @@ function countForecast(view, count, opts = {}) {
     return budgetShare * (h.megacredits + Math.min(h.titanium, spaceShare * demand) + Math.min(h.steel, buildingShare * demand));
   };
   // Cards affordable with `b` M€: the held ones first (at their own cost), then pool cards at the mean cost.
-  const affordable = (b) => (b >= heldCost ? heldNames.length + (b - heldCost) / costPerCard : heldCost > 0 ? heldNames.length * b / heldCost : heldNames.length);
+  const affordable = (b) => (b >= heldCost ? paid.length + (b - heldCost) / costPerCard : heldCost > 0 ? paid.length * b / heldCost : paid.length);
 
-  // Distribution at the end: the supply after floor and ceil of the generations left, mixed; capped by budget.
+  // The distribution after generation index i (0: this generation): the cards taken by then, capped by what the
+  // line's budget has bought by then, then turned into units.
   const at = (i) => sup.after[Math.min(i, sup.after.length - 1)];
+  const distAt = (i) => {
+    const taken = at(i);
+    const cap = affordable(lineBudget(i, heldCost + meanOf(taken) * costPerCard));
+    const lo = Math.floor(cap + 1e-9), w = cap - lo;
+    const cardsD = [];
+    taken.forEach((q, a) => {
+      if (!q) return;
+      for (const [c, weight] of [[lo, 1 - w], [lo + 1, w]]) {
+        if (weight <= 0) continue;
+        const k = Math.min(paid.length + a, c);
+        cardsD[k] = (cardsD[k] || 0) + q * weight;
+      }
+    });
+    // Units: held cards carry their own; a pool card one, or two with chance `two`.
+    const unitsD = [];
+    cardsD.forEach((q, k) => {
+      if (!q) return;
+      const fromHeld = paidUnitsOf(Math.min(k, paid.length)), extra = Math.max(0, k - paid.length);
+      for (let d = 0; d <= extra; d++) {
+        const pd = choose(extra, d) * Math.pow(two, d) * Math.pow(1 - two, extra - d);
+        if (pd === 0) continue;
+        const u = now + freeUnits + fromHeld + extra + d;
+        unitsD[u] = (unitsD[u] || 0) + q * pd;
+      }
+    });
+    return {cards: Array.from(cardsD, (q) => q || 0), units: Array.from(unitsD, (q) => q || 0), cap, wanted: paid.length + meanOf(taken)};
+  };
+  // At the end: the generations left are rarely whole, so the two nearest are mixed.
   const iLo = Math.floor(s.gensLeft + 1e-9), iHi = drafts;
-  const supplyEnd = mix(at(iLo), at(iHi), frac); // cards taken from future packs
-  const supplyCards = meanOf(supplyEnd);
+  const lo = distAt(iLo), hi = distAt(iHi);
+  const unitsDist = mix(lo.units, hi.units, frac), cardsDist = mix(lo.cards, hi.cards, frac);
+  const supplyCards = meanOf(mix(at(iLo), at(iHi), frac)); // cards taken from the packs still to come
   const demandEnd = heldCost + supplyCards * costPerCard;
   const budgetEnd = lineBudget(iHi, demandEnd);
-  const cap = affordable(budgetEnd); // cards in all, held included
-  const capLo = Math.floor(cap + 1e-9), capW = cap - capLo;
-  // cards played in all = min(held + taken, cap); then units.
-  const cardsDist = [];
-  supplyEnd.forEach((q, a) => {
-    if (!q) return;
-    const want = heldNames.length + a;
-    for (const [c, w] of [[capLo, 1 - capW], [capLo + 1, capW]]) {
-      if (w <= 0) continue;
-      const k = Math.min(want, c);
-      cardsDist[k] = (cardsDist[k] || 0) + q * w;
-    }
-  });
-  for (let k = 0; k < cardsDist.length; k++) cardsDist[k] = cardsDist[k] || 0;
-  // Units: held cards carry their own units (in play order: most units first); pool cards 1, or 2 with chance `two`.
-  const heldUnitsOf = (k) => heldNames.slice(0, k).reduce((sum, n) => sum + unitsOf(n, count), 0);
-  const unitsDist = [];
-  cardsDist.forEach((q, k) => {
-    if (!q) return;
-    const fromHeld = heldUnitsOf(Math.min(k, heldNames.length)), extra = Math.max(0, k - heldNames.length);
-    for (let d = 0; d <= extra; d++) {
-      const pd = choose(extra, d) * Math.pow(two, d) * Math.pow(1 - two, extra - d);
-      if (pd === 0) continue;
-      const u = now + fromHeld + extra + d;
-      unitsDist[u] = (unitsDist[u] || 0) + q * pd;
-    }
-  });
-  for (let k = 0; k < unitsDist.length; k++) unitsDist[k] = unitsDist[k] || 0;
-
-  // The path: expected count at the end of each generation from this one on (mean-field in the budget cap).
+  const cap = hi.cap; // cards the line's budget buys in all (exempt cards apart)
   const byGeneration = [];
   for (let i = 0; i <= drafts; i++) {
-    const taken = meanOf(at(i));
-    const want = heldNames.length + taken;
-    const can = affordable(lineBudget(i, heldCost + taken * costPerCard));
-    const cards = Math.min(want, can);
-    const fromHeld = Math.min(cards, heldNames.length);
-    const heldPart = heldNames.length ? heldUnits * fromHeld / heldNames.length : 0;
-    byGeneration.push({generation: s.generation + i, mean: now + heldPart + Math.max(0, cards - heldNames.length) * unitsPerCard, cards, budgetBinds: can < want - 1e-9});
+    const d = distAt(i);
+    byGeneration.push({generation: s.generation + i, mean: meanOf(d.units), cards: free.length + meanOf(d.cards), budgetBinds: d.cap < d.wanted - 1e-9, dist: d.units.map(round4)});
   }
 
   // Not trying: the cards the player plays anyway are a random draw, thinned.
@@ -609,17 +611,20 @@ function countForecast(view, count, opts = {}) {
   if (!baseDist.length) baseDist[now + keptUnits] = 1;
 
   const supplyUnits = heldUnits + supplyCards * unitsPerCard; // what the supply allows beyond the count now
-  const budgetUnits = Math.min(cap, heldNames.length) / Math.max(1, heldNames.length) * heldUnits + Math.max(0, cap - heldNames.length) * unitsPerCard;
+  const budgetUnits = freeUnits + paidUnitsOf(Math.min(Math.floor(cap + 1e-9), paid.length)) + Math.max(0, cap - paid.length) * unitsPerCard;
+  const bought = Math.max(0, meanOf(cardsDist) - paid.length); // pool cards the line ends up buying
   const round = (x) => Math.round(x * 100) / 100;
+  const last = have[have.length - 1];
   return {
     ...base, modelled: true,
-    held: {cards: heldNames.length, units: heldUnits, names: heldNames, cost: heldCost, keptWithoutTrying: keeps},
-    pursue: {mean: round(meanOf(unitsDist)), dist: unitsDist.map(round4), atLeast: atLeast(unitsDist).map(round4), byGeneration: byGeneration.map((b) => ({...b, mean: round(b.mean), cards: round(b.cards)})), cards: round(meanOf(cardsDist))},
+    held: {cards: heldNames.length, units: heldUnits, names: heldNames, cost: heldCost, exempt: free, keptWithoutTrying: keeps},
+    pursue: {mean: round(meanOf(unitsDist)), dist: unitsDist.map(round4), atLeast: atLeast(unitsDist).map(round4),
+      byGeneration: byGeneration.map((g) => ({...g, mean: round(g.mean), cards: round(g.cards)})), cards: round(free.length + meanOf(cardsDist))},
     baseline: {mean: round(meanOf(baseDist)), dist: baseDist.map(round4), atLeast: atLeast(baseDist).map(round4), plays, cards: round(keeps.length + (meanOf(baseDist) - now - keptUnits) / Math.max(1, unitsPerCard))},
     supply: {pool, share: round4(share), unitsPerCard: round(unitsPerCard), shownPerGeneration: round(shownPerGeneration), drafts: round(s.gensLeft), thisGeneration: s.now.length,
       depletion: dep, cardsExpected: round(supplyCards), units: round(supplyUnits), notTrying: nt},
-    budget: {share: budgetShare, megacredits: Math.round(have[have.length - 1].megacredits), titanium: Math.round(have[have.length - 1].titanium), steel: Math.round(have[have.length - 1].steel),
-      forLine: Math.round(budgetEnd), costPerCard: round(costPerCard), heldCost, needs: Math.round(Math.min(cap, heldNames.length + supplyCards) >= heldNames.length ? heldCost + (Math.min(cap, heldNames.length + supplyCards) - heldNames.length) * costPerCard : heldCost),
+    budget: {share: budgetShare, megacredits: Math.round(last.megacredits), titanium: Math.round(last.titanium), steel: Math.round(last.steel),
+      forLine: Math.round(budgetEnd), costPerCard: round(costPerCard), heldCost, needs: Math.round(Math.min(heldCost, budgetEnd) + bought * costPerCard),
       wanted: Math.round(demandEnd), cards: round(cap), units: round(budgetUnits)},
     binds: budgetUnits < supplyUnits - 1e-9 ? 'budget' : 'supply',
     assumptions,
@@ -694,9 +699,8 @@ const WHERE_VERB = {hand: 'hold', drafted: 'drafted', offer: 'offered', pack: 'i
  */
 function thesisFor(view, opts = {}) {
   const s = situation(view, opts);
-  const ctx = V.contextFor(view);
-  const W = V.WEIGHTS;
   const j0 = s.gensLeft;
+  const ctx = {...V.contextFor(view), gensLeft: j0, lastGen: s.lastGen};
   const m0 = timeValue(ctx, j0);
   // M€ of generation +i in M€ of now. No chance of never playing is taken off (value.js takes 10% a generation off
   // a card waiting on a requirement): the seat times these plays itself and sees the last generation coming.
@@ -727,7 +731,7 @@ function thesisFor(view, opts = {}) {
   for (const o of view.players) {
     if (o.color === s.me) continue;
     let rctx;
-    try { rctx = V.contextFor(view, o.color); } catch { continue; }
+    try { rctx = {...V.contextFor(view, o.color), gensLeft: j0, lastGen: s.lastGen}; } catch { continue; }
     const mine = payersInReach(view, s, o.color).filter((x) => x.count !== 'resources:self' && x.scope !== 'others');
     const counts = new Map();
     for (const x of mine) { if (!counts.has(x.count)) counts.set(x.count, []); counts.get(x.count).push(x); }
@@ -763,10 +767,10 @@ function buildThesis(view, s, ctx, count, list, {opts, disc, j0}) {
   const bare = {...ctx, tableau: ctx.tableau.filter((n) => !payerNames.includes(n)), hand: ctx.hand.filter((n) => !payerNames.includes(n))};
   const corp = opts.corporation ?? list.find((x) => x.kind === 'corporation' && x.where === 'offer')?.name;
   // Held count cards that pay for themselves with no thesis are played either way.
-  const first = countForecast(view, count, {...opts, corporation: corp, situationKey: opts});
+  const first = countForecast(view, count, {...opts, corporation: corp, exempt: payerNames, situationKey: opts});
   const ownNet = (n) => V.valueCard(n, bare, {buy: !ctx.hand.includes(n)}).net;
   const keeps = first.held.names.filter((n) => !PROJECT.has(db()[n]?.type) || (!payerNames.includes(n) && ownNet(n) >= 0));
-  const f = countForecast(view, count, {...opts, corporation: corp, keeps, situationKey: opts});
+  const f = countForecast(view, count, {...opts, corporation: corp, keeps, exempt: payerNames, situationKey: opts});
   const path = f.pursue.byGeneration;
   const end = f.pursue.mean, without = f.baseline.mean;
   const iEnd = Math.max(0, Math.round(j0));
@@ -784,11 +788,11 @@ function buildThesis(view, s, ctx, count, list, {opts, disc, j0}) {
       const race = milestoneRace(view, s, opts);
       const win = (reachBy) => { let p = 0, prev = 0; for (let i = 0; i <= iEnd; i++) { const r = Math.max(prev, reachBy(i)); p += (r - prev) * race.open(s.generation + i); prev = r; } return p; };
       const endWithout = f.baseline.atLeast[Math.min(10, x.threshold)] ?? 0;
-      const reach = need <= 0 ? 1 : win((i) => approxReach(f, i, need));
+      const reach = need <= 0 ? 1 : win((i) => reachBy(f, i, x.threshold));
       const reachWithout = need <= 0 ? 1 : win((i) => endWithout * (i + 1) / (iEnd + 1));
       const prize = Math.max(0, (W.milestoneVp ?? 5) * V.unitValues(ctx, j0).vp - (W.milestoneCost ?? 8)) * (W.milestoneClaimProb ?? 0.6);
-      row.worth = {pursue: reach * prize, without: reachWithout * prize, reach, reachByEnd: need <= 0 ? 1 : approxReach(f, iEnd, need),
-        perUnit: need <= 0 ? 0 : (win((i) => approxReach(f, i, need - 1)) - reach) * prize};
+      row.worth = {pursue: reach * prize, without: reachWithout * prize, reach, reachByEnd: need <= 0 ? 1 : f.pursue.dist.slice(x.threshold).reduce((a, q) => a + q, 0),
+        perUnit: need <= 0 ? 0 : (win((i) => reachBy(f, i, x.threshold - 1)) - reach) * prize};
       row.threshold = x.threshold; row.race = race.source;
     } else if (x.kind === 'award') {
       const step = (W.awardStepVp ?? 0.3) * V.unitValues(ctx, j0).vp * (x.funded ? 1 : (W.awardUnfundedProb ?? 0.15) / (W.awardFundedProb ?? 0.7));
@@ -879,7 +883,7 @@ function buildThesis(view, s, ctx, count, list, {opts, disc, j0}) {
   for (const r of rows) for (const k of Object.keys(r.worth)) if (typeof r.worth[k] === 'number' && k !== 'playGeneration' && k !== 'by') r.worth[k] = r1(r.worth[k]);
   return {count, label, payers: rows, now: f.now, forecast: f,
     marginal: {perUnit: r1(marginal.perUnit), inModel: r1(marginal.inModel), beyondModel: r1(marginal.beyondModel)},
-    line: {extraCards: r1(extraCards), ownNetPerCard: r1(ownNetPerCard), needs: Math.round(f.budget.needs - f.held.names.filter((n) => payerNames.includes(n)).reduce((sum, n) => sum + (db()[n]?.cost || 0), 0)),
+    line: {extraCards: r1(extraCards), ownNetPerCard: r1(ownNetPerCard), needs: f.budget.needs,
       payersCost: Math.round(cardRows.reduce((sum, r) => sum + r.cost, 0)), have: f.budget.megacredits, haveMetal: f.budget.titanium + f.budget.steel},
     net: {pursue: r1(pursueNet), without: r1(withoutNet), delta: r1(pursueNet - withoutNet)}, failing};
 }
@@ -904,25 +908,11 @@ function milestoneRace(view, s, opts = {}) {
   return {source: 'assumed', open: (gen) => (gen <= now ? 1 : gen <= by ? 1 : Math.pow(0.5, gen - Math.max(by, now)))};
 }
 
-// Chance that `need` more units are in play by generation index i of the forecast's path: the end distribution
-// read at the share of the expected gain that has arrived by then.
-function approxReach(f, i, need) {
-  if (need <= 0) return 1;
-  const gainEnd = f.pursue.mean - f.now;
+// Chance that the count has reached `threshold` by the end of generation index i of the forecast's path.
+function reachBy(f, i, threshold) {
   const path = f.pursue.byGeneration;
-  const gainBy = (path.length ? path[Math.min(i, path.length - 1)].mean : f.now) - f.now;
-  if (gainEnd <= 1e-9) return 0;
-  const shareBy = Math.max(0, Math.min(1, gainBy / gainEnd));
-  // Each unit that arrives by the end has arrived by i with chance shareBy.
-  let p = 0;
-  f.pursue.dist.forEach((q, k) => {
-    const got = k - f.now;
-    if (q <= 0 || got < need) return;
-    let tail = 0;
-    for (let y = need; y <= got; y++) tail += choose(got, y) * Math.pow(shareBy, y) * Math.pow(1 - shareBy, got - y);
-    p += q * tail;
-  });
-  return Math.min(1, p);
+  const dist = path.length ? path[Math.min(i, path.length - 1)].dist : f.pursue.dist;
+  return Math.min(1, dist.slice(Math.max(0, threshold)).reduce((a, q) => a + q, 0));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -945,18 +935,19 @@ function thesisLine(t, s) {
   const limit = f.binds === 'budget' ? `budget binds: ~${f.budget.forLine} M€ free for it buys ${one(f.budget.cards)} cards, ${one(f.held.cards + f.supply.cardsExpected)} on offer` :
     `supply binds; ${one(f.supply.shownPerGeneration)} shown per generation, depletion ${dep.source === 'assumed' ? 'assumed ' : ''}${one(dep.factor * 100) / 100}`;
   let text = `THESIS ${L.name}: ${holds}. ${cap(L.units)} now ${f.now}${f.held.units ? ` (+${f.held.units} held)` : ''}; if pursued expect ${one(f.pursue.mean)} by the end (${limit}), ${one(f.baseline.mean)} if not`;
-  const top = main.find((r) => r.where !== 'play') || main[0];
-  if (top) {
-    const short = top.name.split(' ').length > 1 ? top.name.split(' ').map((w) => w[0]).join('').toUpperCase() : top.name;
-    if (top.worth.playGeneration !== undefined) text += `; ${short} then worth ~${Math.round(top.worth.gross)} played in generation ${top.worth.playGeneration} with ${one(top.worth.countAtPlay)} against ${top.cost}: ${sg(top.worth.pursue - top.cost)} now`;
-    else if (top.where !== 'play') text += `; ${short} then worth ~${Math.round(top.worth.pursue)} against ${top.cost}: ${sg(top.worth.pursue - top.cost)}`;
-    else text += `; ${short} pays ${sg(top.worth.pursue)} more for it`;
+  const short = (n) => (n.split(' ').length > 1 ? n.split(' ').map((w) => w[0]).join('').toUpperCase() : n);
+  const lean = main.slice().sort((x, y) => (y.worth.pursue - y.worth.without) - (x.worth.pursue - x.worth.without));
+  for (const top of lean.slice(0, 2)) {
+    if (top.worth.unaffordable) text += `; ${short(top.name)} cannot be paid for before the end`;
+    else if (top.worth.playGeneration !== undefined) text += `; ${short(top.name)} then worth ~${Math.round(top.worth.gross)} played in generation ${top.worth.playGeneration} with ${one(top.worth.countAtPlay)} against ${top.cost}: ${sg(top.worth.pursue - top.cost)} now`;
+    else if (top.where !== 'play') text += `; ${short(top.name)} then worth ~${Math.round(top.worth.pursue)} against ${top.cost}: ${sg(top.worth.pursue - top.cost)}`;
+    else text += `; ${short(top.name)} pays ${sg(top.worth.pursue)} more for it`;
   }
   for (const r of ms.slice(0, 1)) if (cards.length) text += `; ${r.name} (${r.text}) ${Math.round(r.worth.reach * 100)}% to win the race for a slot (${Math.round(r.worth.reachByEnd * 100)}% to have them by the end)`;
   text += `; each ${L.card} adds ~${sg(t.marginal.beyondModel)} beyond its own net`;
   text += `; needs ~${t.line.needs} M€ of ${L.unit === 'tag' ? 'tag cards' : L.units}, you will have ~${t.line.have}${t.line.haveMetal ? ` +${t.line.haveMetal} in metal` : ''}`;
   text += `; pursue ${sg(t.net.pursue)} against ${sg(t.net.without)}: ${sg(t.net.delta)}.`;
-  const held = main.filter((r) => r.where !== 'play' && r.worth.netWithout !== undefined);
+  const held = lean.filter((r) => r.where !== 'play' && r.worth.netWithout !== undefined);
   if (held.length) {
     const r = held[0];
     text += ` Without it: ${r.worth.netWithout < 0 ? `${r.where === 'hand' ? 'discard' : 'pass'} ${r.name} (net ${sg(r.worth.netWithout)})` : `${r.name} still nets ${sg(r.worth.netWithout)}`}.`;
