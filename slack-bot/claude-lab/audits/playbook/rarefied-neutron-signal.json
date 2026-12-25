@@ -1,0 +1,121 @@
+{
+ "game": {
+  "name": "Rarefied Neutron Signal",
+  "date": "2026-12-06",
+  "generations": 9,
+  "players": 4
+ },
+ "result": {
+  "claudeVp": 70,
+  "rank": 4,
+  "of": 4,
+  "winnerVp": 82
+ },
+ "source": "claude-lab/audits/rarefied-neutron-signal.json and .md (branch seat-lab), audited 2026-12-21 before the playbook existed; converted by hand on 2026-12-24. Decision ids are the original audit's; \"what\" is shortened, and the stronger play, the arithmetic and the log lines are in the original.",
+ "decisions": [
+  {
+   "id": "E1",
+   "kind": "error",
+   "gen": 1,
+   "what": "Kept 2 of 10 starting cards and discarded Giant Space Mirror and Power Supply Consortium while the plan named a tag milestone it held one tag for; blue claimed V. Electrician 16 s before a fourth power tag would have landed.",
+   "principle": "open-milestone-tags",
+   "applies": true,
+   "followed": false,
+   "vp": 5
+  },
+  {
+   "id": "E2",
+   "kind": "error",
+   "gen": 6,
+   "what": "Bought and played House Printing and Urban Decomposers (22 M€) for 1 VP and two production steps where the greenery project on space 28 was 3 VP for 23.",
+   "principle": "greenery-sp-benchmark",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E3",
+   "kind": "error",
+   "gen": 6,
+   "what": "Rotator Impacts bought and played (9 M€) and never activated in gens 6 to 9; Aquifer Pumping used in two of four possible generations.",
+   "principle": "action-cards-used",
+   "applies": true,
+   "followed": false,
+   "vp": 1
+  },
+  {
+   "id": "E4",
+   "kind": "error",
+   "gen": 4,
+   "what": "Took Artificial Lake (unplayable, not bought) and passed Power Infrastructure to blue, who stood at 3 of 4 power tags and claimed V. Electrician two seconds later.",
+   "principle": "draft-receiver",
+   "applies": true,
+   "followed": false,
+   "vp": 2,
+   "vpBasis": "relative"
+  },
+  {
+   "id": "E5",
+   "kind": "error",
+   "gen": 7,
+   "what": "Drafted Magnetic Shield (4 TR for 24 M€) first and did not pay the 3 M€ to keep it; the third power tag it needed arrived the next generation.",
+   "principle": "buy-by-net",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E6",
+   "kind": "error",
+   "gen": 2,
+   "what": "Took Terraforming Ganymede (33 M€, never bought) and passed AI Central and Toll Station; 11 of 24 picks in the game were never bought.",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 2,
+   "vpBasis": "relative"
+  },
+  {
+   "id": "E7",
+   "kind": "error",
+   "gen": 8,
+   "what": "Took Space Mirrors (not bought) over Neutralizer Factory (1 TR for 10 M€ all-in); blue played it for the TR.",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 1,
+   "vpBasis": "relative"
+  },
+  {
+   "id": "E8",
+   "kind": "error",
+   "gen": 9,
+   "what": "Spent the last 23 M€ on Earth Catapult (2 VP) with 7 plants in stock, where the greenery project made two greeneries: 6 VP against 5.",
+   "principle": "endgame-solver",
+   "applies": true,
+   "followed": false,
+   "vp": 1
+  },
+  {
+   "id": "E9",
+   "kind": "error",
+   "gen": 8,
+   "what": "A running autopilot could not be stopped or made to re-read its tree.",
+   "principle": null,
+   "vp": 0,
+   "cause": "tool-failure",
+   "note": "a driver fault, not a decision of the seat: no principle"
+  },
+  {
+   "id": "E10",
+   "kind": "error",
+   "gen": "all",
+   "what": "Draft picks sent 3 to 8 s after each pack; `races` run twice at setup and not again until gen 8, `synergy` and `stocks` never.",
+   "principle": "read-then-act",
+   "applies": true,
+   "followed": false,
+   "vp": null,
+   "vpNote": "not costed separately in the audit: the mechanism behind E1, E4 and E5"
+  }
+ ]
+}
