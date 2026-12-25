@@ -433,6 +433,11 @@ describe('buyAdvice: the purchase as a knapsack', () => {
     const out = P.buyAdviceCommand(view({me: {megacredits: 20}, hand: [['Asteroid', 14]], game: {temperature: -10}, waitingFor: wf}), [], {lastGen: 9, worth});
     expect(out.advice[0]!.best.buy).toEqual(['Earth Office', 'Micro-Mills']);
     expect(P.buyAdviceCommand(view(), []).text).toMatch(/no purchase prompt is pending/);
+    const pack = {type: 'card', title: {message: 'Select a card to keep and pass the rest to ${0}', data: [{type: 2, value: 'blue'}]}, cards: offered.map((name) => ({name}))};
+    const draft = P.buyAdviceCommand(view({me: {megacredits: 20}, hand: [['Asteroid', 14]], game: {temperature: -10}, waitingFor: pack}), [], {lastGen: 9, worth}).text.split('\n');
+    expect(draft[0]).toBe('(a draft pack, not a purchase: priced as if every card of it could be bought)');
+    expect(draft[1]).toMatch(/^BUY ADVICE gen 8/);
+    expect(draft.length).toBeLessThanOrEqual(15);
   });
 });
 

@@ -1319,7 +1319,9 @@ function buyAdviceCommand(view, args = [], opts = {}) {
   if (!offered.length && wf.type === 'card' && Array.isArray(wf.cards)) offered = wf.cards.map((c) => c.name);
   if (!offered.length) return {text: 'BUY ADVICE: no purchase prompt is pending; name the cards: buy-advice "Card A" "Card B"', advice: []};
   const a = buyAdvice(view, offered, {...base, corp: val('--corp')[0], preludes: val('--prelude')});
-  return {text: buyAdviceText(a), advice: [a]};
+  // A draft pick keeps one card of the pack; the advice still says which of them would be worth buying.
+  const draft = wf.type === 'card' && /pass the rest/i.test(titleOf(wf)) && !args.some((x) => !String(x).startsWith('--'));
+  return {text: draft ? `(a draft pack, not a purchase: priced as if every card of it could be bought)\n${buyAdviceText(a).split('\n').slice(0, 14).join('\n')}` : buyAdviceText(a), advice: [a]};
 }
 
 module.exports = {rollout, compare, buyAdvice, parsePlans, parseItem, pricePlan, buyAdviceCommand, forecastRecord, rolloutText, compareText, buyAdviceText,
