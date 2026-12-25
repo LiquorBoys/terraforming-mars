@@ -61,8 +61,9 @@ What that says:
   in 59% of 8,413 seat-generations. Of the plays it kept back that greedy would have made, 70% were because the
   cash went to other plays (usually several cheaper ones in place of the one with the highest net), 15% because
   their cash does more next generation, and almost none because the card itself is worth more later (the 2 M€
-  margin stops that; without it the first 60 deals came out at -0.06 ± 0.74, with one card held five
-  generations running for half a megacredit a generation).
+  margin stops that). Before the margin one card was held five generations running for half a megacredit a
+  generation; the 60 deals played that way came out at -0.06 ± 0.74, which is too few to say the margin is
+  what made the difference.
 - **Awards cost it a point.** `turn` funds an award only on `endgame.js`'s verdict `fund` (a lead that holds
   for the generations left); the advised bot funds on any lead in the last three generations and takes the
   slots. Pricing the slot by how many rivals want one did not change that (-1.02 against -0.99). Funding by the
