@@ -11,6 +11,8 @@
 //
 // `weights.turn` are overrides of turn.js's WEIGHTS. `tempo` defaults to the bot's own tempo bonus, so that both
 // sides of a comparison want the game to end equally fast; `weights.turn.tempo = 0` gives the model's bare prices.
+// `weights.turn.awardsByParent: true` leaves awards to the parent's rule (fund on any lead in the last three
+// generations), which separates what the plan adds from what turn.js's stricter award verdicts cost against bots.
 import {appendFileSync} from 'node:fs';
 import {AdvisedPolicy, SCRIPTS, loadAdvisor} from './policy-advised.mjs';
 
@@ -42,6 +44,11 @@ export class TurnPolicy extends AdvisedPolicy {
       this.gain = (this.gain ?? 0) + (plan.gain ?? 0); this.gens = (this.gens ?? 0) + 1;
       this.counts['turn: gain x10'] = Math.round(this.gain * 10); this.counts['turn: generations'] = this.gens;
       if (plan.cut) this.count('turn: search cut');
+    }
+    if (this.turnWeights.awardsByParent) {
+      const award = moves.filter((m) => m.kind === 'award').map((m) => ({m, v: this.moveValue(m, view)})).sort((a, b) => b.v - a.v)[0];
+      if (award && award.v > 0) { this.count('turn: award by the parent rule'); return award.m; }
+      plan.plays = plan.plays.filter((p) => p.kind !== 'award');
     }
     const steps = plan.plays.map((p) => ({id: p.id, what: p.what, notes: [p.what]}));
     if (this.weights.turn?.diffLog) this.logDifference(plan, moves, view, s);
