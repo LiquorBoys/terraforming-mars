@@ -928,18 +928,18 @@
       "numbers": [
         {
           "name": "cityVpGens",
-          "value": 4,
-          "source": "scripts/value.js WEIGHTS.cityVpGens (a default, not measured)"
+          "value": 2,
+          "source": "scripts/value.js WEIGHTS.cityVpGens (measured: cities placed with 1, 2 and 3 generations to come scored 2.56, 2.50 and 3.00 VP, n 9, 8, 4)"
         },
         {
           "name": "cityVpEarly",
-          "value": 2.2,
-          "source": "scripts/value.js WEIGHTS.cityVpEarly (a default, not measured)"
+          "value": 2.4,
+          "source": "scripts/value.js WEIGHTS.cityVpEarly (measured: 2.42 VP on 33 cities placed by cards with 4 or more generations to come)"
         },
         {
           "name": "cityVpLate",
-          "value": 1.2,
-          "source": "scripts/value.js WEIGHTS.cityVpLate (a default, not measured)"
+          "value": 1.65,
+          "source": "scripts/value.js WEIGHTS.cityVpLate (measured: 1.80 VP on 10 cities placed in the last generation)"
         }
       ],
       "enforcedBy": "`RANKED` at every tile prompt; nothing checks the timing",
