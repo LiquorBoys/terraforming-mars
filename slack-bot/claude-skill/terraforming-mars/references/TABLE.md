@@ -128,6 +128,12 @@ the hit would help instead (pinned in the tests; it did not arise in these games
 
 ## What it assumes
 
+- **When a rival is out of our race** (owner's ruling, 2026-12-25): the judgement that a runaway leader is not worth
+  denying is right, but what counts as runaway is a measured parameter, and in mid-game nothing is settled. A rival
+  is out only with `settledGensLeft` (2) generations left or fewer and a projected gap of at least `runawayGap` (11
+  with one generation left, 16 with two): gaps that size were never overturned in the recorded games (0 of 37 and
+  0 of 19). `node slack-bot/tools/measure-runaway.mjs` prints the table; rerun it as games accumulate and move the
+  two weights by what it shows.
 - **The seat plays for its own finishing position.** That is what "share of our race" measures. It follows
   that a rival far ahead of us is "out of our race" exactly like one far behind, and denying them is worth
   nothing. The audit's costliest draft (a generation of packs to the eventual winner, 8 VP) was in a game the

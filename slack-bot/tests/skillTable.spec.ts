@@ -6,7 +6,7 @@ import {describe, expect, it} from 'vitest';
 // The skill's scripts are plain CommonJS with no build step; load the module the way the driver does.
 type Parts = {money: number; plants: number; heat: number; cards: number; cities: number; ma: number};
 type Row = {color: string; us: boolean; vp: number; projected: number; edge: number; parts: Parts; worth: number; place: number};
-type Race = {us: string; leader: string; rivals: Array<{color: string; gap: number; ahead: number; share: number}>; racing: Array<string>; out: Array<string>};
+type Race = {settled: boolean; runawayGap: number | null; us: string; leader: string; rivals: Array<{color: string; gap: number; ahead: number; share: number}>; racing: Array<string>; out: Array<string>};
 type Forecast = {gensLeft: number; usual: number; spread: number; reliable: boolean; players: Array<Row>; race: Race; lines: Array<string>; text: string};
 type Rival = {color: string; corp?: string; vp: number; projected: number; place: number; gap: number; leader: boolean; share: number;
   engine: Array<{kind: string; what: string; size: number}>; sources: {tr: number; cards: number; tiles: number; milestones: number; awards: number};
@@ -98,7 +98,7 @@ describe('table.js forecast', () => {
       'Next place up: blue, 2 ahead. Taking from a rival counts most against blue (61% of our race), green (39% of our race).');
   });
 
-  it('counts the part of the generation already played, and calls a runaway leader out of our race', () => {
+  it('counts the part of the generation already played, and calls nobody out of the race with three generations left', () => {
     const f = Tb.forecast(middle());
     expect(f.gensLeft).toBe(3);
     // Usual gain 31.7 with three left and 24.2 with two; one of three players has passed: 31.7 - 7.5 / 3.
@@ -110,8 +110,21 @@ describe('table.js forecast', () => {
     // Birds: this generation's use and two more, at 0.85. Mayor is one city away (5 x 0.25); they lead an unfunded award (5 x 0.35).
     expect(by(f.players, 'blue').parts.cards).toBeCloseTo(2.55, 6);
     expect(by(f.players, 'blue').parts.ma).toBeCloseTo(3, 6);
-    expect(f.race.out).toEqual(['blue']);
+    // Blue is far ahead, but with three generations left nothing is settled (settledGensLeft is 2).
+    expect(f.race.settled).toBe(false);
+    expect(f.race.out).toEqual([]);
     expect(f.race.racing).toEqual(['green']);
+  });
+
+  it('calls a rival out of our race only late, and only past the measured gap', () => {
+    // The last generation: blue is projected 2 ahead of us (76 against 74). The gap that has never been overturned
+    // with one generation left is 11: 8 more VP for blue leaves them in the race (10), 10 more takes them out (12).
+    const near = last(); near.players[1]!.victoryPointsBreakdown.total += 8;
+    expect(Tb.forecast(near).race.settled).toBe(true);
+    expect(Tb.forecast(near).race.out).toEqual([]);
+    const far = last(); far.players[1]!.victoryPointsBreakdown.total += 10;
+    expect(Tb.forecast(far).race.out).toEqual(['blue']);
+    expect(Tb.forecast(far).race.runawayGap).toBe(11);
   });
 
   it('does not call the order known far from the end', () => {
@@ -228,7 +241,9 @@ describe('table.js draftLines', () => {
     const L = Tb.draftLines(last(), 'blue', [{name: 'X', them: {net: 12}}, {name: 'Y', them: {net: 2}}]);
     expect(L[1]?.startsWith('PACK GOES TO blue Teractor: proj 76 (2nd, 2 ahead of us)')).toBe(true);
     expect(L[2]).toBe('DENIAL, in M€ to us on top of the card\'s own worth: X ~7 (61% of their +12)');
-    // A receiver out of our race: nothing.
-    expect(Tb.draftLines(middle(), 'blue', [{name: 'X', them: {net: 12}}])[2]).toBe('DENIAL: none. blue is out of our race; take our own best card.');
+    // A receiver out of our race (the last generation, blue 12 ahead): nothing. In mid-game nobody is out.
+    const far = last(); far.players[1]!.victoryPointsBreakdown.total += 10;
+    expect(Tb.draftLines(far, 'blue', [{name: 'X', them: {net: 12}}])[2]).toBe('DENIAL: none. blue is out of our race; take our own best card.');
+    expect(Tb.draftLines(middle(), 'blue', [{name: 'X', them: {net: 12}}]).some((l: string) => /out of our race/.test(l))).toBe(false);
   });
 });

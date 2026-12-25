@@ -50,8 +50,18 @@ const T = {
   maxGensLeft: 3,
   // Chances used for milestones and awards in a position's worth.
   milestoneClaim: 0.6, milestoneNear: 0.25, awardLead: 0.35,
-  // A rival is "in our race" at this share of it, "out of it" below the lower one.
-  raceShare: 0.2, outShare: 0.04,
+  // A rival is "in our race" at this share of it.
+  raceShare: 0.2,
+  // When a rival counts as out of our race (a runaway leader, or someone we have left behind), so that taking
+  // from them does nothing for our place. The owner's ruling (2026-12-25): the judgement is right in principle,
+  // "what counts as runaway should be a parameter that gets tuned with experience", and in mid-game nothing is
+  // settled. So: only with `settledGensLeft` generations left or fewer, and only when the projected gap is at
+  // least `runawayGap` for that many generations left (index 1 = the last generation). Measured on the 14 recorded
+  // games with tools/measure-runaway.mjs (rerun it as games accumulate): with one generation left a lead of 11 VP
+  // or more was overturned 0 times in 37, a lead of 6 to 10 in 10 of 43; with two left 16 or more 0 in 19, 11 to
+  // 15 in 3 of 13; with three left 16 to 20 once in 10 and only two leads were larger, so nothing is called then.
+  settledGensLeft: 2,
+  runawayGap: [11, 11, 16],
   // An attack is worth choosing a target for when it moves our expected finishing position by this many places.
   worthPlaces: 0.01,
 };
@@ -204,7 +214,10 @@ function forecast(view, opts = {}) {
     }
     race.racing = race.rivals.filter((r) => r.share >= T.raceShare).sort((a, b) => b.share - a.share).map((r) => r.color);
     if (!race.racing.length && race.rivals.length) race.racing = [[...race.rivals].sort((a, b) => b.share - a.share)[0].color];
-    race.out = race.rivals.filter((r) => r.share < T.outShare).map((r) => r.color);
+    const left = Math.max(1, Math.ceil(n - played - 1e-9));
+    race.settled = !over && left <= T.settledGensLeft;
+    race.runawayGap = race.settled ? T.runawayGap[Math.min(left, T.runawayGap.length - 1)] : null;
+    race.out = race.settled ? race.rivals.filter((r) => Math.abs(r.gap) >= race.runawayGap).map((r) => r.color) : [];
   }
 
   const lines = [];
@@ -222,7 +235,8 @@ function forecast(view, opts = {}) {
       const by = [...race.rivals].sort((x, y) => y.share - x.share), pc = (r) => Math.round(r.share * 100);
       if (by.length > 1 && by[0].share - by[by.length - 1].share < 0.1) line += ` Taking from a rival counts about equally against all ${by.length} (${pc(by[by.length - 1])} to ${pc(by[0])}% of our race each).`;
       else line += ` Taking from a rival counts most against ${by.filter((r) => race.racing.includes(r.color)).slice(0, 3).map((r) => `${r.color} (${pc(r)}% of our race)`).join(', ')}.`;
-      if (race.out.length) line += ` Out of it: ${race.out.map((c) => gapOf(race.rivals.find((x) => x.color === c))).join('; ')}: taking from them does nothing for our place.`;
+      if (race.out.length) line += ` Out of it: ${race.out.map((c) => gapOf(race.rivals.find((x) => x.color === c))).join('; ')}: taking from them does nothing for our place (a gap of ${race.runawayGap} or more this late has not been overturned in the recorded games).`;
+      else if (!race.settled) line += ` Nothing is settled with more than ${T.settledGensLeft} generations left: no rival is out of reach or safely behind.`;
     }
     lines.push(line);
   }
@@ -558,10 +572,12 @@ function draftLines(view, receiverColor, rows, opts = {}) {
   if (!r) return L;
   L.push(`PACK GOES TO ${r.line}`);
   if (!read.forecast.reliable) return L;
+  // The out-of-race call comes first: past the measured gap, late in the game, their share of our race is not
+  // a reason to spend a pick on them however the shares fall among the rest.
+  if (read.forecast.race.out.includes(receiverColor)) { L.push(`DENIAL: none. ${receiverColor} is out of our race; take our own best card.`); return L; }
   const notes = (rows || []).filter((x) => x.them && x.them.net * r.share >= 2)
     .map((x) => `${x.name} ~${Math.round(x.them.net * r.share)} (${Math.round(r.share * 100)}% of their +${Math.round(x.them.net)})`);
   if (notes.length) L.push(`DENIAL, in M€ to us on top of the card's own worth: ${notes.join('; ')}`);
-  else if (read.forecast.race.out.includes(receiverColor)) L.push(`DENIAL: none. ${receiverColor} is out of our race; take our own best card.`);
   return L;
 }
 
