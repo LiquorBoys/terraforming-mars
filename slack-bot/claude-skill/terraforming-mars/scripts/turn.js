@@ -283,9 +283,12 @@ function candidates(view, db, effects, ctx, W, M = V) {
     const value = (cx, gens) => M.valueCard(name, cx, gens === undefined ? {buy: false} : {buy: false, gensLeft: gens});
     if (now) {
       const pOpen = windowOpen(d, ctx, M);
+      // A card whose TR comes from a track that is about to close races the rivals for those steps.
+      const raises = {...((d.onPlay || {}).global || {}), ...((d.onPlay || {}).oceans ? {oceans: d.onPlay.oceans} : {})};
+      const race = ['temperature', 'oxygen', 'oceans'].find((t) => raises[t] && contested(t, t === 'temperature' ? rivalTemp : t === 'oxygen' ? rivalO2 : 0));
       add({...base, now: (cx) => { const v = value(cx); return {value: v.value, net: v.net, confidence: v.confidence, reasons: v.reasons, parts: v.parts}; },
-        later: (cx) => value(cx, g1).net * ratio * keep * pOpen - W.holdMargin,
-        first: pOpen < 0.5 ? 'its requirement window is about to close' : undefined});
+        later: (cx) => value(cx, g1).net * ratio * keep * pOpen * (race ? 0.5 : 1) - W.holdMargin,
+        first: pOpen < 0.5 ? 'its requirement window is about to close' : race ? `${left[race]} ${race} step(s) left: the TR goes to whoever raises first` : undefined});
       continue;
     }
     // Not playable yet. A missing tag may arrive with a card played earlier in this very turn; otherwise the card
@@ -453,6 +456,7 @@ function turn(view, db, effects, opts = {}) {
     if (it.net) { if (picked.has(it)) held.push({name: it.card, id: it.id, why: `not playable yet (${it.why}); next generation's cash covers it`, netNow: undefined, netLater: round1(h.n1), planned: true}); continue; }
     let n0;
     try { n0 = (!it.gated || it.gated(best.ctx).length === 0) ? it.now(best.ctx).net : undefined; } catch { n0 = undefined; }
+    if (it.kind === 'sp' && !picked.has(it)) continue; // a standard project is always there: not worth a line unless next generation's cash is meant for it
     const affordable = !!payFor(best.ctx, it.cash, it.steelOk, it.titaniumOk);
     const name = it.card || it.what;
     let why;
