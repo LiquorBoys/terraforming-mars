@@ -1,0 +1,128 @@
+{
+ "game": {
+  "name": "Silent Quartz Unit",
+  "date": "2026-12-13",
+  "generations": 10,
+  "players": 5
+ },
+ "result": {
+  "claudeVp": 71,
+  "rank": 5,
+  "of": 5,
+  "winnerVp": 103
+ },
+ "source": "claude-lab/audits/silent-quartz-unit.json and .md (branch seat-lab), audited 2026-12-21 before the playbook existed; converted by hand on 2026-12-24. Decision ids are the original audit's; \"what\" is shortened, and the stronger play, the arithmetic and the log lines are in the original.",
+ "decisions": [
+  {
+   "id": "E1",
+   "kind": "error",
+   "gen": 10,
+   "what": "Played Ganymede Colony (a city), which took red's Vermin to exactly 10 animals: minus 1 VP per city, 6 for our six cities.",
+   "principle": "rival-reactive-cards",
+   "applies": true,
+   "followed": false,
+   "vp": 6
+  },
+  {
+   "id": "E2",
+   "kind": "error",
+   "gen": 6,
+   "what": "Drafted Arctic Algae (16 plants from the 8 oceans still to be placed) and did not buy it; bought Imported GHG and Martian Lumber Corp instead.",
+   "principle": "buy-by-net",
+   "applies": true,
+   "followed": false,
+   "vp": 4
+  },
+  {
+   "id": "E3",
+   "kind": "error",
+   "gen": 8,
+   "what": "Held Biologist, which it led 5-3-3, \"until the last gen\" with one slot left; green funded the last slot. Final Biologist: us 12, next 10.",
+   "principle": "award-fund-lead",
+   "applies": true,
+   "followed": false,
+   "vp": 3
+  },
+  {
+   "id": "E4",
+   "kind": "error",
+   "gen": 7,
+   "what": "Fleet idle in gens 7 to 10 with 4 energy in stock each time; three trades all game against 11, 8, 8 and 5.",
+   "principle": "trade-idle-fleet",
+   "applies": true,
+   "followed": false,
+   "vp": 3
+  },
+  {
+   "id": "E5",
+   "kind": "error",
+   "gen": 10,
+   "what": "In the last generation picked Quantum Communications (1 VP) over Greenhouses (9 plants with 8 in stock: a second greenery worth 4 VP), 2 s after the pack appeared.",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 3
+  },
+  {
+   "id": "E6",
+   "kind": "error",
+   "gen": 8,
+   "what": "Picked Corroder Suits over Trees (1 VP and +3 plant production); green took Trees and played it the same generation.",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E7",
+   "kind": "error",
+   "gen": 10,
+   "what": "Spent 27 M€ on three cards for 2 VP in the last generation where a greenery project at space 49 was 4 VP for 23.",
+   "principle": "endgame-solver",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E8",
+   "kind": "error",
+   "gen": 8,
+   "what": "Played Eos Chasma National Park to reach 7 plants and left them through the rivals' turns; a rival's asteroid removed 6.",
+   "principle": "plants-exposed",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E9",
+   "kind": "error",
+   "gen": 3,
+   "what": "Picked Big Asteroid (27 M€, never bought) over Jovian Embassy (1 VP and 1 TR for 17 all-in) with 28 M€ and a city queued; 9 of 27 picks were never bought.",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E10",
+   "kind": "error",
+   "gen": 7,
+   "what": "Dead purchases: Peroxide Power bought and discarded, Small Animals kept from gen 1 and discarded in gen 9, Zeppelins held ten generations.",
+   "principle": "buy-by-net",
+   "applies": true,
+   "followed": false,
+   "vp": 1
+  },
+  {
+   "id": "E11",
+   "kind": "error",
+   "gen": 1,
+   "what": "Corporation, preludes and hand sent 17 s after the options appeared; all 27 draft picks made in 2 to 7 s.",
+   "principle": "read-then-act",
+   "applies": true,
+   "followed": false,
+   "vp": null,
+   "vpNote": "the audit gives no estimate"
+  }
+ ]
+}

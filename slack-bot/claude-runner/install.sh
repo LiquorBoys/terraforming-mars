@@ -5,7 +5,7 @@
 #
 # The runner's code is copied, not run from a checkout, so that only a deliberate re-run of this
 # script changes what executes outside the sandbox. The checkout it clones is used for the skill
-# and its lessons, which only ever run inside the sandbox.
+# and its playbook, which only ever run inside the sandbox.
 set -euo pipefail
 ACCT="${1:-tmclaude}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -31,7 +31,7 @@ else
   echo "cloned $REPO_URL to $DEST/repo"
 fi
 
-# The league data repository: game records and Claude's lessons. Cloning over ssh needs the
+# The league data repository: game records and Claude's game reports. Cloning over ssh needs the
 # account's deploy key to be registered on that repository; without it the runner still works
 # and keeps everything in a local directory.
 LEAGUE_URL="${TM_LEAGUE_URL:-git@github.com:LiquorBoys/tm-league.git}"
@@ -40,7 +40,7 @@ if as /bin/test -d "$DEST/league/.git"; then
 elif as /usr/bin/git clone -q "$LEAGUE_URL" "$DEST/league"; then
   echo "cloned $LEAGUE_URL to $DEST/league"
 else
-  echo "could not clone $LEAGUE_URL (git printed the reason above); records and lessons will stay local in $DEST/league"
+  echo "could not clone $LEAGUE_URL (git printed the reason above); records and reports will stay local in $DEST/league"
 fi
 
 if as /bin/test -s "$DEST/runner-secret"; then
