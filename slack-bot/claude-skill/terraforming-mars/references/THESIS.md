@@ -174,8 +174,8 @@ Behind it: 386 cards unseen, 23 of them Jovian; (4 + 6 x 0.75) x 23/386 = 0.51 s
 left give 3.38 cards, 4.36 tags with its own; at least 3 with chance 0.89, at least 5 with 0.45, at least 7 with
 0.09. Left to chance: 26 plays x 23/386 x 0.77 = 1.19. The budget (half of 346 M€) would buy 7.5 such cards, so the
 supply binds. Played in generation 8 on 4.3 tags it is worth 76.8 M€ of that time against 33 + 3: +18.6 in M€ of
-now. `value.js` nets the same card at -12.5 played at once; held to the last generation with the 2.2 tags chance
-gives, it nets +5.9. The whole of the gap between "the card is bad" and "the card is fine" is when it is played.
+now. `value.js` nets the same card at -11.9 played at once in this opening; held to the last generation with the
+2.2 tags chance gives, it nets +5.9. The whole of the gap between "the card is bad" and "the card is fine" is when it is played.
 
 The same card in hand in generation 5 with two Jovian tags, 35 M€ and an income of 38 (22 steps left):
 
@@ -192,24 +192,29 @@ The thesis is not dead: the card pays with three tags. What has shrunk is the ca
 Pharmacy Union on offer; Soil Bacteria among the preludes), under the milestone lines:
 
 ```
-  THESIS plant+microbe: offered Soil Bacteria (+1 plant per tag). Tags now 0 (+5 held); if pursued expect 13.7 by the end (supply binds; 1.4 shown per generation, depletion 1.05), 7.6 if not; SB then worth ~37 against 0: +37; each plant/microbe card adds ~+2 beyond its own net; needs ~130 M€ of tag cards, you will have ~355; pursue +38 against +26: +12. Without it: Soil Bacteria still nets +26.
-  THESIS microbe: offered Splice (+2 M€ per tag in play). Tags now 0 (+4 held); if pursued expect 8.3 by the end (supply binds; 0.6 shown per generation, depletion 0.98), 5.1 if not; Splice then worth ~76 against 0: +76; each microbe card adds ~+2 beyond its own net; needs ~59 M€ of tag cards, you will have ~351; pursue +75 against +70: +6. Without it: Splice still nets +70.
+  THESIS plant+microbe: offered Soil Bacteria (+1 plant per tag). Tags now 0 (+5 held); if pursued expect 13.7 by the end (supply binds; 1.4 shown per generation, depletion 1.05), 7.6 if not; SB then worth ~38 against 0: +38; each plant/microbe card adds ~+2 beyond its own net; needs ~130 M€ of tag cards, you will have ~355; pursue +40 against +26: +14. Without it: Soil Bacteria still nets +26.
+  THESIS microbe: offered Splice (+2 M€ per tag in play). Tags now 0 (+4 held); if pursued expect 8.3 by the end (supply binds; 0.6 shown per generation, depletion 0.98), 5.1 if not; Splice then worth ~76 against 0: +76; each microbe card adds ~+2 beyond its own net; needs ~59 M€ of tag cards, you will have ~351; pursue +77 against +70: +7. Without it: Splice still nets +70.
 ```
 
 After taking Splice, Soil Bacteria and Ecology Experts and passing generation 1, the first draft pack of
-generation 2 (Trees, Tundra Farming, Mohole Area, Open City; the pack goes to green) and `brief`:
+generation 2 (Trees, Tundra Farming, Mohole Area, Open City; the pack goes to green):
 
 ```
+  THESIS plant+microbe: in play Soil Bacteria (+1 plant per tag). Tags now 5 (+3 held); if pursued expect 11.2 by the end (budget binds: ~85 M€ free for it buys 7.4 cards, 7.5 on offer), 7.3 if not; each plant/microbe card adds ~+0 beyond its own net; pursue +4 against +0: +4.
   RIVAL black cities: Pets (+1 VP per 2 cities in play) in play; 1 city now, expect 2.6; each city card is worth ~+5 to them on top of the card
 ```
+
+and `brief` at the same moment:
+
 ```
-THESIS microbe: in play Splice (+2 M€ per tag in play). Tags now 3 (+2 held); if pursued expect 7.2 by the end (supply binds; 0.6 shown per generation, depletion 0.98), 3.6 if not; Splice pays +7 more for it; each microbe card adds ~+2 beyond its own net; needs ~38 M€ of tag cards, you will have ~170; pursue +7 against +0: +7.
+THESIS microbe: in play Splice (+2 M€ per tag in play). Tags now 3 (+2 held); if pursued expect 7.2 by the end (supply binds; 0.6 shown per generation, depletion 0.98), 4.6 if not; Splice pays +5 more for it; each microbe card adds ~+2 beyond its own net; needs ~38 M€ of tag cards, you will have ~170; pursue +6 against +0: +6.
+THESIS plant+microbe: in play Soil Bacteria (+1 plant per tag). Tags now 5 (+3 held); if pursued expect 11.2 by the end (budget binds: ~85 M€ free for it buys 7.4 cards, 7.5 on offer), 7.3 if not; SB pays +10 more for it; each plant/microbe card adds ~+0 beyond its own net; needs ~67 M€ of tag cards, you will have ~170; pursue +4 against +0: +4.
 RIVAL black cities: Pets (+1 VP per 2 cities in play) in play; 1 city now, expect 2.6; each city card is worth ~+5 to them on top of the card
 RIVAL black plant+animal: Arklight (+1 VP per 2 tags) in play; 2 tags now, expect 5.8; each plant/animal card is worth ~+5 to them on top of the card (the model's line for them already counts +5 of it)
 ```
 
-The pack held no microbe card, so the microbe thesis is not repeated at the pick; the plant cards in it trigger
-Soil Bacteria, which `value.js` already says under each card. `forecasts.jsonl` held six records after these
+The pack held no microbe card, so the microbe thesis is not repeated at the pick. The plant cards in it trigger
+Soil Bacteria, which `value.js` already says under each card: hence "+0 beyond its own net". `forecasts.jsonl` held six records after these
 prompts, and printing a prompt again added none. A second deal (seed 11) gave an opening with Immigration
 Shuttles and Saturn Surfing; its lines are of the same shape.
 
@@ -225,9 +230,9 @@ The two lines the seat did pursue, both Jovian:
 | game | payers | ended | forecast if pursued, by generation | if not, at the opening |
 |---|---|---|---|---|
 | Dense Plasma Source (the audit's Jovian plan: held from setup, 14 VP from Io Mining Industries and Ganymede Colony) | both in the opening ten, with three more Jovian cards | 7 tags; the others 0, 1, 3 | 8.6, 7.9, 8.6, 8.3, 8.0, 7.9, 7.7, 7.4 (generations 1 to 8): +1.1 on average | 5.0 |
-| Volatile Matter Stream | Water Import From Europa in the opening ten | 5 tags; the others 0, 8, 3 | 5.2, 5.2, 5.1, 4.8, 4.6, 4.3, 4.8, 4.6 (generations 1 to 8): -0.2 on average | 1.1 |
+| Volatile Matter Stream | Water Import From Europa in the opening ten | 5 tags; the others 0, 8, 3 | 5.2, 5.2, 5.1, 4.8, 4.6, 4.3, 4.8, 4.6 (generations 1 to 8): -0.2 on average | 2.1 |
 
-In Dense Plasma Source the opening line read pursue +75 against +42 (Io Mining Industries +41, Ganymede Colony
+In Dense Plasma Source the opening line read pursue +76 against +42 (Io Mining Industries +41, Ganymede Colony
 +32 at the forecast count, each Jovian card +12 beyond its own net); the chance it gave to 7 or more tags was
 0.96, to 9 or more 0.56. Late forecasts run high when a held card is never played (Volatile Matter Stream,
 generations 10 to 12: 5.7 to 6.3 forecast, 5 at the end, a Jovian card still in hand).
@@ -237,7 +242,7 @@ seat did not pursue, and the forecasts of one line are not independent):
 
 | when | if pursued, minus outcome | if not, minus outcome |
 |---|---|---|
-| opening (11) | +3.9 (absolute 4.0) | +0.1 (absolute 1.9) |
+| opening (11) | +3.9 (absolute 4.0) | +0.2 (absolute 1.8) |
 | generations 2 to 4 (15) | +2.1 (2.3) | -1.1 (1.4) |
 | generation 5 on (36) | +1.1 (1.5) | -0.6 (1.1) |
 

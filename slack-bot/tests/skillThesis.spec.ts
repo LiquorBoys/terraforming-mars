@@ -214,9 +214,11 @@ describe('countForecast', () => {
     expect(el(f.pursue.atLeast, 1)).toBeCloseTo(1, 6); // its own tag is certain
     expect(el(f.pursue.atLeast, 3)).toBeGreaterThan(el(f.pursue.atLeast, 5));
     expect(f.pursue.dist.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 3);
-    // Not trying: 3 cards a generation for 8 generations is 24 plays, a random draw from the pool thinned to 0.7:
-    // 24 * 23/386 * 0.7 = 1.00 (Terraforming Ganymede itself is not played without the plan).
-    expect(f.baseline.mean).toBeCloseTo(24 * 23 / 386 * 0.7, 2);
+    // Not trying: value.js's cards played a generation (3.25) for 8 generations is 26 plays, a random draw from the
+    // pool thinned to 0.7: 26 * 23/386 * 0.7 = 1.08 (Terraforming Ganymede itself is not played without the plan).
+    const plays = Math.round(V.WEIGHTS.cardsPlayedPerGen * 8);
+    expect(f.baseline.mean).toBeCloseTo(plays * 23 / 386 * 0.7, 2);
+    if (V.WEIGHTS.cardsPlayedPerGen === 3.25) expect(f.baseline.mean).toBe(1.08);
     expect(el(f.pursue.byGeneration, 0)).toMatchObject({generation: 1});
     expect(el(f.pursue.byGeneration, 7).mean).toBeGreaterThan(el(f.pursue.byGeneration, 3).mean);
   });
