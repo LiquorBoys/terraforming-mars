@@ -313,6 +313,25 @@ describe('thesisFor', () => {
     expect(tg(last(4)).t?.marginal.perUnit).toBe(12);
   });
 
+  it('waits for the money, and prices the wait: M€ of a later generation are worth less now', () => {
+    // No card to come (packs of nothing), four Jovian tags in play, three production phases left, no cash and an
+    // income of 20. Terraforming Ganymede (33) can be paid for after two incomes, with one phase left; waiting one
+    // more generation would lose the last TR income. Then: 5 TR + 2 VP + its tags, less 33, in M€ of that time;
+    // in M€ of now that is times m(1) / m(3), which is VP(3) / VP(1).
+    const v = view({game: {generation: 9, phase: 'action'}, hand: ['Terraforming Ganymede'], me: {megacredits: 0, tags: {jovian: 4}}});
+    const t = T.thesisFor(v, {...NONE, gensLeft: 3, packs: [0, 0, 0, 0]}).theses.find((x) => x.count === 'tag:jovian');
+    const row = t?.payers.find((r) => r.name === 'Terraforming Ganymede');
+    const ctx = V.contextFor(v);
+    const U1 = V.unitValues(ctx, 1), U3 = V.unitValues(ctx, 3);
+    const tags1 = (W.tag.jovian + W.tag.space) * Math.min(1, 2 / W.tagFadeGens);
+    expect(t?.forecast.pursue.mean).toBe(5);
+    expect(row?.worth.playGeneration).toBe(11);
+    expect(row?.worth.gross).toBeCloseTo(5 * U1.tr + 2 * U1.vp + tags1, 1);
+    expect(row?.worth.net).toBeCloseTo((5 * U1.tr + 2 * U1.vp + tags1 - 33) * U3.vp / U1.vp, 1);
+    // Default weights: TR 13, VP 12, tags 1 with one phase left: 65 + 24 + 1 - 33 = 57 then, 57 / 1.15 = 49.6 now.
+    if (defaultWeights) expect(row?.worth.net).toBe(49.6);
+  });
+
   it('plays a one-shot payer late enough to count the tags, and not before it can be paid for', () => {
     const v = view({dealt: ['Terraforming Ganymede', 'Trees', 'Sponsors', 'Mine', 'Birds', 'Lichen', 'Power Plant', 'Asteroid', 'Comet', 'Adaptation Technology'],
       corps: ['Ecoline'], waitingFor: {type: 'initialCards', title: 'Select', options: []}});

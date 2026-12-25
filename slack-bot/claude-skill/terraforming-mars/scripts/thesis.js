@@ -944,7 +944,7 @@ function thesisLine(t, s, compact) {
     ms.map((r) => `${r.name} open (${r.text})`).join('; ');
   const dep = f.supply.depletion;
   const limit = f.binds === 'budget' ? `budget binds: ~${f.budget.forLine} M€ free for it buys ${one(f.budget.cards)} cards, ${one(f.held.cards + f.supply.cardsExpected)} on offer` :
-    `supply binds; ${one(f.supply.shownPerGeneration)} shown per generation, depletion ${dep.source === 'assumed' ? 'assumed ' : ''}${one(dep.factor * 100) / 100}`;
+    `supply binds; ${one(f.supply.shownPerGeneration)} shown per generation, depletion ${dep.source === 'assumed' ? 'assumed ' : ''}${Math.round(dep.factor * 100) / 100}`;
   let text = `THESIS ${L.name}: ${holds}. ${cap(L.units)} now ${f.now}${f.held.units ? ` (+${f.held.units} held)` : ''}; if pursued expect ${one(f.pursue.mean)} by the end (${limit}), ${one(f.baseline.mean)} if not`;
   // At a draft pick the question is what one more card is worth: the forecast, the margin and the net, no more.
   if (compact) return `${text}; each ${L.card} adds ~${sg(t.marginal.beyondModel)} beyond its own net; pursue ${sg(t.net.pursue)} against ${sg(t.net.without)}: ${sg(t.net.delta)}.`;
@@ -1028,9 +1028,10 @@ function thesisReport(view, context = {}) {
   const decides = (x) => x.payers.some((r) => r.where !== 'play' && r.where !== 'game' && r.cost >= 10 && r.worth.net !== undefined && (r.worth.net >= 1) !== (r.worth.netWithout >= 1));
   const worth = t.theses.filter((x) => !failing.includes(x) && inPack(x.count, x.payers.map((r) => r.name)) && (x.net.delta >= 3 || decides(x)));
   for (const x of worth.slice(0, pack ? 2 : failing.length ? 2 : 3)) { out.lines.push(thesisLine(x, s, !!pack)); shown.push(x.forecast); }
-  // Rivals: the receiver of this pack first, then whoever a unit is worth most to beyond what the model's own
-  // draft line already says. In `brief`, the two for whom a unit is worth most.
-  const rivals = t.rivals.filter((r) => inPack(r.count) && (pack ? r.perUnit >= 2 && (r.color === context.receiver || r.perUnit - r.inModel >= 1) : r.perUnit >= 3))
+  // Rivals at a draft: the receiver of this pack first (when a unit is worth more than 3 M€ to them), then whoever
+  // a unit is worth most to beyond what the model's own draft line already says. In `brief`, the two for whom a
+  // unit is worth most.
+  const rivals = t.rivals.filter((r) => inPack(r.count) && (pack ? r.perUnit >= 2 && ((r.color === context.receiver && r.perUnit > 3) || r.perUnit - r.inModel >= 1) : r.perUnit >= 3))
     .sort((a, b) => (b.color === context.receiver) - (a.color === context.receiver) || (b.perUnit - b.inModel) - (a.perUnit - a.inModel) || b.perUnit - a.perUnit);
   const room = Math.max(0, 6 - out.lines.length);
   for (const r of rivals.slice(0, Math.min(room, 2))) { out.lines.push(rivalLine(r, context.receiver)); shown.push(r.forecast); }
