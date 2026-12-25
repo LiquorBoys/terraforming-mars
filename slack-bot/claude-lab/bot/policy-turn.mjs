@@ -44,6 +44,16 @@ export class TurnPolicy extends AdvisedPolicy {
       this.gain = (this.gain ?? 0) + (plan.gain ?? 0); this.gens = (this.gens ?? 0) + 1;
       this.counts['turn: gain x10'] = Math.round(this.gain * 10); this.counts['turn: generations'] = this.gens;
       if (plan.cut) this.count('turn: search cut');
+      // How the plan differs from highest-net-first at the start of the generation, and why it keeps back what
+      // that would have played.
+      const mine = new Set(plan.plays.map((p) => p.id)), theirs = new Set(plan.greedy?.ids ?? []);
+      const kept = [...theirs].filter((id) => !mine.has(id)), extra = plan.plays.filter((p) => theirs.size && !theirs.has(p.id) && !/^(conv|act|trade):/.test(p.id) && p.pay.megacredits > 0);
+      this.count(kept.length || extra.length ? 'turn: generation differs from greedy' : 'turn: generation same as greedy');
+      for (const id of kept) {
+        const why = plan.held.find((h) => h.id === id)?.why ?? '';
+        this.count(`turn: kept back, ${/worth more next/.test(why) ? 'worth more next generation' : /do more next/.test(why) ? 'its cash does more next generation' : /no cash left/.test(why) ? 'cash went to other plays' : 'other'}`);
+      }
+      if (extra.length) this.count('turn: played instead', extra.length);
     }
     if (this.turnWeights.awardsByParent) {
       const award = moves.filter((m) => m.kind === 'award').map((m) => ({m, v: this.moveValue(m, view)})).sort((a, b) => b.v - a.v)[0];
