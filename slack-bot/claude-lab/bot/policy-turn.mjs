@@ -11,6 +11,7 @@
 //
 // `weights.turn` are overrides of turn.js's WEIGHTS. `tempo` defaults to the bot's own tempo bonus, so that both
 // sides of a comparison want the game to end equally fast; `weights.turn.tempo = 0` gives the model's bare prices.
+import {appendFileSync} from 'node:fs';
 import {AdvisedPolicy, SCRIPTS, loadAdvisor} from './policy-advised.mjs';
 
 export class TurnPolicy extends AdvisedPolicy {
@@ -35,7 +36,15 @@ export class TurnPolicy extends AdvisedPolicy {
     }
     this.ms += performance.now() - t0; this.calls++;
     this.counts['turn: ms'] = Math.round(this.ms); this.counts['turn: calls'] = this.calls;
+    // What the search adds over highest-net-first by the model's own prices, counted once a generation (at its first menu).
+    if (this.gainGen !== view.game.generation) {
+      this.gainGen = view.game.generation;
+      this.gain = (this.gain ?? 0) + (plan.gain ?? 0); this.gens = (this.gens ?? 0) + 1;
+      this.counts['turn: gain x10'] = Math.round(this.gain * 10); this.counts['turn: generations'] = this.gens;
+      if (plan.cut) this.count('turn: search cut');
+    }
     const steps = plan.plays.map((p) => ({id: p.id, what: p.what, notes: [p.what]}));
+    if (this.weights.turn?.diffLog) this.logDifference(plan, moves, view, s);
     if (steps.length) {
       const move = this.moveFromPlan(steps, moves, view);
       if (move) { this.count('turn: play'); return move; }
@@ -47,6 +56,25 @@ export class TurnPolicy extends AdvisedPolicy {
     let best, bestValue = 0;
     for (const m of rest) { const v = this.moveValue(m, view); if (v > bestValue) { best = m; bestValue = v; } }
     return best ?? moves.find((m) => m.kind === 'pass') ?? moves[0];
+  }
+
+  /**
+   * Appends one row to `weights.turn.diffLog` when the parent policy would have moved differently: what each
+   * side does first, the plan, what it holds, and the parent's own value for its move. For finding out which
+   * decisions differ; costs a second valuation of the menu, so it is off unless the file is named.
+   */
+  logDifference(plan, moves, view, s) {
+    let greedy;
+    try { const counts = {...this.counts}; greedy = super.chooseMove(moves, view); this.counts = counts; this.hint = {}; } catch { return; }
+    const mine = plan.plays[0]?.id ?? 'pass';
+    const key = (m) => (m.kind === 'play' ? `card:${m.name}` : m.kind === 'action' ? `act:${m.name}` : m.kind === 'milestone' ? `ms:${m.name}` : m.kind === 'award' ? `aw:${m.name}` :
+      m.kind === 'greenery' ? 'conv:plants' : m.kind === 'heat' ? 'conv:heat' : m.kind === 'standardProject' ? `sp:${m.name}` : m.kind === 'trade' ? `trade:${m.name}` : m.kind);
+    const theirs = key(greedy);
+    const inPlan = plan.plays.some((p) => p.id === theirs || (theirs.startsWith('sp:') && p.id.startsWith('sp:')) || (theirs.startsWith('trade:') && p.id.startsWith('trade:')));
+    if (mine === theirs) return;
+    appendFileSync(this.weights.turn.diffLog, JSON.stringify({gen: view.game.generation, g: Math.round(s.ctx.gensLeft * 10) / 10, mc: view.thisPlayer.megacredits, mine, theirs,
+      sameSet: inPlan, theirValue: Math.round(this.moveValue(greedy, view) * 10) / 10, plays: plan.plays.map((p) => [p.id, p.net]), later: plan.later,
+      held: plan.held.map((h) => [h.id, h.netNow, h.netLater, h.why])}) + '\n');
   }
 
   /** True when value.js has a rating for the card's action, so turn.js has already decided about it. */

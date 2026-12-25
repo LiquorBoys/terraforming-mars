@@ -23,7 +23,8 @@ const out = arg('out'), base = 'http://127.0.0.1:8090', tempo = arg('tempo');
 const dbDir = join(homedir(), 'tm-claude-spike/lab/server/db/files'), seedsFile = join(homedir(), 'tm-claude-spike/lab/bot/seeds.json');
 const disk = new Disk(dbDir), seeds = new Seeds(seedsFile, base, disk), db = loadCardDb();
 mkdirSync(dirname(seedsFile), {recursive: true});
-const turnWeights = tempo === undefined ? {} : {turn: {tempo: Number(tempo)}};
+// --turn-weights '{"guardMargin": 5}' overrides turn.js's WEIGHTS for the turn seats; --diff-log file records where the two policies part.
+const turnWeights = {turn: {...(tempo === undefined ? {} : {tempo: Number(tempo)}), ...JSON.parse(arg('turn-weights', '{}')), ...(arg('diff-log') ? {diffLog: arg('diff-log')} : {})}};
 const live = new Set();
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const id of live) disk.remove(id); process.exit(130); });
 
@@ -75,7 +76,8 @@ const se = n > 1 ? Math.sqrt(d.reduce((a, b) => a + (b - mu) ** 2, 0) / (n - 1) 
 console.log(`\n${n} deals (${rows.length - n} failed): turn minus advised = ${mu >= 0 ? '+' : ''}${mu.toFixed(2)} ± ${se.toFixed(2)} VP per seat (one standard error over deals)`);
 const counts = {};
 for (const r of rows) for (const g of r.games) for (const p of g.players ?? []) if (p.policy === 'turn') for (const [k, v] of Object.entries(p.counts ?? {})) if (k.startsWith('turn')) counts[k] = (counts[k] ?? 0) + v;
-if (counts['turn: calls']) console.log(`turn.js: ${counts['turn: calls']} calls, ${(counts['turn: ms'] / counts['turn: calls']).toFixed(2)} ms each | ` + Object.entries(counts).filter(([k]) => !/ms|calls/.test(k)).map(([k, v]) => `${k} ${v}`).join(', '));
+if (counts['turn: calls']) console.log(`turn.js: ${counts['turn: calls']} calls, ${(counts['turn: ms'] / counts['turn: calls']).toFixed(2)} ms each | ` + Object.entries(counts).filter(([k]) => !/ms|calls|gain|generations/.test(k)).map(([k, v]) => `${k} ${v}`).join(', ') +
+  (counts['turn: generations'] ? ` | by the model's own prices the plan beats highest-net-first by ${(counts['turn: gain x10'] / 10 / counts['turn: generations']).toFixed(2)} M€ a generation (${counts['turn: generations']} generations)` : ''));
 if (stopped) console.log(stopped);
 console.log(disk.report());
 await new Promise((r) => setTimeout(r, 3500));
