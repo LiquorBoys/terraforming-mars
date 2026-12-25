@@ -349,6 +349,16 @@ moment of choosing. Use it first; overrule it when you can name what it cannot s
   compares spending with banking. Nothing that only raises production is worth buying from there.
 - **`awards`** gives fund, wait or never per award with what it pays us and each rival; `races` says when a
   milestone can be claimed now (claim first if a rival can too) or simply bought.
+- **`THESIS` and `RIVAL` lines** (opening, draft packs, `brief`): most plans are a bet that some count will be large
+  (tags of a kind, cities, colonies, resources on a card), held by cards that pay per count. The driver names the
+  count, the cards we hold that pay for it, how many we should expect to end with if we pursue it and if we do not
+  (deck arithmetic: what is left unseen, what a seat is shown per generation, what we can pay for), what the paying
+  card is then worth and in which generation to play it, and what each further card of that kind adds beyond its
+  own net. A `RIVAL` line is the same for another player, and is what a card is worth to them. A card that pays per
+  count is usually worth holding until the count is in: the line says when. `THESIS ... failing` means stop paying.
+- **`turnplan`** (any generation before the last): this generation's plays in order with each one's net, what to
+  hold and why, and what the cash left over is for. It puts first what a rival can take away. Run it at the start
+  of the action phase; depart from it when you can name what it cannot see (a rival's hand, a card not yet drawn).
 - **Refusals** (`NOT PASSED`, `NOT FUNDED`, `NOT SOLD`) name what is being left on the table. Do it, or decide
   against it and repeat the command with `--force` as a command of its own; `--force` inside a batch or an
   autopilot tree is ignored.

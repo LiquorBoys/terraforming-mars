@@ -351,7 +351,7 @@
               (threat ? `; worth most to ${to}: ${threat.name} ${sg(threat.them.net)}` : ''));
             // Before a corporation is chosen the seat has no money yet; "cash 0" on every card is noise.
             if (to) try { L.push(...require('./table.js').draftLines(T.v, to, rows).map((l) => `${pad}  ${l}`)); } catch { /* the model lines stand without it */ }
-            if (depth === 0) L.push(...(T.thesis?.(to ? {kind: 'draft', pack: wf.cards.map((c) => c.name), receiver: to} : {kind: 'research'}) || []).map((l) => `${pad}  ${l}`));
+            if (depth === 0 && !T.thesisShown) L.push(...(T.thesis?.(to ? {kind: 'draft', pack: wf.cards.map((c) => c.name), receiver: to} : {kind: 'research'}) || []).map((l) => `${pad}  ${l}`));
             if (T.v.thisPlayer.megacredits === 0 && T.v.game.generation === 1) for (const r of rows) r.line = r.line.replace(/(?:[;,] )?costs \d+, cash 0/, '').replace(/\), *$/, '), playable once paid for').replace(/\), \[/, ') [');
           } catch (e) { L.push(`${pad}  (no model lines: ${e.message})`); }
         }
@@ -499,7 +499,9 @@
       L.push(`  events: current ${t.current || '-'}, coming ${t.coming || '-'}, distant ${t.distant || '-'}`);
     }
     L.push('');
-    L.push(v.waitingFor ? 'PENDING INPUT:\n' + T.render(v.waitingFor) : 'PENDING INPUT: none (waiting for others) — use `wait`');
+    // The brief has already printed the thesis and rival lines once; the prompt below would print them again.
+    T.thesisShown = true;
+    try { L.push(v.waitingFor ? 'PENDING INPUT:\n' + T.render(v.waitingFor) : 'PENDING INPUT: none (waiting for others) — use `wait`'); } finally { T.thesisShown = false; }
     return L.join('\n');
   };
 
@@ -746,6 +748,7 @@ Actions (main menu):
   heat                          8 heat -> temp       greenery <spaceId>  8 plants -> greenery
   trade "Colony" [feeMatch]     trade (fee option matched by text, e.g. "M€", "energy", "titanium")
   endgame [--force]             the most VP what we hold can buy this generation, in order (last two generations)
+  turnplan                      this generation's plays in order with each one's net, what to hold and why, what the cash left is for
   awards                        each fundable award: fund, wait or never, with what it pays us and each rival
   sell "Card" ...               sell patents         pass | endturn | undo
   menu <titleRegex> [innerJson] any other menu option
@@ -1172,6 +1175,7 @@ ${fs.readFileSync(f, 'utf8')}` :
       case 'greenery': out = await T.greenery(a[0]); break;
       case 'trade': out = await T.trade(a[0], a[1]); break;
       case 'endgame': out = require('./endgame.js').endgame(T, {force: a.includes('--force')}); break; // best VP for what we hold, this generation
+      case 'turnplan': out = require('./turn.js').turnplan(T); break; // this generation's plays in order, what to hold, what the cash is for
       case 'awards': out = require('./endgame.js').awardText(T.v); break; // fund, wait or never, per award
       case 'sell': {
         // Selling a card that could be played right now for points is refused once (Research Colony and Physics
@@ -1206,6 +1210,12 @@ ${fs.readFileSync(f, 'utf8')}` :
               const buy = E.stillBuyable(T.v, T.db);
               if (buy.length) undone.push(`LAST GENERATION, VP you can still buy with what you hold: ${buy.join(' | ')} (run endgame for the best order)`);
             }
+          } catch { /* the guard must never break a pass */ }
+          // Before the last generation: a play the model nets clearly above its cost, with the money in hand. Cards
+          // sat in the seat's hand for four and six generations in two audited games.
+          try {
+            const w = require('./turn.js').worthPlayingNow(T.v, T.db);
+            if (w.length) undone.push(`plays the model nets well above their cost: ${w.join(' | ')} (run turnplan)`);
           } catch { /* the guard must never break a pass */ }
         }
         out = undone.length > 0 ?
