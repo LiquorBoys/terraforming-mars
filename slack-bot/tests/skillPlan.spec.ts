@@ -325,10 +325,13 @@ describe('buyAdvice: the purchase as a knapsack', () => {
   });
 
   it('with the real valuation, does not buy a card that cannot be played before the end', () => {
-    // Last generation, 60 M€. Quantum Extractor needs 4 science tags and we have none: 3 M€ for nothing.
-    const a = P.buyAdvice(view({game: {generation: 9}, me: {megacredits: 60}}), ['Quantum Extractor'], {lastGen: 9});
+    // Last generation, 60 M€. Interstellar Colony Ship (24 M€, 4 VP) needs 5 science tags and we have none: 3 M€ for nothing.
+    const a = P.buyAdvice(view({game: {generation: 9}, me: {megacredits: 60}}), ['Interstellar Colony Ship'], {lastGen: 9});
     expect(a.best.buy).toEqual([]);
-    expect(a.excluded[0].reason).toMatch(/^not playable by gen 9: needs 4 science tags \(have 0\)/);
+    expect(a.excluded[0].reason).toBe('not played by gen 9: needs 5 science tags (have 0)');
+    // With the five tags it is 4 VP for 27 M€ in the last generation, and bought.
+    const b = P.buyAdvice(view({game: {generation: 9}, me: {megacredits: 60, tags: {science: 5}}}), ['Interstellar Colony Ship'], {lastGen: 9});
+    expect(b.best.buy).toEqual(['Interstellar Colony Ship']);
   });
 
   it('with the real valuation, buys cheap production early and not in the last generation', () => {

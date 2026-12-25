@@ -90,6 +90,7 @@ function cardOf(name) {
 /** Final-generation M€ that 1 M€ held with j production phases left is worth (value.js `m`, from its WEIGHTS). */
 const m = (j) => Math.pow(1 + V.WEIGHTS.reinvestRate, Math.max(0, j - V.WEIGHTS.flatGens));
 const round1 = (x) => Math.round(x * 10) / 10;
+const signed = (x) => (x >= 0 ? '+' : '') + x;
 
 // ---------------------------------------------------------------------------------------------------------------
 // State
@@ -1045,7 +1046,7 @@ function autoPlay(state, make, auto, gen) {
     let any = false;
     for (const x of cands) {
       const r = make({kind: 'card', name: x.n}, gen, true);
-      if (r.ok) { done.set(x.n, {gen, worth: x.w}); any = true; }
+      if (r.ok) { done.set(x.n, {gen, worth: x.w}); any = true; } else if (auto.why && !auto.why.has(x.n)) auto.why.set(x.n, {gen, why: r.why});
     }
     if (!any) break;
   }
@@ -1118,8 +1119,8 @@ function buyAdvice(view, offered, opts = {}) {
     const S = cloneS(base);
     S.stock.megacredits -= cost;
     S.hand = [...new Set([...S.hand, ...buy])];
-    const done = new Map();
-    const r = rollout(view, plan, {...opts, state: S, fill: false, sensitivity: false, marginal: false, auto: {cards: S.hand.filter((n) => !planned.has(n)), worth, done}});
+    const done = new Map(), why = new Map();
+    const r = rollout(view, plan, {...opts, state: S, fill: false, sensitivity: false, marginal: false, auto: {cards: S.hand.filter((n) => !planned.has(n)), worth, done, why}});
     let total = -cost;
     const schedule = [];
     for (const [name, d] of done) { const w = d.worth * m(base.lastGen - d.gen) / m(j0); total += w; schedule.push({name, gen: d.gen, worth: round1(w), bought: buy.includes(name)}); }
@@ -1127,7 +1128,7 @@ function buyAdvice(view, offered, opts = {}) {
     const broken = r.unplayed.filter((f) => f.item.kind !== 'card');
     for (const f of broken) total -= f.item.kind === 'sp' ? SP[f.item.name].cost : 8;
     const unplayed = S.hand.filter((n) => !schedule.some((x) => x.name === n));
-    return {mask, buy, cost, worth: round1(total), vpEq: round1(total / vpNowPrice), schedule: schedule.sort((a, b) => a.gen - b.gen), unplayed, broken: broken.map((f) => f.label), state: r.state};
+    return {mask, buy, cost, worth: round1(total), vpEq: round1(total / vpNowPrice), schedule: schedule.sort((a, b) => a.gen - b.gen), unplayed, broken: broken.map((f) => f.label), why};
   };
   const all = [];
   for (let mask = 0; mask < (1 << names.length); mask++) { const r = run(mask); if (r) all.push(r); }
@@ -1145,8 +1146,9 @@ function buyAdvice(view, offered, opts = {}) {
     const gen = genOf(w, name);
     out.displaced = best.schedule.filter((x) => genOf(w, x.name) !== x.gen).map((x) => ({name: x.name, from: x.gen, to: genOf(w, x.name)}));
     if (gen === undefined) {
-      const gaps = reqGaps(w.state, cardOf(name));
-      out.reason = gaps.length ? `not playable by gen ${base.lastGen}: ${gaps[0].text}` : `never worth its play cost by gen ${base.lastGen} (worth ${round1(worth(name, base.lastGen))} in the last generation), or no cash for it`;
+      // The first thing that stopped it in the rollout; a card never tried was never worth its play cost.
+      const no = w.why.get(name);
+      out.reason = no ? `not played by gen ${base.lastGen}: ${no.gen > base.gen ? `from gen ${no.gen}, ` : ''}${no.why}` : `never worth its play cost (${signed(round1(worth(name, base.gen)))} now, ${signed(round1(worth(name, base.lastGen)))} in gen ${base.lastGen})`;
     } else if (out.displaced.length) out.reason = `playable in gen ${gen}, but only by displacing ${out.displaced.map((d) => `${d.name} (gen ${d.from} -> ${d.to ?? 'never'})`).join(', ')}`;
     else out.reason = `playable in gen ${gen} for ${round1((w.schedule.find((x) => x.name === name) || {}).worth)}, under the ${base.cardCost} M€ it costs to keep`;
     return out;
@@ -1212,7 +1214,6 @@ function compareText(c) {
   return L.slice(0, 15).join('\n');
 }
 
-const signed = (x) => (x >= 0 ? '+' : '') + x;
 /** The purchase advice in at most fifteen lines. */
 function buyAdviceText(a) {
   const b = a.best, L = [], at = (s) => `${s.name} gen ${s.gen} (${signed(s.worth)})`;
