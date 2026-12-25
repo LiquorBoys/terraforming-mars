@@ -1,5 +1,5 @@
 'use strict';
-// Mechanical lessons checks (no model needed): `stocks` = every stockpile with its VP sink, `races` = opponent corps
+// Mechanical playbook checks (no model needed): `stocks` = every stockpile with its VP sink, `races` = opponent corps
 // (incl. forced first actions) + milestone/award races measured as distance to threshold.
 
 // Full card text (description + action/effect rows from renderData), same as the brief shows.

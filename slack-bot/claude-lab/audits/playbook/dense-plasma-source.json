@@ -1,0 +1,201 @@
+{
+ "game": {
+  "name": "Dense Plasma Source",
+  "date": "2026-12-13",
+  "generations": 9,
+  "players": 4
+ },
+ "result": {
+  "claudeVp": 72,
+  "rank": 3,
+  "of": 4,
+  "winnerVp": 85
+ },
+ "source": "claude-lab/audits/dense-plasma-source.json and .md (branch seat-lab), audited 2026-12-21 before the playbook existed; converted by hand on 2026-12-24. Decision ids are the original audit's; \"what\" is shortened, and the stronger play, the arithmetic and the log lines are in the original.",
+ "decisions": [
+  {
+   "id": "E1",
+   "kind": "error",
+   "gen": 5,
+   "what": "Never priced Gambler (fund two awards and claim: 30 M€ with 32 in hand); chased Builder to 6 of 8 and ended with no milestone.",
+   "principle": "milestone-first",
+   "applies": true,
+   "followed": false,
+   "vp": 3
+  },
+  {
+   "id": "E2",
+   "kind": "error",
+   "gen": 3,
+   "what": "Did not trade with Io at the top of its track (13 heat for 3 titanium); one trade all game against 8, 5 and 3 for the rivals.",
+   "principle": "trade-idle-fleet",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E3",
+   "kind": "error",
+   "gen": 8,
+   "what": "Held Imported Hydrogen (an ocean and 3 plants for 16 M€) from gen 3 and never played it; the last 19 M€ of gen 8 went on three lesser plays.",
+   "principle": "endgame-solver",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E4",
+   "kind": "error",
+   "gen": 2,
+   "what": "Kept Hermetic Order of Mars and passed Luna Metropolis (2 VP and +3 M€ production for this seat, titanium-payable) four seconds after the pack appeared.",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 1.5
+  },
+  {
+   "id": "E5",
+   "kind": "error",
+   "gen": 1,
+   "what": "Took Mining Operations (steel production) with few building cards on offer: 40 steel received, 27 spent, 13 left at the end.",
+   "principle": "stock-needs-sink",
+   "applies": true,
+   "followed": false,
+   "vp": 1.5
+  },
+  {
+   "id": "E6",
+   "kind": "error",
+   "gen": 9,
+   "what": "With 24 M€ in the final generation spent 21 on a science tag, a 2 VP card and a reveal, expecting a tenth generation; an Io trade and Tundra Farming were 3 VP.",
+   "principle": "endgame-solver",
+   "applies": true,
+   "followed": false,
+   "vp": 1
+  },
+  {
+   "id": "E7",
+   "kind": "error",
+   "gen": "2-9",
+   "what": "Replaced its own forecast of 9 generations with the clock tool's 11; the tool read 10 to 13 all game and the game ended in 9.",
+   "principle": "last-gen-reading",
+   "applies": true,
+   "followed": false,
+   "vp": null,
+   "vpNote": "not costed separately in the audit: the mechanism behind E3 and E6"
+  },
+  {
+   "id": "E8",
+   "kind": "error",
+   "gen": 8,
+   "what": "Kept Tundra Farming (needs -6 C at -14 C; bought, never played) and passed Subterranean Reservoir (an ocean for 11 M€) to yellow.",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 0.5
+  },
+  {
+   "id": "E9",
+   "kind": "error",
+   "gen": 7,
+   "what": "Bought and played Search For Life and paid three reveals, 9 M€ in all, for nothing.",
+   "principle": "buy-by-net",
+   "applies": true,
+   "followed": false,
+   "vp": 0.5
+  },
+  {
+   "id": "E10",
+   "kind": "error",
+   "gen": "2-9",
+   "what": "Picked each draft card 2 to 5 s after the pack appeared, before the analysis it had asked for could report.",
+   "principle": "read-then-act",
+   "applies": true,
+   "followed": false,
+   "vp": null,
+   "vpNote": "not costed separately in the audit: the mechanism behind E4"
+  },
+  {
+   "id": "E11",
+   "kind": "error",
+   "gen": 9,
+   "what": "Final pass chained blind onto a wait after reading one line of the brief; 15 commands in the game chained a wait to a game action.",
+   "principle": "read-then-act",
+   "applies": true,
+   "followed": false,
+   "vp": 0
+  },
+  {
+   "id": "K1",
+   "kind": "good",
+   "gen": "1-9",
+   "what": "One scoring plan from the first minute: Io Mining Industries and Ganymede Colony scored 7 each on 7 Jovian tags.",
+   "principle": null,
+   "vp": null
+  },
+  {
+   "id": "K2",
+   "kind": "good",
+   "gen": "1-9",
+   "what": "The corporation used every time: 8 CrediCor rebates (32 M€), and Advertising triggered 7 times.",
+   "principle": null,
+   "vp": null
+  },
+  {
+   "id": "K3",
+   "kind": "good",
+   "gen": "1-9",
+   "what": "No idle cash or titanium: 0 to 10 M€ at every pass but the first, titanium at 0 at every pass but one.",
+   "principle": null,
+   "vp": null
+  },
+  {
+   "id": "K4",
+   "kind": "good",
+   "gen": "1-9",
+   "what": "Cheap uncontested TR: 7 of the 15 Venus steps and the bonus, 8 TR for 61 M€ net.",
+   "principle": null,
+   "vp": null
+  },
+  {
+   "id": "K5",
+   "kind": "good",
+   "gen": 5,
+   "what": "City placed by gen 5 of 9, and all three greeneries put beside it: 3 TR + 3 + 3 VP.",
+   "principle": "city-early",
+   "applies": true,
+   "followed": true,
+   "vp": null
+  },
+  {
+   "id": "K6",
+   "kind": "good",
+   "gen": "1-9",
+   "what": "Plants and heat converted on the turn they reached 8.",
+   "principle": "plants-exposed",
+   "applies": true,
+   "followed": true,
+   "vp": null
+  },
+  {
+   "id": "K7",
+   "kind": "good",
+   "gen": "7-9",
+   "what": "The pass refusal fired twice on unused card actions: one skipped on purpose (not worth its cost), one then used.",
+   "principle": "action-cards-used",
+   "applies": true,
+   "followed": true,
+   "vp": null
+  },
+  {
+   "id": "K8",
+   "kind": "good",
+   "gen": 1,
+   "what": "Gen-1 Ceres trade: 9 M€ for 8 steel, spent the same generation.",
+   "principle": "trade-idle-fleet",
+   "applies": true,
+   "followed": true,
+   "vp": null
+  }
+ ]
+}

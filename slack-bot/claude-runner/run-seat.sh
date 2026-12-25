@@ -28,67 +28,71 @@ PLAYER="${URL##*id=}"; BASE="${URL%%/player*}"
 # The model was drawn when the seat was accepted and is fixed for the game.
 MODEL=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("job.json","utf8")).model || "opus")')
 REFS="$SKILL_SRC/references"
-mkdir -p logs cache lessons lessons-seed
+mkdir -p logs cache
 
 CHILD=; WATCH=
 trap 'say "signal received: stopping without marking the game done"; [ -n "$WATCH" ] && kill "$WATCH" 2>/dev/null; [ -n "$CHILD" ] && kill -TERM "$CHILD" 2>/dev/null; exit 143' TERM INT
 
 # The runner's account has two checkouts:
 #   $REPO    this repository, read-only, for the skill itself
-#   $LEAGUE  the league data repository, which it may push to; lessons/ there holds Claude's
-#            live lessons. They are not pushed to this repository: every branch pushed here gets
-#            a Vercel preview deployment with the bot's Slack tokens, so write access here would
-#            be access to those tokens.
+#   $LEAGUE  the league data repository, which it may push to; reports/ there receives the
+#            report each game's seat writes (lessons/ there is the seat's old lessons files,
+#            kept as history: nothing reads or writes them any more). Reports are not pushed to
+#            this repository: every branch pushed here gets a Vercel preview deployment with the
+#            bot's Slack tokens, so write access here would be access to those tokens.
 # One writer at a time in the league checkout (two games can start or end together, and the
 # league collector commits there too).
 lock() { local i=0; until mkdir "$ROOT/league.lock" 2>/dev/null; do i=$((i + 1)); [ "$i" -ge 120 ] && { say "league lock held for 2 minutes; taking it"; break; }; sleep 1; done; }
 unlock() { rmdir "$ROOT/league.lock" 2>/dev/null; }
 lgit() { git -C "$LEAGUE" -c user.name="Claude (TM runner)" -c user.email="noreply@anthropic.com" "$@"; }
 
-# commit_lessons <message>: commit lessons/ in the league checkout and push; failures are logged, never fatal.
-commit_lessons() {
+# commit_reports <message>: commit reports/ in the league checkout and push; failures are logged, never fatal.
+commit_reports() {
   local out
-  [ -d "$LEAGUE/.git" ] || { say "$LEAGUE is not a git checkout; lessons are kept there unpublished"; return; }
-  lgit add lessons
-  if lgit diff --cached --quiet; then return; fi
-  if ! out=$(lgit commit -q -m "$1" 2>&1); then say "lessons commit failed: $out"; return; fi
-  if out=$(lgit pull -q --rebase 2>&1 && lgit push -q 2>&1); then say "lessons pushed: $1"; else say "lessons committed locally, not pushed: $out"; fi
+  [ -d "$LEAGUE/.git" ] || { say "$LEAGUE is not a git checkout; the report is kept there unpublished"; return; }
+  lgit add reports
+  if lgit diff --cached --quiet; then say "report unchanged, nothing to publish: $1"; return; fi
+  if ! out=$(lgit commit -q -m "$1" 2>&1); then say "report commit failed: $out"; return; fi
+  if out=$(lgit pull -q --rebase 2>&1 && lgit push -q 2>&1); then say "report pushed: $1"; else say "report committed locally, not pushed: $out"; fi
 }
 
-# Before a game: update the skill, then fold any lessons people have merged into this repository
-# into Claude's live copies. lessons/.base holds this repository's version as of the last fold,
-# which is what makes a three-way merge possible.
+# Before a game: update the skill. The playbook the seat reads comes with it
+# (references/playbook.md): it changes only when an audit is applied to it and merged, never
+# by a seat, so there is nothing to fold in from the league repository.
 refresh() {
-  local out f
+  local out
   lock
   if [ -d "$REPO/.git" ]; then
     out=$(git -C "$REPO" pull -q --ff-only origin "$BASE_BRANCH" 2>&1) || say "skill update failed, playing with the checkout as it is: $out"
   else say "no git checkout at $REPO; using the skill as it is"; fi
-  [ -d "$LEAGUE/.git" ] && { out=$(lgit pull -q --rebase 2>&1) || say "league update failed, continuing with the local copy: $out"; }
-  mkdir -p "$LEAGUE/lessons/.base"
-  for f in lessons.md lessons-log.md; do
-    [ -f "$REFS/$f" ] || continue
-    if [ ! -f "$LEAGUE/lessons/$f" ]; then cp "$REFS/$f" "$LEAGUE/lessons/$f"; cp "$REFS/$f" "$LEAGUE/lessons/.base/$f"
-    elif ! cmp -s "$REFS/$f" "$LEAGUE/lessons/.base/$f"; then
-      git merge-file --union "$LEAGUE/lessons/$f" "$LEAGUE/lessons/.base/$f" "$REFS/$f" 2>/dev/null; cp "$REFS/$f" "$LEAGUE/lessons/.base/$f"
-    fi
-  done
-  commit_lessons "lessons: fold in changes from the skill repository"
   unlock
 }
 
-# After a game: merge what it wrote into the live copies, three ways against the copy it started
-# from, keeping both sides of any overlap. Tidying that up is a person's job when they copy the
-# lessons back into the skill by pull request.
-publish_lessons() {
-  local f
+# After a game: publish the seat's report.md as reports/<date>-<game name>.md in the league
+# repository, where the auditor reads it. The date is the day the seat joined, in this machine's
+# time zone; the name is the game's name in lower case with dashes. The repository is public and
+# a player id is the credential for its seat, so anything shaped like a player, game or
+# spectator id is taken out of the text on the way, whatever the seat was told.
+publish_report() { # publish_report <game name>
+  local name="$1" day slug out
+  [ -s report.md ] || { say "the seat wrote no report.md; nothing to publish"; return; }
+  day=$(node -e '
+    const t = new Date(JSON.parse(require("fs").readFileSync("job.json", "utf8")).acceptedAt || Date.now());
+    const d = isNaN(t) ? new Date() : t, two = (n) => String(n).padStart(2, "0");
+    console.log(d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()));') || day=$(date '+%Y-%m-%d')
+  slug=$(printf '%s' "$name" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
+  [ -n "$slug" ] || slug=unnamed-game
   lock
-  for f in lessons.md lessons-log.md; do
-    [ -f "lessons/$f" ] && [ -f "lessons-seed/$f" ] || continue
-    cmp -s "lessons/$f" "lessons-seed/$f" && continue
-    git merge-file --union "$LEAGUE/lessons/$f" "lessons-seed/$f" "lessons/$f" 2>/dev/null
-  done
-  commit_lessons "lessons: $1"
+  [ -d "$LEAGUE/.git" ] && { out=$(lgit pull -q --rebase 2>&1) || say "league update failed, publishing onto the local copy: $out"; }
+  mkdir -p "$LEAGUE/reports"
+  if node -e '
+      const fs = require("fs"), [src, dest, ...secret] = process.argv.slice(1);
+      let text = fs.readFileSync(src, "utf8");
+      for (const s of secret) if (s) text = text.split(s).join("[id removed]");
+      fs.writeFileSync(dest, text.replace(/\b[pgs][0-9a-f]{10,40}\b/g, "[id removed]"));' \
+      report.md "$LEAGUE/reports/$day-$slug.md" "$PLAYER" 2>> "$LOG"; then
+    commit_reports "report: $name ($day)"
+  else say "could not write $LEAGUE/reports/$day-$slug.md; the report stays in the game directory"; fi
   unlock
 }
 
@@ -99,7 +103,7 @@ finish() { # finish <ended|failed> <detail>
   [ "$1" = ended ] && exit 0 || exit 1
 }
 
-# ---- first start only: skill copy, lessons copies, sandbox settings, session id ----
+# ---- first start only: skill copy, playbook copy, sandbox settings, session id ----
 if [ ! -f session_id ]; then
   refresh
   [ -f "$SKILL_SRC/SKILL.md" ] || finish failed "the skill was not found at $SKILL_SRC"
@@ -107,7 +111,7 @@ if [ ! -f session_id ]; then
   echo '{"name": "tm", "description": "Terraforming Mars player skill", "version": "0.0.1"}' > plugin/.claude-plugin/plugin.json
   cp -R "$SKILL_SRC" plugin/skills/terraforming-mars
   chmod +x plugin/skills/terraforming-mars/scripts/*.sh
-  for f in lessons.md lessons-log.md; do cp "$LEAGUE/lessons/$f" "lessons/$f"; cp "$LEAGUE/lessons/$f" "lessons-seed/$f"; done
+  cp "$REFS/playbook.md" playbook.md 2>/dev/null || say "the skill has no references/playbook.md; the seat plays without a playbook"
   cat > settings.json <<EOF
 {
   "sandbox": {
@@ -139,7 +143,7 @@ OVERLAY="Context for this session: you are playing one seat of a live Terraformi
 
 Environment: the skill's directory is $GAME/plugin/skills/terraforming-mars and is read-only; use that path wherever the skill text says ~/.claude/skills/terraforming-mars. TM_CACHE_DIR is set, so every cache/... path in the skill means $GAME/cache/.... Bash commands run in an OS sandbox: only $GAME is readable and writable, and only the game server is reachable over the network. There is no browser. The operator chose this session's model, so the skill's instruction to use Sonnet and to tell the user about it does not apply. scripts/cost.js cannot read session transcripts from inside the sandbox; skip it, the runner records cost.
 
-Lessons: the live copies are $GAME/lessons/lessons.md and $GAME/lessons/lessons-log.md. Read those instead of the copies under references/, and write this game's lessons to them; the runner publishes them after the game. They are published publicly, so refer to the game by its name and date, never by a player or game id.
+Playbook and report: the playbook the skill's start gate asks for is $GAME/playbook.md (the same file as references/playbook.md); read it there, and never edit it. After the game write your report to $GAME/report.md, as the skill's \"After the game\" section describes: it is evidence for an auditor who checks it against the game log, so write what you planned, forecast and decided, not conclusions. The runner publishes it publicly, so name the game by its name and date and players by colour, never by a player or game id.
 
 Keep per-move narration to two or three lines; it goes to a log that is read after the game.
 
@@ -147,7 +151,7 @@ Tempo: never put \`sleep\` in a command to wait for other players. After every d
 
 Stay in the game while it is active: when nothing is pending, wait with the skill's model-free watcher or autopilot as a background command. If a watcher times out twice in a row with no change in the game, end your run instead of starting a third; the runner resumes this session as soon as your seat has input, and waiting that way costs nothing.
 
-When the game ends, do the skill's end-of-game steps (final result, postmortem, lessons), then create the empty file $GAME/postmortem.done as your last action."
+When the game ends, do the skill's end-of-game steps (final result, then $GAME/report.md), then create the empty file $GAME/postmortem.done as your last action."
 
 [ -r "$TOKEN_FILE" ] && export CLAUDE_CODE_OAUTH_TOKEN="$(cat "$TOKEN_FILE")"
 n=$(ls logs 2>/dev/null | grep -c '\.jsonl$')
@@ -287,7 +291,7 @@ while :; do
       continue
     fi
     name=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("job.json","utf8")).gameName || "unnamed game")')
-    publish_lessons "$name"
+    publish_report "$name"
     finish ended ""
   fi
   run resume "Runner: your previous run ended, the game is still live and your seat has input pending. Continue playing."

@@ -1,0 +1,149 @@
+{
+ "game": {
+  "name": "Orbital Magnet Field",
+  "date": "2026-12-20",
+  "generations": 8,
+  "players": 5
+ },
+ "result": {
+  "claudeVp": 55,
+  "rank": 4,
+  "of": 5,
+  "winnerVp": 90
+ },
+ "source": "claude-lab/audits/orbital-magnet-field.json and .md (branch seat-lab), audited 2026-12-21 before the playbook existed; converted by hand on 2026-12-24. Decision ids are the original audit's; \"what\" is shortened, and the stronger play, the arithmetic and the log lines are in the original.",
+ "decisions": [
+  {
+   "id": "E1",
+   "kind": "error",
+   "gen": 2,
+   "what": "Bought three drafted cards and ended gen 2 at 6 floaters, one short of Hoverlord, with the card that closed it unplayed in hand; blue claimed it on its next turn.",
+   "principle": "milestone-first",
+   "applies": true,
+   "followed": false,
+   "vp": 3,
+   "vpNote": "5 VP gross, 3 net of the 18 M€ the claim needed"
+  },
+  {
+   "id": "E2",
+   "kind": "error",
+   "gen": 4,
+   "what": "Funded Excentric at 10 to 6 and then spent nothing on holding it; lost it 37 to 39 with Jet Stream Microscrappers unplayed in hand since gen 4.",
+   "principle": "award-contest-funded",
+   "applies": true,
+   "followed": false,
+   "vp": 3
+  },
+  {
+   "id": "E3",
+   "kind": "error",
+   "gen": 3,
+   "what": "Passed Penguins (gen 3) and Ants (gen 5) to black, which held the resources they score on; black scored 9 VP from the two.",
+   "principle": "draft-receiver",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E4",
+   "kind": "error",
+   "gen": 6,
+   "what": "As first player with oceans at 6 of 9 the tree played two production cards before Permafrost Extraction; rivals placed the last three oceans and the card was discarded.",
+   "applies": true,
+   "followed": false,
+   "vp": 2,
+   "new": {
+    "id": "contested-first",
+    "moment": "action",
+    "when": "a play this turn needs a global step, a board space or a colony slot of which {fewLeft} or fewer remain",
+    "do": "Make it the first action of the turn, ahead of production cards and anything else a rival cannot take away",
+    "why": "Three rivals placed the last three oceans between two of our turns and the ocean card was discarded: 1 TR and the placement bonus",
+    "numbers": [
+     {
+      "name": "fewLeft",
+      "value": 3,
+      "source": "the audit of Orbital Magnet Field (2026-12-20), E4; a judgment, not measured"
+     }
+    ],
+    "enforcedBy": "nothing: the autopilot runs rules in the order written, and the server only rejects the play once the step is gone",
+    "origin": [
+     "lessons.md 10 (take contested things first)",
+     "lessons.md Closing protocol (6)",
+     "lessons.md 7 (guard every move on the live track its value needs)"
+    ]
+   }
+  },
+  {
+   "id": "E5",
+   "kind": "error",
+   "gen": 7,
+   "what": "About 21 M€ of purchases returned nothing: four cards bought and never played (12 M€) and Greenhouses for 3 plants that were never converted.",
+   "principle": "buy-by-net",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E6",
+   "kind": "error",
+   "gen": 4,
+   "what": "No trade in eight generations (rivals 3 to 9) while adding a second fleet; in gen 4 the Io trade (8 heat, a temperature step, for 9 M€) went to blue one turn later.",
+   "principle": "trade-idle-fleet",
+   "applies": true,
+   "followed": false,
+   "vp": 1.5
+  },
+  {
+   "id": "E7",
+   "kind": "error",
+   "gen": 8,
+   "what": "Passed the last generation with 14 floaters unconverted, 16 Psyche (2 VP) in hand, 3 plants and 7 heat, two behind on an award it had funded.",
+   "principle": "endgame-solver",
+   "applies": true,
+   "followed": false,
+   "vp": 2
+  },
+  {
+   "id": "E8",
+   "kind": "error",
+   "gen": 3,
+   "what": "On a clock reading of 7 (the game ran 8) the plan stopped buying production from gen 4 and discarded Immigration Shuttles.",
+   "principle": "production-cutoff",
+   "applies": true,
+   "followed": true,
+   "vp": -1,
+   "cause": "tool-failure",
+   "vpNote": "the driver's forecast was wrong (it now ends with the table's history); the audit allows a second reading, that one early forecast was over-trusted"
+  },
+  {
+   "id": "E9",
+   "kind": "error",
+   "gen": 6,
+   "what": "The autopilot skipped the tree's first rule (the Electro Catapult action) and paid a card with the steel.",
+   "principle": null,
+   "vp": 0.7,
+   "cause": "tool-failure",
+   "note": "a driver fault, not a decision of the seat: no principle"
+  },
+  {
+   "id": "E10",
+   "kind": "error",
+   "gen": 4,
+   "what": "Kept Atmoscoop (needs 3 science tags, had none; not bought) and passed Neutralizer Factory (a Venus step for 7 M€).",
+   "principle": "draft-own-net",
+   "applies": true,
+   "followed": false,
+   "vp": 0.5
+  },
+  {
+   "id": "E11",
+   "kind": "error",
+   "gen": 2,
+   "what": "Floater Leasing left unplayed for a generation: a tree guard compared the hand, a list, with a number.",
+   "principle": null,
+   "vp": 0.2,
+   "cause": "tool-failure",
+   "note": "a driver fault, not a decision of the seat: no principle"
+  }
+ ]
+}
