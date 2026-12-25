@@ -739,7 +739,8 @@ const splitItems = (s) => s.split(/\s*(?:;|,|\s\+\s|\sthen\s|->|→)\s*/i).map((
  * `unknown` and reported, never thrown.
  */
 function parsePlans(text, view) {
-  const lines = String(text || '').split(/\r?\n/), plans = [];
+  // "gen1: A + B. gen2+: C, D" on one line is two lines.
+  const lines = String(text || '').split(/\r?\n/).flatMap((l) => l.split(/(?<=[.;])\s+(?=(?:gen(?:eration)?|g)\s*\d+\s*\+?\s*[:=])/i)), plans = [];
   const ctx = view ? {known: [...((view.cardsInHand || []).map((c) => c.name)), ...((view.thisPlayer.tableau || []).map((c) => c.name))],
     milestones: (view.game.milestones || []).map((x) => x.name), awards: (view.game.awards || []).map((x) => x.name)} : {};
   const blank = (name) => ({name, gens: {}, theses: [], unknown: [], lastGen: undefined});
@@ -871,29 +872,29 @@ function rollout(view, plan, opts = {}) {
   S.notes = new Set(S.notes);
   const gen0 = S.gen, vpNow = totalVp(S), rows = [], plays = [], fillSteps = [];
   let queue = [], conversions = 0, endVp = 0, ended;
-  for (const [g, items] of Object.entries(P.gens)) if (Number(g) < gen0) queue.push(...items.map((it) => ({...it, planned: Number(g)})));
+  for (const [g, items] of Object.entries(P.gens)) if (Number(g) < gen0) queue.push(...items.map((item) => ({item, planned: Number(g)})));
   const failedOnce = new Map();
   for (let gen = gen0; gen <= S.lastGen; gen++) {
     const row = {gen, cashBefore: S.stock.megacredits, stockBefore: {...S.stock}, income: S.prod.megacredits + S.tr, plays: [], failed: [], fill: []};
-    const due = [...queue, ...((P.gens[gen] || []).map((it) => ({...it, planned: gen})))];
+    const due = [...queue, ...((P.gens[gen] || []).map((item) => ({item, planned: gen})))];
     queue = [];
-    const make = (item, auto) => {
+    const make = (item, planned, auto) => {
       const before = totalVp(S), r = tryPlay(S, item, view);
       if (!r.ok) return r;
       const paid = costEq(S, r.pay) + (r.feeEq && !r.pay.megacredits ? r.feeEq : 0), vp = totalVp(r.S) - before;
-      const play = {kind: item.kind, name: item.name, label: label(item), gen, planned: item.planned ?? gen, pay: r.pay, paid, vp, perVp: vp > 0 && paid > 0 ? round1(paid / vp) : undefined,
+      const play = {kind: item.kind, name: item.name, label: label(item), gen, planned: planned ?? gen, pay: r.pay, paid, vp, perVp: vp > 0 && paid > 0 ? round1(paid / vp) : undefined,
         bought: r.bought || undefined, note: r.note, auto: auto || undefined, item};
       S = r.S;
       row.plays.push(play); plays.push(play);
       return r;
     };
-    for (const item of due) {
-      const r = make(item);
+    for (const {item, planned} of due) {
+      const r = make(item, planned);
       if (r.ok) continue;
-      const f = {label: label(item), gen, planned: item.planned, why: r.why, short: r.short, gaps: r.gaps, never: !!r.never, item};
+      const f = {label: label(item), gen, planned, why: r.why, short: r.short, gaps: r.gaps, never: !!r.never, item};
       row.failed.push(f);
       if (!failedOnce.has(item)) failedOnce.set(item, f);
-      if (opts.defer !== false && !r.never && gen < S.lastGen) queue.push(item);
+      if (opts.defer !== false && !r.never && gen < S.lastGen) queue.push({item, planned});
     }
     if (opts.auto) autoPlay(() => S, make, opts.auto, gen);
     if (opts.fill !== false) {
@@ -927,6 +928,11 @@ function rollout(view, plan, opts = {}) {
     // No solver: the last production's plants still become greeneries (the final greenery placement).
     const n = Math.floor((S.stock.plants + S.prod.plants) / S.plantsNeeded);
     for (let i = 0; i < n; i++) { S.vp.greenery++; if (S.cityRoom > 0) { S.cityRoom--; S.vp.city++; } }
+  }
+  // Plays written for a generation the game does not reach.
+  for (const [g, items] of Object.entries(P.gens)) {
+    if (Number(g) <= S.lastGen) continue;
+    for (const item of items) failedOnce.set(item, {label: label(item), gen: Number(g), planned: Number(g), why: `planned for gen ${g}, after the last generation (${S.lastGen})`, never: true, item});
   }
   const made = new Set(plays.map((p) => p.item));
   const unplayed = [...failedOnce.entries()].filter(([item]) => !made.has(item)).map(([, f]) => f);
@@ -990,7 +996,7 @@ function autoPlay(state, make, auto, gen) {
     }).filter((x) => x.w > 0 && x.loss > 1e-9).sort((a, b) => b.loss / Math.max(1, b.cost) - a.loss / Math.max(1, a.cost) || b.w - a.w);
     let any = false;
     for (const x of cands) {
-      const r = make({kind: 'card', name: x.n, planned: gen}, true);
+      const r = make({kind: 'card', name: x.n}, gen, true);
       if (r.ok) { done.set(x.n, {gen, worth: x.w}); any = true; }
     }
     if (!any) break;
@@ -1040,7 +1046,8 @@ function contextOf(view, S) {
  * The subset's worth is the sum over the cards played, in today's money, less the purchase, less the cost of
  * any play of the plan it makes impossible.
  *
- * `opts`: plan, lastGen, corp and preludes (at the opening, before the corporation is in play), max (default 10).
+ * `opts`: plan, lastGen, corp and preludes (at the opening, before the corporation is in play), max (default 10),
+ * worth ((name, generation) -> M€ net of the play cost, in that generation's money; replaces valueCard).
  * Returns {offered, cash, lastGen, best, runnerUp, none, excluded}: `best` = {buy, worth, vpEq, cost, schedule:
  * [{name, gen, worth, bought}], unplayed}; `excluded` = for each card left out {name, alone, reason, displaced,
  * delta} where `displaced` lists what the best set containing it would have pushed back or out.
@@ -1051,7 +1058,7 @@ function buyAdvice(view, offered, opts = {}) {
   const ctx = contextOf(view, base), cache = new Map();
   const worth = (name, gen) => {
     const k = `${name}|${gen}`;
-    if (!cache.has(k)) cache.set(k, V.valueCard(name, ctx, {gensLeft: base.lastGen - gen, ignoreRequirements: true, buy: false}).net);
+    if (!cache.has(k)) cache.set(k, opts.worth ? opts.worth(name, gen) : V.valueCard(name, ctx, {gensLeft: base.lastGen - gen, ignoreRequirements: true, buy: false}).net);
     return cache.get(k);
   };
   const j0 = base.lastGen - base.gen, vpNowPrice = V.WEIGHTS.vpEnd / m(j0);
@@ -1080,8 +1087,9 @@ function buyAdvice(view, offered, opts = {}) {
   const best = all[0], runnerUp = all[1], none = all.find((r) => r.mask === 0);
   const genOf = (r, n) => (r.schedule.find((x) => x.name === n) || {}).gen;
   const excluded = names.filter((n) => !best.buy.includes(n)).map((name) => {
-    const i = names.indexOf(name), w = all.find((r) => r.mask & (1 << i));
-    const alone = V.valueCard(name, ctx, {buy: true});
+    // What adding it to the best set does; when that cannot be paid for, the best set that holds it.
+    const i = names.indexOf(name), w = all.find((r) => r.mask === (best.mask | (1 << i))) || all.find((r) => r.mask & (1 << i));
+    const alone = opts.worth ? {net: opts.worth(name, base.gen) - base.cardCost} : V.valueCard(name, ctx, {buy: true});
     const out = {name, alone: alone.net, note: alone.note || undefined};
     if (!w) return {...out, reason: `cannot pay ${base.cardCost} M€ for it`};
     out.delta = round1(w.worth - best.worth);
@@ -1133,7 +1141,8 @@ function rolloutText(r, opts = {}) {
   const lines = rows.map((x) => {
     if (x.quiet) return `gen ${x.from}${x.to > x.from ? `-${x.to}` : ''}: no plays, ${x.g.cashBefore} -> ${x.after} M€`;
     const g = x.g, fill = g.fill.length ? ` | fill: ${g.fill.slice(0, 4).map((s) => `${s.what.replace(/^standard project /, 'sp ').replace(/^convert \d+ /, '')}${s.vp ? ` +${s.vp}` : ''}`).join(', ')}${g.fill.length > 4 ? `, +${g.fill.length - 4} more` : ''}` : '';
-    const not = g.failed.length ? ` | NOT: ${g.failed.slice(0, 2).map((x) => `${x.label} (${x.short ? `${x.short} short` : x.why.slice(0, 40)})`).join(', ')}` : '';
+    const gap = (x) => (x.gaps && x.gaps[0].track ? `${x.gaps[0].short} step${x.gaps[0].short > 1 ? 's' : ''} short` : x.gaps ? x.gaps[0].text : x.short ? `${x.short} M€ short` : x.why.slice(0, 48));
+    const not = g.failed.length ? ` | NOT: ${g.failed.slice(0, 2).map((x) => `${x.label} (${gap(x)})`).join(', ')}${g.failed.length > 2 ? `, +${g.failed.length - 2}` : ''}` : '';
     return `gen ${g.gen}: ${g.cashBefore} -> ${g.cashAfter} M€ (income ${g.income}) | ${g.plays.map(playText).join('; ') || 'no plays'}${fill}${not} | TR ${g.tr}`;
   });
   if (lines.length > room) { const cut = lines.length - room + 1; lines.splice(room - 1, lines.length, `... ${cut} more generation(s) to gen ${r.lastGen}: ${r.gens.slice(-cut).reduce((t, g) => t + g.plays.length, 0)} play(s), cash ends at ${r.left.megacredits} M€`); }
