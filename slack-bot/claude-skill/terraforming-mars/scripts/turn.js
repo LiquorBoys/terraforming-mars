@@ -46,6 +46,10 @@ const WEIGHTS = {
   // A card that cannot be played yet takes part in next generation's budget when value.js expects it playable
   // within this many generations.
   laterDelay: 1.2,
+  // M€ by which a playable card must be worth more next generation than now before it is kept back for that
+  // reason alone. Default 2: value.js is good to a few M€, and without a margin a card whose worth creeps up by
+  // half a megacredit a generation was held five generations running in the lab's bot games.
+  holdMargin: 2,
   // Extra M€ per terraforming step bought by a standard project or a conversion. 0 in the model; the lab's bots
   // carry a tempo bonus of their own and pass it here so that both sides of a comparison want the game to end
   // equally fast.
@@ -82,7 +86,7 @@ const title = (o) => (o == null ? '' : typeof o.title === 'string' ? o.title :
 const round1 = (x) => Math.round(x * 10) / 10;
 const signed = (x) => `${x >= 0 ? '+' : ''}${Math.round(x)}`;
 /** Final-generation M€ that 1 M€ held with `j` production phases left is worth (value.js's time value). */
-const m = (j) => Math.pow(1 + V.WEIGHTS.reinvestRate, Math.max(0, j - V.WEIGHTS.flatGens));
+const timeValue = (M) => (j) => Math.pow(1 + M.WEIGHTS.reinvestRate, Math.max(0, j - M.WEIGHTS.flatGens));
 
 /** The context after a play: tags, stock and hand as later valuations in the same turn must see them. */
 function after(ctx, item, pay) {
@@ -110,13 +114,13 @@ function payFor(ctx, cost, steelOk, titaniumOk) {
 }
 
 /** Chance that the card's requirement ceilings on the global tracks are still open next generation. */
-function windowOpen(card, ctx) {
+function windowOpen(card, ctx, M) {
   let p = 1;
   const g = Math.max(ctx.gensLeft, 0.5);
   for (const r of (card && card.requirements) || []) {
     if (!r.max || TRACKS[r.type] === undefined) continue;
     const margin = (r.count + ctx.reqBonus * TRACKS[r.type] - ctx.globals[r.type]) / TRACKS[r.type];
-    const pace = r.type === 'venus' ? V.WEIGHTS.venusStepsPerGen : (ctx.stepsLeft[r.type] || 0) / g;
+    const pace = r.type === 'venus' ? M.WEIGHTS.venusStepsPerGen : (ctx.stepsLeft[r.type] || 0) / g;
     p = Math.min(p, Math.max(0, Math.min(1, (margin + 1 - pace) / (pace + 1))));
   }
   return p;
@@ -132,7 +136,7 @@ function menuExtras(view) {
 }
 
 /** The best trade on offer: {colony, fee, value, cash, titanium, net}, or undefined. */
-function bestTrade(view, ctx, U, menu, effects) {
+function bestTrade(view, ctx, U, menu, effects, M) {
   const p = view.thisPlayer, me = p.color;
   if (!menu.has || !menu.tradeable || (p.fleetSize || 0) <= (p.tradesThisGeneration || 0)) return undefined;
   const hosts = (type) => ctx.tableau.some((n) => effects && effects[n] && effects[n].resourceType === type);
@@ -144,7 +148,7 @@ function bestTrade(view, ctx, U, menu, effects) {
     const unit = (res) => (res === 'megacredits' ? 1 : res === 'card' ? U.card : U[res]);
     let value = 0;
     if (t.res) value = (n + own * t.bonus) * unit(t.res);
-    else if (t.card) value = hosts(t.card) ? (n + own * (t.bonusRes || 0)) * (V.WEIGHTS.resourceVp[t.card] ?? 0.25) * U.vp + own * (t.bonusCard || 0) * U.card : own * (t.bonusCard || 0) * U.card;
+    else if (t.card) value = hosts(t.card) ? (n + own * (t.bonusRes || 0)) * (M.WEIGHTS.resourceVp[t.card] ?? 0.25) * U.vp + own * (t.bonusCard || 0) * U.card : own * (t.bonusCard || 0) * U.card;
     else if (t.prod) value = U[`${t.prod[Math.min(6, c.trackPosition)]}Prod`] + own * t.bonusMc;
     for (const f of menu.fees || []) {
       const fee = f.res === 'megacredits' ? f.n : f.n * U[f.res];
@@ -158,11 +162,11 @@ function bestTrade(view, ctx, U, menu, effects) {
 }
 
 /** Everything that could be done this generation, as items the search can price. */
-function candidates(view, db, effects, ctx, W) {
+function candidates(view, db, effects, ctx, W, M = V) {
   const g = ctx.gensLeft, g1 = Math.max(0, g - 1), game = view.game, p = view.thisPlayer, me = p.color;
-  const menu = E.menu(view), extra = menuExtras(view);
-  const U = V.unitValues(ctx, g), U1 = V.unitValues(ctx, g1), ratio = m(g1) / m(g);
-  const keep = W.keepProb ?? V.WEIGHTS.delayProbPerGen;
+  const menu = E.menu(view), extra = menuExtras(view), m = timeValue(M);
+  const U = M.unitValues(ctx, g), U1 = M.unitValues(ctx, g1), ratio = m(g1) / m(g);
+  const keep = W.keepProb ?? M.WEIGHTS.delayProbPerGen;
   const def = (n) => (effects && effects[n]) || (db && db.get && db.get(n)) || undefined;
   const num = (x) => (typeof x === 'number' ? x : 0);
   const items = [], laterOnly = [], notes = [];
@@ -179,11 +183,11 @@ function candidates(view, db, effects, ctx, W) {
     const row = (game.milestones || []).find((y) => y.name === x.name) || {scores: []};
     const ready = (row.scores || []).filter((s) => s.color !== me && s.claimable).map((s) => s.color);
     const anyReady = (game.milestones || []).some((y) => !y.color && !y.playerName && (y.scores || []).some((s) => s.color !== me && s.claimable));
-    const near = rivals.some((o) => { try { return (V.contextFor(view, o.color).ma.milestones.find((y) => y.name === x.name) || {}).need <= 1; } catch { return false; } });
+    const near = rivals.some((o) => { try { return (M.contextFor(view, o.color).ma.milestones.find((y) => y.name === x.name) || {}).need <= 1; } catch { return false; } });
     const k = ready.length || (ma.milestonesLeft === 1 && anyReady) ? W.milestoneKeep.rivalReady : near ? W.milestoneKeep.rivalNear : W.milestoneKeep.clear;
-    const net = V.WEIGHTS.milestoneVp * U.vp - V.WEIGHTS.milestoneCost;
-    add({id: `ms:${x.name}`, kind: 'milestone', what: `claim ${x.name}`, cash: V.WEIGHTS.milestoneCost, now: () => ({value: net + V.WEIGHTS.milestoneCost, net}),
-      later: () => (V.WEIGHTS.milestoneVp * U1.vp - V.WEIGHTS.milestoneCost) * ratio * k,
+    const net = M.WEIGHTS.milestoneVp * U.vp - M.WEIGHTS.milestoneCost;
+    add({id: `ms:${x.name}`, kind: 'milestone', what: `claim ${x.name}`, cash: M.WEIGHTS.milestoneCost, now: () => ({value: net + M.WEIGHTS.milestoneCost, net}),
+      later: () => (M.WEIGHTS.milestoneVp * U1.vp - M.WEIGHTS.milestoneCost) * ratio * k,
       first: k < W.milestoneKeep.clear ? (ready.length ? `${ready.join(', ')} can claim it on the next turn` : ma.milestonesLeft === 1 && anyReady ? 'a rival can take the last slot on the next turn' : 'a rival is one step from it') : undefined});
   }
 
@@ -207,8 +211,8 @@ function candidates(view, db, effects, ctx, W) {
     const d = def(c.name);
     if (!d || !d.hasAction || (menu.has ? !menu.actions.has(c.name) : used.has(c.name))) continue;
     let v;
-    try { v = V.valueAction(c.name, ctx); } catch { continue; }
-    if (!v.usable || v.net < V.WEIGHTS.actionWorthMargin || /not rated|unknown card|no action/.test(v.note || '')) continue;
+    try { v = M.valueAction(c.name, ctx); } catch { continue; }
+    if (!v.usable || v.net < M.WEIGHTS.actionWorthMargin || /not rated|unknown card|no action/.test(v.note || '')) continue;
     const branches = d.action ? (d.action.or || [d.action]) : [];
     const b = branches.find((x) => x.title && (v.note || '').includes(x.title)) || branches[0] || {};
     const cash = num((b.spend || {}).megacredits);
@@ -217,7 +221,7 @@ function candidates(view, db, effects, ctx, W) {
   }
 
   // A trade: one per fleet, gone if not made. Only the best colony is offered.
-  const tr = bestTrade(view, ctx, U, menu, effects);
+  const tr = bestTrade(view, ctx, U, menu, effects, M);
   if (tr && tr.net > 0) {
     add({id: `trade:${tr.colony}:${tr.fee}`, kind: 'trade', what: `trade with ${tr.colony} (${tr.fee === 'megacredits' ? `${tr.cash} M€` : `3 ${tr.fee}`})`, cash: tr.cash, free: tr.cash === 0 && !tr.titanium,
       fixed: {megacredits: tr.cash, steel: 0, titanium: tr.titanium}, now: () => ({value: tr.value, net: tr.net}), later: () => 0});
@@ -266,7 +270,7 @@ function candidates(view, db, effects, ctx, W) {
     if (!d) { notes.push(`${name}: no card data`); continue; }
     const tags = d.tags || [], stays = d.type !== 'event';
     const cost = (srv && srv.calculatedCost) ?? c.calculatedCost ?? d.cost ?? 0;
-    const gaps = (cx) => { try { return V.playGaps(name, cx).filter((x) => !/^costs \d+/.test(x)); } catch { return ['unknown']; } };
+    const gaps = (cx) => { try { return M.playGaps(name, cx).filter((x) => !/^costs \d+/.test(x)); } catch { return ['unknown']; } };
     // The server lists only what can be paid for right now. A card it leaves out whose requirements hold by
     // value.js's reading is playable once the cash is there (a free action or a sale may bring it this turn).
     const listed = !!srv && !srv.isDisabled, reqOk = gaps(ctx).length === 0;
@@ -276,11 +280,11 @@ function candidates(view, db, effects, ctx, W) {
       tags: stays ? tags.filter((t) => t !== 'event') : ['event'], stays, certain: menu.has && listed,
       gain: Object.fromEntries(RES.map((k) => [k, Math.max(0, num(((d.onPlay || {}).stock || {})[k]))]).filter(([, n]) => n > 0)),
       prod: {megacredits: num(((d.onPlay || {}).production || {}).megacredits)}};
-    const value = (cx, gens) => V.valueCard(name, cx, gens === undefined ? {buy: false} : {buy: false, gensLeft: gens});
+    const value = (cx, gens) => M.valueCard(name, cx, gens === undefined ? {buy: false} : {buy: false, gensLeft: gens});
     if (now) {
-      const pOpen = windowOpen(d, ctx);
+      const pOpen = windowOpen(d, ctx, M);
       add({...base, now: (cx) => { const v = value(cx); return {value: v.value, net: v.net, confidence: v.confidence, reasons: v.reasons, parts: v.parts}; },
-        later: (cx) => value(cx, g1).net * ratio * keep * pOpen,
+        later: (cx) => value(cx, g1).net * ratio * keep * pOpen - W.holdMargin,
         first: pOpen < 0.5 ? 'its requirement window is about to close' : undefined});
       continue;
     }
@@ -336,21 +340,24 @@ function nextGeneration(held, budget, sv, tv, W) {
  * - `cut`: true when the options were too many to search exhaustively (see `WEIGHTS.maxItems`).
  * - `last`: true in the last generation, where the plan is endgame.js's and `worth` is in VP (`endgame` holds it).
  * - `ledger`: one row per priced decision, for scoring the forecasts after the game.
+ * - `greedy`, `gain`: the plays and the total (now plus next generation) of taking the highest net first, and how
+ *   much more the plan is worth than that, in M€ at the model's prices.
  *
  * `opts`: `weights` (overrides of `WEIGHTS`), `ctx` (a value.js context to price in), `last` (force the hand-over
- * to endgame.js on or off), `endgame` (options for its `solve`).
+ * to endgame.js on or off), `endgame` (options for its `solve`), `model` (the pricing functions, value.js's by
+ * default: `valueCard`, `valueAction`, `unitValues`, `playGaps`, `contextFromView`, `contextFor`, `WEIGHTS`).
  */
 function turn(view, db, effects, opts = {}) {
-  const W = {...WEIGHTS, ...(opts.weights || {})};
+  const W = {...WEIGHTS, ...(opts.weights || {})}, M = opts.model || V;
   if (effects === undefined) effects = E.loadEffects();
-  const stage = E.stage(view), ctx0 = opts.ctx || V.contextFromView(view);
+  const stage = E.stage(view), ctx0 = opts.ctx || M.contextFromView(view);
   if (opts.last ?? (stage.stage === 'last' || ctx0.gensLeft < 0.5)) {
     const r = E.solve(view, db, effects, {last: true, ...(opts.endgame || {})});
     return {last: true, stage, gensLeft: 0, endgame: r, worth: r.vp, later: 0, held: [], cut: !r.exact, notes: r.assumes, ledger: [],
       plays: r.plan.map((s) => ({id: s.id, what: s.what, kind: s.id.split(':')[0], net: s.vp + s.tr, value: s.vp + s.tr, pay: s.pay, certain: !!s.sure, why: (s.notes || []).join(', ')})),
       cash: {megacredits: r.left.megacredits, steel: r.left.steel, titanium: r.left.titanium}, cashFor: 'nothing: the game ends'};
   }
-  const C = candidates(view, db, effects, ctx0, W), p = view.thisPlayer;
+  const C = candidates(view, db, effects, ctx0, W, M), p = view.thisPlayer;
   const income = (p.megacreditProduction || 0) + (p.terraformRating || 0);
 
   // What costs nothing is done; the rest is searched.
@@ -377,15 +384,16 @@ function turn(view, db, effects, opts = {}) {
 
   let best;
   const chosen = [];
-  const leaf = (cx, total) => {
+  const leaf = (cx, total, record = true) => {
     const held = [];
     for (const it of order) if (!chosen.some((c) => c.item === it)) held.push({item: it, cash: it.cash, steelOk: it.steelOk, titaniumOk: it.titaniumOk, n1: it.later(cx)});
-    for (const it of C.laterOnly) held.push({item: it, cash: it.cash, steelOk: it.steelOk, titaniumOk: it.titaniumOk, n1: it.net(cx) * (W.keepProb ?? V.WEIGHTS.delayProbPerGen)});
+    for (const it of C.laterOnly) held.push({item: it, cash: it.cash, steelOk: it.steelOk, titaniumOk: it.titaniumOk, n1: it.net(cx) * (W.keepProb ?? M.WEIGHTS.delayProbPerGen)});
     const budget = {megacredits: cx.stock.megacredits + income + (cx.production.megacredits - ctx0.production.megacredits) + (cx.tr - ctx0.tr),
       steel: cx.stock.steel + (p.steelProduction || 0), titanium: cx.stock.titanium + (p.titaniumProduction || 0)};
     const next = nextGeneration(held, budget, sv, tv, W);
     const score = total + next.value;
-    if (!best || score > best.score + 1e-9) best = {score, total, next, held, plays: chosen.slice(), ctx: cx, budget};
+    if (record && (!best || score > best.score + 1e-9)) best = {score, total, next, held, plays: chosen.slice(), ctx: cx, budget};
+    return score;
   };
   const walk = (i, cx, total) => {
     if (i === n) { leaf(cx, total); return; }
@@ -401,6 +409,31 @@ function turn(view, db, effects, opts = {}) {
     walk(i + 1, cx, total);
   };
   walk(0, ctx, base);
+
+  // For comparison: what taking the highest net first, while anything positive can be paid for, would come to
+  // on the same terms. `gain` is what the search adds to that, in M€ at the model's prices.
+  const greedy = (() => {
+    let cx = ctx, total = base;
+    const left = order.slice(), took = [];
+    for (;;) {
+      let pick, pickV, pickPay;
+      for (const it of left) {
+        if (it.gated && it.gated(cx).length) continue;
+        const pay = it.fixed ? (cx.stock.megacredits >= it.fixed.megacredits && cx.stock.titanium >= it.fixed.titanium ? it.fixed : undefined) : payFor(cx, it.cash, it.steelOk, it.titaniumOk);
+        if (!pay) continue;
+        const v = it.now(cx);
+        if (v.net > 0 && (!pick || v.net > pickV.net)) { pick = it; pickV = v; pickPay = pay; }
+      }
+      if (!pick) break;
+      left.splice(left.indexOf(pick), 1);
+      took.push(pick);
+      chosen.push({item: pick, v: pickV, pay: pickPay});
+      cx = after(cx, pick, pickPay); total += pickV.net;
+    }
+    const score = leaf(cx, total, false);
+    chosen.length = 0;
+    return {score, ids: took.map((it) => it.id)};
+  })();
 
   // The answer, in the order to play it.
   const all = [...done.slice(0, freeCount), ...best.plays];
@@ -438,7 +471,7 @@ function turn(view, db, effects, opts = {}) {
   const ledger = [...plays.map((x) => ({id: x.id, decision: 'now', netNow: x.net})),
     ...held.map((h) => ({id: h.id, decision: h.planned ? 'next' : 'held', netNow: h.netNow, netLater: h.netLater}))];
   return {last: false, stage, gensLeft: C.g, plays, worth: round1(plays.reduce((t, x) => t + x.net, 0)), later: round1(best.next.value), held, cash, cashFor,
-    cut, notes: C.notes, ledger, generation: view.game.generation};
+    cut, notes: C.notes, ledger, generation: view.game.generation, greedy: {ids: greedy.ids, total: round1(greedy.score)}, gain: round1(best.score - greedy.score)};
 }
 
 /** The `turnplan` command: at most twelve lines. In the last generation it is endgame.js's plan. */
@@ -448,7 +481,7 @@ function turnText(view, db, effects, opts = {}) {
   const L = [];
   const paid = (x) => [x.pay.megacredits ? `${x.pay.megacredits} M€` : '', x.pay.steel ? `${x.pay.steel} steel` : '', x.pay.titanium ? `${x.pay.titanium} titanium` : ''].filter(Boolean).join(' + ');
   L.push(`TURNPLAN gen ${g.generation} (${round1(r.gensLeft)} production phases to come, by the table's history): plays worth ${signed(r.worth)} M€ at the model's prices now` +
-    `${r.later > 0 ? `, ${signed(r.later)} kept for next generation` : ''}${r.cut ? ' (too many options: the least urgent were held without search)' : ''}`);
+    `${r.later > 0 ? `, ${signed(Math.floor(r.later))} kept for next generation` : ''}${r.cut ? ' (too many options: the least urgent were held without search)' : ''}`);
   if (!r.plays.length) L.push('nothing playable nets more now than it will later: pass, or use what a rival could take');
   const room = 7;
   r.plays.slice(0, room).forEach((x, i) => {
