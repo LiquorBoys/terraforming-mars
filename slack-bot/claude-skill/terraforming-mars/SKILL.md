@@ -356,6 +356,16 @@ moment of choosing. Use it first; overrule it when you can name what it cannot s
   card is then worth and in which generation to play it, and what each further card of that kind adds beyond its
   own net. A `RIVAL` line is the same for another player, and is what a card is worth to them. A card that pays per
   count is usually worth holding until the count is in: the line says when. `THESIS ... failing` means stop paying.
+- **`BUY ADVICE`** (in every purchase prompt): the offered cards solved as a whole: which to buy so that each one is
+  played before the forecast end without starving a better play, and for each card left out the reason (`NOT ...:
+  not played by gen 8`, `only by displacing ...`). Buy a card on a `NOT` line only if you can say what the line
+  missed. `buy-advice --corp X --prelude Y` reruns it for a corporation you are weighing at the opening.
+- **`price-plan`**: write the rolling schedule in the plan file as a block opened by ```` ```plan name ```` with lines such as
+  `gen 4: Sponsors; sp city; action Birds; trade Luna (energy); claim Builder` and run `price-plan`: cash by
+  generation, VP by source at the end, and the first play that cannot be paid for or is not yet playable are
+  computed, not estimated. Two candidate lines: two named blocks and `price-plan --compare A B`. It does not see
+  rivals or cards not yet drawn; it runs about 5 VP low six generations out and is off by 10 VP or more per
+  generation of error in the game's length, so read its `if the game ends a generation sooner` line.
 - **`turnplan`** (any generation before the last): this generation's plays in order with each one's net, what to
   hold and why, and what the cash left over is for. It puts first what a rival can take away. Run it at the start
   of the action phase; depart from it when you can name what it cannot see (a rival's hand, a card not yet drawn).

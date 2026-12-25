@@ -339,6 +339,7 @@
         // of lost points in the audited games (cards drafted and never bought, cards passed to the one rival they
         // completed), and the Analyst's opinion arrived after the pick.
         let model = new Map();
+        if (T.v && isNode && /to buy/i.test(title) && !T.thesisShown) L.push(...(T.buyAdvice?.() || []).map((l) => `${pad}  ${l}`));
         if (T.v && isNode && (/keep and pass|to buy|cards? to keep/i.test(title))) {
           try {
             const V = require('./value.js');
@@ -802,6 +803,15 @@ Follow-ups (pending input is itself the prompt):
   T.draftWord = () => (T.v?.game?.gameOptions?.draftVariant === false ? 'dealt' : 'drafted');
   T.draftNote = () => { try { return require('./driver.js').draftLine(T.draftRecord(), T.draftWord()); } catch { return undefined; } };
   // Thesis lines (thesis.js: counts, what pays for them, forecasts); every forecast shown is appended to forecasts.jsonl for scoring after the game.
+  // The research purchase solved as a knapsack (plan.js): which of the offered cards to buy so that each is
+  // played before the forecast end without starving a better play. Shown in the purchase prompt itself.
+  T.buyAdvice = () => {
+    try {
+      const f = path.join(CACHE, 'plans', `${T.v.game.spectatorId}-${T.v.thisPlayer.color}.md`);
+      const text = require('./plan.js').buyAdviceCommand(T.v, [], {db: T.db, planText: fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''}).text;
+      return text.split('\n').filter((l) => /^(BUY ADVICE|\s+NOT |\s+!!|!!)/.test(l)).slice(0, 6).map((l) => l.slice(0, 420));
+    } catch { return []; }
+  };
   T.thesis = (context) => { try { let passed; try { passed = fs.readFileSync(path.join(CACHE, 'live', `${T.v.game.spectatorId}-${T.v.thisPlayer.color}`, 'passed.md'), 'utf8'); } catch { /* nothing passed yet */ } const TH = require('./thesis.js'), r = TH.thesisReport(T.v, {...context, passed}), file = path.join(CACHE, 'forecasts.jsonl'); let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch { /* first forecast */ } const fresh = TH.newRecords(old, r.records); if (fresh.length) fs.appendFileSync(file, fresh.map((x) => JSON.stringify(x)).join('\n') + '\n'); return r.lines; } catch { return []; } };
   const stopFile = () => path.join(CACHE, `autopilot-stop-${T.pid}.json`);
   const writeAtomic = (f, data) => {
