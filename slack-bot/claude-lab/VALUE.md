@@ -126,6 +126,12 @@ What the calibration did to the ledger's own gaps (M€ a card, realized minus p
 resource realize 27.1 against 18.5 predicted (35 rows; cause not isolated), and hosts fed only by triggers 31.8
 against 26.6 (28 rows of 7 cards, two of them re-rated).
 
+Checked in bot play (2026-12-24): `advised` bots following the calibrated model against the same bots on the
+model before it, two of each at a table of four, 300 deals each played twice with the seats swapped
+(`bot/arena.mjs --rotations 2`): 69.7 VP against 68.1, a difference of +1.66 ± 0.25 a seat (one difference per
+deal), first place 27% against 23%. The bots were tuned to the old weights, so this is a floor on the gain for
+them and says nothing about the seat.
+
 ### Still guesses
 
 | weight | value | from |
