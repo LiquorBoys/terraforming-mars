@@ -652,7 +652,8 @@ function payText(payer, label) {
     energyProd: 'energy production', titaniumProd: 'titanium production', heat: 'heat', titanium: 'titanium', resource: (p.resource || 'resource').toLowerCase()}[p.unit] || p.unit;
   if (payer.timing === 'threshold') return `5 VP at ${payer.threshold} ${label.units}`;
   if (payer.kind === 'award') return `5 VP for the most ${label.units}`;
-  const each = `${p.discount ? '-' : '+'}${p.amount ?? 1} ${unit}`;
+  if (p.discount) return `${p.amount} M€ off each ${label.card}`;
+  const each = `+${p.amount ?? 1} ${unit}`;
   const whose = payer.scope === 'all' ? ' in play' : '';
   return `${each} per ${p.per && p.per !== 1 ? p.per + ' ' + label.units : payer.scope === 'others' ? `rival ${label.unit}` : label.unit}${whose}`;
 }
@@ -677,7 +678,8 @@ function payersInReach(view, s, color) {
   const isMe = p.color === s.me;
   const table = payers().filter((x) => x.kind === 'card' || x.kind === 'corporation' || x.kind === 'prelude');
   const out = [];
-  const add = (list, where) => { for (const n of list) for (const x of table) if (x.name === n && !out.some((o) => o.name === n && o.count === x.count && o.pays.unit === x.pays.unit)) out.push({...x, where}); };
+  // A discount already in play is in every card's cost (value.js and the server both apply it): not a payer here.
+  const add = (list, where) => { for (const n of list) for (const x of table) if (x.name === n && !(where === 'play' && x.pays.discount) && !out.some((o) => o.name === n && o.count === x.count && o.pays.unit === x.pays.unit)) out.push({...x, where}); };
   add(names(p.tableau), 'play');
   if (isMe) {
     add(s.reach.hand, 'hand'); add(s.reach.drafted, 'drafted'); add(s.reach.buying, 'drafted'); add(s.reach.projects, 'offer');
@@ -931,7 +933,7 @@ const sg = (x) => `${x >= 0 ? '+' : ''}${Math.round(x)}`;
 const one = (x) => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, '');
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
-function thesisLine(t, s) {
+function thesisLine(t, s, compact) {
   const f = t.forecast, L = t.label;
   const cards = t.payers.filter((r) => r.kind !== 'milestone' && r.kind !== 'award');
   const ms = t.payers.filter((r) => r.kind === 'milestone');
@@ -944,6 +946,8 @@ function thesisLine(t, s) {
   const limit = f.binds === 'budget' ? `budget binds: ~${f.budget.forLine} M€ free for it buys ${one(f.budget.cards)} cards, ${one(f.held.cards + f.supply.cardsExpected)} on offer` :
     `supply binds; ${one(f.supply.shownPerGeneration)} shown per generation, depletion ${dep.source === 'assumed' ? 'assumed ' : ''}${one(dep.factor * 100) / 100}`;
   let text = `THESIS ${L.name}: ${holds}. ${cap(L.units)} now ${f.now}${f.held.units ? ` (+${f.held.units} held)` : ''}; if pursued expect ${one(f.pursue.mean)} by the end (${limit}), ${one(f.baseline.mean)} if not`;
+  // At a draft pick the question is what one more card is worth: the forecast, the margin and the net, no more.
+  if (compact) return `${text}; each ${L.card} adds ~${sg(t.marginal.beyondModel)} beyond its own net; pursue ${sg(t.net.pursue)} against ${sg(t.net.without)}: ${sg(t.net.delta)}.`;
   const short = (n) => (n.split(' ').length > 1 ? n.split(' ').map((w) => w[0]).join('').toUpperCase() : n);
   const lean = main.slice().sort((x, y) => (y.worth.pursue - y.worth.without) - (x.worth.pursue - x.worth.without));
   for (const top of lean.slice(0, 2)) {
@@ -1023,10 +1027,10 @@ function thesisReport(view, context = {}) {
   // Worth a line: the line gains 3 M€ or more, or it decides whether a payer within reach is played at all.
   const decides = (x) => x.payers.some((r) => r.where !== 'play' && r.where !== 'game' && r.cost >= 10 && r.worth.net !== undefined && (r.worth.net >= 1) !== (r.worth.netWithout >= 1));
   const worth = t.theses.filter((x) => !failing.includes(x) && inPack(x.count, x.payers.map((r) => r.name)) && (x.net.delta >= 3 || decides(x)));
-  for (const x of worth.slice(0, failing.length ? 2 : 3)) { out.lines.push(thesisLine(x, s)); shown.push(x.forecast); }
+  for (const x of worth.slice(0, pack ? 2 : failing.length ? 2 : 3)) { out.lines.push(thesisLine(x, s, !!pack)); shown.push(x.forecast); }
   // Rivals: the receiver of this pack first, then whoever a unit is worth most to beyond what the model's own
   // draft line already says. In `brief`, the two for whom a unit is worth most.
-  const rivals = t.rivals.filter((r) => inPack(r.count) && (pack ? r.perUnit >= 2 : r.perUnit >= 3))
+  const rivals = t.rivals.filter((r) => inPack(r.count) && (pack ? r.perUnit >= 2 && (r.color === context.receiver || r.perUnit - r.inModel >= 1) : r.perUnit >= 3))
     .sort((a, b) => (b.color === context.receiver) - (a.color === context.receiver) || (b.perUnit - b.inModel) - (a.perUnit - a.inModel) || b.perUnit - a.perUnit);
   const room = Math.max(0, 6 - out.lines.length);
   for (const r of rivals.slice(0, Math.min(room, 2))) { out.lines.push(rivalLine(r, context.receiver)); shown.push(r.forecast); }

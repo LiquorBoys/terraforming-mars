@@ -1,4 +1,6 @@
+import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
+import path from 'node:path';
 import {afterEach, describe, expect, it} from 'vitest';
 
 // The skill's scripts are plain CommonJS with no build step; load them the way the driver does.
@@ -75,6 +77,11 @@ describe('payers.json', () => {
     expect(find('Hydrogen to Venus', 'tag:jovian')).toMatchObject({timing: 'once', pays: {unit: 'resource', resource: 'Floater', amount: 1}});
     expect(find('Saturn Systems', 'tag:jovian')).toMatchObject({kind: 'corporation', timing: 'continuous', scope: 'all', pays: {unit: 'megacreditsProd', amount: 1}, own: 1});
     expect(find('Rim Settler', 'tag:jovian')).toMatchObject({kind: 'milestone', timing: 'threshold', threshold: 3, pays: {unit: 'vp', amount: 5}});
+  });
+  it('is what the generator makes of the card data now', () => {
+    // After card-effects.json, card-overrides.json or payer-exceptions.json changes: node tools/build-payers.cjs
+    const out = execFileSync('node', [path.resolve(__dirname, '../tools/build-payers.cjs'), '--check'], {encoding: 'utf8'});
+    expect(out).toMatch(/payers\.json is current/);
   });
   it('covers every kind of count, and reads "1 VP per 2" and "per 3" as printed', () => {
     for (const count of ['tag:science', 'tag:earth', 'tag:venus', 'events', 'cities', 'greeneries', 'colonies', 'resources:self', 'production:megacredits', 'cards:requirement']) {
@@ -409,14 +416,23 @@ describe('thesisLines and the forecast log', () => {
     expect(lines.length).toBe(1);
   });
 
-  it('puts the receiver of a draft pack first among the rivals', () => {
+  it('at a draft prints the receiver of the pack first, then rivals the model\'s own line does not already cover', () => {
     const v = view({game: {generation: 4, phase: 'drafting'},
-      players: {blue: {tableau: cards(['Point Luna']), tags: {earth: 3}}, yellow: {tableau: cards(['Saturn Systems']), tags: {jovian: 1}}},
+      players: {blue: {tableau: cards(['Martian Zoo']), tags: {earth: 3}}, black: {tableau: cards(['Point Luna']), tags: {earth: 2}},
+        yellow: {tableau: cards(['Saturn Systems']), tags: {jovian: 1}}, green: {tableau: cards(['Earth Office']), tags: {earth: 1}}},
       waitingFor: {type: 'card', title: 'Select a card to keep and pass the rest to yellow', cards: cards(['Jovian Lanterns', 'Trees', 'Mine', 'Sponsors'])}});
     const lines = T.thesisLines(v, {kind: 'draft', receiver: 'yellow', ...NONE});
     const rivals = lines.filter((l) => l.startsWith('RIVAL'));
     expect(rivals[0]).toMatch(/^RIVAL yellow \(gets this pack\) jovian: Saturn Systems \(\+1 M€ production per tag in play\) in play; 1 tag now, expect \d(\.\d)?; each Jovian card is worth ~\+\d+ to them on top of the card/);
-    expect(rivals.some((l) => l.startsWith('RIVAL blue earth: Point Luna'))).toBe(true);
+    // Sponsors has an Earth tag. Martian Zoo's animal per Earth tag is not in value.js: printed.
+    expect(rivals.some((l) => l.startsWith('RIVAL blue earth: Martian Zoo (+1 M€ production per tag) in play; 3 tags now'))).toBe(true);
+    // Point Luna's card per Earth tag is already in the model's draft line for that player, and a discount in
+    // play (Earth Office) is already in every card's cost: neither gets a line.
+    expect(lines.join('\n')).not.toMatch(/Point Luna|Earth Office/);
+    expect(lines.length).toBeLessThanOrEqual(6);
+    // In `brief` there is no pack to filter by: the rivals a unit is worth most to.
+    const brief = T.thesisLines({...v, waitingFor: undefined, game: {...v.game, phase: 'action'}}, {kind: 'brief', ...NONE});
+    expect(brief.some((l) => l.startsWith('RIVAL'))).toBe(true);
   });
 
   it('returns one record per forecast shown, with the distribution, the limits and what was assumed', () => {
@@ -435,5 +451,36 @@ describe('thesisLines and the forecast log', () => {
     expect(T.thesisLines(view({game: {generation: 3, phase: 'action'}, hand: ['Trees']}), {...NONE})).toEqual([]);
     expect(T.thesisLines(view({game: {phase: 'end'}}))).toEqual([]);
     expect(T.thesisLines({})).toEqual([]);
+  });
+});
+
+describe('score-forecasts', () => {
+  it('sets each logged forecast beside the count at the end, once per moment', async () => {
+    const S = await import('../tools/score-forecasts.mjs') as {
+      readForecasts: (text: string) => Array<Record<string, any>>;
+      score: (record: unknown, forecasts: Array<Record<string, any>>) => {rows: Array<Record<string, any>>; summary: Array<Record<string, any>>; skipped: number};
+      format: (r: unknown, name?: string) => string;
+    };
+    const v = view({dealt: ['Terraforming Ganymede', 'Trees'], corps: ['Ecoline'], waitingFor: {type: 'initialCards', title: 'Select', options: []}});
+    const first = T.thesisReport(v, {kind: 'opening', ...NONE}).records.filter((r) => r.count === 'tag:jovian');
+    expect(first.length).toBe(1);
+    // The same prompt printed again adds nothing; a forecast of another game is left out of the score.
+    expect(T.newRecords(JSON.stringify(first[0]) + '\n', first)).toEqual([]);
+    const other = {...first[0], game: 'sother', name: 'Other', key: 'sother|x'};
+    const text = [first[0], first[0], other].map((r) => JSON.stringify(r)).join('\n') + '\nnot json\n';
+    const forecasts = S.readForecasts(text);
+    expect(forecasts.length).toBe(2);
+    // The game ended with red on 5 Jovian tags and green on 1.
+    const end = view({game: {generation: 8, phase: 'end'}, me: {tags: {jovian: 5}}, players: {green: {tags: {jovian: 1}}}});
+    const result = S.score({summary: {name: 'Test Game'}, final: {game: end.game, players: end.players}}, forecasts);
+    expect(result.skipped).toBe(1);
+    expect(result.rows.length).toBe(1);
+    const row = result.rows[0];
+    expect(row).toMatchObject({count: 'tag:jovian', color: 'red', own: true, generation: 1, kind: 'opening', now: 0, ended: 5});
+    expect(row.errorPursued).toBeCloseTo(first[0].pursue.mean - 5, 2);
+    expect(row.errorBaseline).toBeCloseTo(first[0].baseline.mean - 5, 2);
+    expect(row.pAtLeastEnded).toBe(first[0].pursue.atLeast[5]);
+    expect(result.summary).toEqual([expect.objectContaining({count: 'tag:jovian', whose: 'own', n: 1, meanErrorPursued: row.errorPursued})]);
+    expect(S.format(result, 'Test Game')).toMatch(/FORECASTS AGAINST OUTCOME: Test Game \(1 forecasts; 1 in the file are for other games\)/);
   });
 });
