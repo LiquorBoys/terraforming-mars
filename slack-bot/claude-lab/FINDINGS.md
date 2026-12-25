@@ -1,6 +1,7 @@
 # Findings
 
-Part 1 is the audit of 2026-12-21. Part 2 is what was built and measured on 2026-12-23 and 24.
+Part 1 is the audit of 2026-12-21. Part 2 is what was built and measured on 2026-12-23 and 24. Part 3 is the
+night of 2026-12-24 to 25: what the recorded games themselves say, and the layer between prices and plans.
 
 # Part 1: the audit, 2026-12-21
 
@@ -150,3 +151,65 @@ plays. That is measured on Sundays.
   records the figure itself.
 - "A third of a gigabyte of saves per bot game" was an inference and is wrong: one game is 64 MB. Which run
   filled the disk on 12-21 was never established.
+
+# Part 3: richer evidence than wins, and where plans meet arithmetic (2026-12-24 to 25)
+
+The owner's direction: wins are too few to learn from; what each card actually returned is not. The thing
+rewarded or penalised has to be richer than a card value. And the seat's one old-school edge is arithmetic.
+
+## What the recorded games say (no model calls; rerun in seconds as games are added)
+
+**Realized-value ledger** (`ledger/`, 2,070 card-plays from 14 games, each beside the model's prediction):
+
+| Assumption in the model | Was | Realized | Observations |
+|---|---|---|---|
+| Ocean, city, greenery placement bonus (M€) | 2.5, 2.0, 1.5 | 4.7, 3.6, 3.3 | 48, 60, 13 |
+| Worth of a discount card (M€) | 8.6 | 13.5 | 96 |
+| Cards played per generation | 3, flat | 2.2 early to 5.6 late | 14 games |
+| Action used in a later generation: VP-resource actions; track and TR actions | 0.85 | 0.95; 0.63 | 291; 243 |
+| Security Fleet fighters over five plays | 23.7 | 26 | 5 |
+| Red Ships; Hospitals (hand ratings, M€) | 23; 33 | 10; 23 | 6; 4 |
+
+The Claude seats used their card actions in 54% of later generations (81 of 150) against 86% for the people.
+The weights were moved by what each sample supports (`VALUE.md`); in bot play the recalibrated model beats
+the old one by 1.66 ± 0.25 VP a seat over 300 paired deals. `ledger/weights-drift.mjs` prints every
+measurable weight beside its measurement.
+
+**Table parameters** (`priors/`): players holding a card that pays per Jovian tag end with 3.3 tags
+(2.5 to 4.1, n 25), others 1.3 (n 41); a seat at a five-player table is shown 0.61 Jovian cards a generation
+before depletion and the Claude seat was shown 0.39 (49 drafts); packs at picks 2 to 4 carry a tag at 0.62 of
+the deck rate (0.75 after shrinking); a reaction by rivals to a visible plan is not detectable (0.94, 0.76 to
+1.17). All three milestones are claimed by generation 3.7 on average and by 6 at the latest in every game. An
+award's funder finishes first or tied 68% of the time and nets +0.3 VP (-0.8 to +1.4) over the best rival. The
+winner gains 21.8 VP in the final generation.
+
+## What replaced the lessons file
+
+A playbook of principles with a ledger (`references/playbook.json` on main, rendered for the seat): 12 active,
+8 on trial, 22 old lessons retired with reasons; 62 of the 66 audited errors are its evidence. After a game the
+seat writes `report.md` (plan, numeric forecasts beside outcomes, decisions tagged with principle ids); an
+independent audit (`AUDIT-BRIEF.md`) checks it against the record and `tools/playbook-update.mjs` moves the
+ledgers. The ledgers so far record losses only, because the first six audits listed errors.
+
+## The layer between prices and plans (on branch `next`, not on main)
+
+- **Count forecasts and theses** (`scripts/thesis.js`, 206 cards and corporations that pay per count). The
+  Terraforming Ganymede opening: 4.4 Jovian tags expected if pursued (89% chance of three or more), 1.2 if not;
+  the card is worth +18.6 M€ played in generation 8 against -11.9 played at once; pursuing the line +23 against
+  +6. Against the recorded games the "if pursued" forecast runs 1.8 high and "if not" 0.6 low: they bracket.
+- **Per-generation solver** (`scripts/turn.js`): bots that follow it beat greedy play by 0.84 ± 0.15 VP a seat
+  over 900 paired deals.
+- **Plan pricer** (`scripts/plan.js`): a rollout of the seat's economy to the end, and the research purchase as
+  an exact knapsack. When the plan is exactly what the seat then did, the rollout is 5.2 VP low from
+  generation 3 and 1.8 low from generation 5; an error of one generation in the game's length costs 10 VP or more.
+
+## Real seats, paired deals against three bots
+
+| Comparison | Pairs | Claude's VP | Difference |
+|---|---|---|---|
+| The same skill twice (noise between two games on one deal) | 1 | 61 against 66 | 5 |
+| The pushed skill against the same with the whole new layer | 6 | 83.0 against 80.5 | -2.5 ± 6.4; cost about $3.9 against $4.7 a game |
+
+Six pairs cannot tell the new layer from nothing in either direction (single deals differed by up to 24 VP),
+and it costs about a fifth more. It was therefore not put into the league's games; it waits on `next` for the
+owner's decision.
