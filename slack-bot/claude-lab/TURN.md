@@ -45,16 +45,19 @@ table, turn/advised/turn/advised and swapped; `bot/turn-report.mjs` prints the t
 
 | Run | Deals | Turn minus advised, VP per seat | TR | Cards | Cities | Greeneries | Milestones | Awards |
 |---|---|---|---|---|---|---|---|---|
+| The same code after merging `main` with the recalibrated `value.js` (`e97ba19b2`), seeds 8600 to 8899 | 300 | **+0.73 ± 0.24** | +0.99 ± 0.12 | +0.54 ± 0.16 | +0.32 ± 0.09 | -0.12 ± 0.06 | -0.04 ± 0.12 | -0.96 ± 0.13 |
 | The code as committed (`dcc0b4940`), seeds 8300 to 8599 | 300 | **+0.89 ± 0.28** | +0.70 ± 0.13 | +1.02 ± 0.19 | +0.23 ± 0.12 | -0.12 ± 0.06 | +0.08 ± 0.13 | -1.02 ± 0.14 |
 | One commit earlier (no race mark on track cards, no slot pricing for awards), seeds 8000 to 8299 | 300 | +0.91 ± 0.26 | +1.06 ± 0.13 | +0.81 ± 0.17 | +0.31 ± 0.11 | -0.13 ± 0.06 | -0.16 ± 0.13 | -0.99 ± 0.14 |
 | As committed, awards left to the advised bot's own rule, seeds 9000 to 9149 | 150 | +0.35 ± 0.38 | +0.32 ± 0.18 | +0.48 ± 0.24 | +0.07 ± 0.16 | -0.57 ± 0.10 | -0.36 ± 0.17 | +0.40 ± 0.18 |
 
-± is one standard error over deals. The turn seats won 58% ± 3 of deals on points and played 1.1 more cards a
-game; games ran 9.4 generations. `turn` took 1.64 ms a call (46,580 calls); a game took 6.3 s.
+± is one standard error over deals. In the second row the turn seats won 58% ± 3 of deals on points and played
+1.1 more cards a game; games ran 9.4 generations (8.4 with the recalibrated prices). `turn` took 1.64 ms a call
+(46,580 calls; 17 ms for the slowest of 40 saved positions); a game took 6.3 s. The three runs of 300 are on
+different deals and agree: together +0.84 ± 0.15. The figures quoted below are the second row's.
 
 What that says:
-- **It beats taking the highest net first by about 0.9 VP a game against these bots**, three standard errors
-  out, on two separate sets of 300 deals. Small, and of the size the model itself predicts: by its own prices
+- **It beats taking the highest net first by about 0.8 VP a game against these bots**, three standard errors
+  out on each of three separate sets of 300 deals. Small, and of the size the model itself predicts: by its own prices
   the plan is worth 2.8 M€ a generation more than highest-net-first, about 26 M€ or 2 VP a game, and outside
   awards the turn seats gained 1.9.
 - **Where the two differ.** At the first menu of a generation the plan's set differed from highest-net-first
