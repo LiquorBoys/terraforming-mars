@@ -16,7 +16,7 @@
   "Magnetic Field Generators"
  ],
  "deckSize": 396,
- "payers": 207,
+ "payers": 206,
  "perCount": {
   "cards:active": 1,
   "cards:automated": 1,
@@ -63,7 +63,7 @@
   "tag:plant+microbe": 1,
   "tag:plant+microbe+animal": 5,
   "tag:power": 5,
-  "tag:science": 11,
+  "tag:science": 10,
   "tag:space": 12,
   "tag:space+science": 1,
   "tag:venus": 7,
@@ -324,7 +324,6 @@
 {"name":"Orbital Cleanup","kind":"card","type":"active","cost":14,"tags":["earth","space"],"count":"tag:science","scope":"own","timing":"continuous","pays":{"unit":"megacredits","amount":1},"source":"data"},
 {"name":"Solar Probe","kind":"card","type":"event","cost":9,"tags":["space","science"],"count":"tag:science","scope":"own","timing":"once","pays":{"unit":"card","amount":1,"per":3},"source":"data"},
 {"name":"Venusian Animals","kind":"card","type":"active","cost":15,"tags":["venus","animal","science"],"count":"tag:science","scope":"own","timing":"continuous","pays":{"unit":"vp","amount":1},"source":"exception","note":"an animal worth 1 VP per science tag played after it","own":1},
-{"name":"Pharmacy Union","kind":"corporation","type":"corporation","cost":0,"tags":["microbe","microbe"],"count":"tag:science","scope":"own","timing":"continuous","pays":{"unit":"tr","amount":1},"source":"exception","note":"removes a disease for 1 TR while diseases remain; 3 TR once when there are none"},
 {"name":"Valley Trust","kind":"corporation","type":"corporation","cost":0,"tags":["earth"],"count":"tag:science","timing":"continuous","pays":{"unit":"megacredits","amount":2,"discount":true},"source":"override","scope":"own"},
 {"name":"Researcher","kind":"milestone","count":"tag:science","scope":"own","timing":"threshold","threshold":4,"pays":{"unit":"vp","amount":5,"claimCost":8},"source":"ma"},
 {"name":"Scientist","kind":"award","count":"tag:science","scope":"own","timing":"end","pays":{"unit":"vp","first":5,"second":2},"source":"ma"},

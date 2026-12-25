@@ -326,6 +326,7 @@
             const lines = R.openingMilestoneLines(R.openingMilestones(T.v, offer, T.cardDef, require('../references/ma-effects.json').milestones));
             if (lines.length) L.push(`${pad}  MILESTONES THIS OFFER BUILDS TOWARD (5 VP for 8 M€; what each offered card would supply):`, ...lines.map((l) => `${pad}    ${l}`));
           } catch (e) { L.push(`${pad}  (no milestone lines: ${e.message})`); }
+          L.push(...(T.thesis?.({kind: 'opening'}) || []).map((l) => `${pad}  ${l}`));
         }
         wf.options.forEach((o, i) => L.push(T.render(o, `${path}#${i}`, depth + 1)));
         break;
@@ -350,6 +351,7 @@
               (threat ? `; worth most to ${to}: ${threat.name} ${sg(threat.them.net)}` : ''));
             // Before a corporation is chosen the seat has no money yet; "cash 0" on every card is noise.
             if (to) try { L.push(...require('./table.js').draftLines(T.v, to, rows).map((l) => `${pad}  ${l}`)); } catch { /* the model lines stand without it */ }
+            if (depth === 0) L.push(...(T.thesis?.(to ? {kind: 'draft', pack: wf.cards.map((c) => c.name), receiver: to} : {kind: 'research'}) || []).map((l) => `${pad}  ${l}`));
             if (T.v.thisPlayer.megacredits === 0 && T.v.game.generation === 1) for (const r of rows) r.line = r.line.replace(/(?:[;,] )?costs \d+, cash 0/, '').replace(/\), *$/, '), playable once paid for').replace(/\), \[/, ') [');
           } catch (e) { L.push(`${pad}  (no model lines: ${e.message})`); }
         }
@@ -453,6 +455,7 @@
     L.push(`  tags: ${tags(p)} | actions taken this turn ${p.actionsTakenThisRound} | blue actions used: ${p.actionsThisGeneration.join(', ') || '-'}`);
     L.push(`  tableau: ${tableau(p)}`);
     { const note = T.draftNote?.(); if (note) L.push(`  ${note}`); }
+    L.push(...(T.thesis?.({kind: 'brief'}) || []));
     if (hand) {
       L.push(`HAND (${v.cardsInHand.length}):`);
       let worth = new Map();
@@ -793,6 +796,8 @@ Follow-ups (pending input is itself the prompt):
   T.draftRecord = () => { try { return JSON.parse(fs.readFileSync(draftFile(), 'utf8')); } catch { return undefined; } };
   T.draftWord = () => (T.v?.game?.gameOptions?.draftVariant === false ? 'dealt' : 'drafted');
   T.draftNote = () => { try { return require('./driver.js').draftLine(T.draftRecord(), T.draftWord()); } catch { return undefined; } };
+  // Thesis lines (thesis.js: counts, what pays for them, forecasts); every forecast shown is appended to forecasts.jsonl for scoring after the game.
+  T.thesis = (context) => { try { let passed; try { passed = fs.readFileSync(path.join(CACHE, 'live', `${T.v.game.spectatorId}-${T.v.thisPlayer.color}`, 'passed.md'), 'utf8'); } catch { /* nothing passed yet */ } const TH = require('./thesis.js'), r = TH.thesisReport(T.v, {...context, passed}), file = path.join(CACHE, 'forecasts.jsonl'); let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch { /* first forecast */ } const fresh = TH.newRecords(old, r.records); if (fresh.length) fs.appendFileSync(file, fresh.map((x) => JSON.stringify(x)).join('\n') + '\n'); return r.lines; } catch { return []; } };
   const stopFile = () => path.join(CACHE, `autopilot-stop-${T.pid}.json`);
   const writeAtomic = (f, data) => {
     const tmp = `${f}.${process.pid}.tmp`;

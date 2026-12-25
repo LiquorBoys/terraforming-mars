@@ -653,8 +653,8 @@ function payText(payer, label) {
   if (payer.timing === 'threshold') return `5 VP at ${payer.threshold} ${label.units}`;
   if (payer.kind === 'award') return `5 VP for the most ${label.units}`;
   const each = `${p.discount ? '-' : '+'}${p.amount ?? 1} ${unit}`;
-  const scope = payer.scope === 'all' ? `${label.unit} in play` : payer.scope === 'others' ? `rival ${label.unit}` : label.unit;
-  return `${each} per ${p.per && p.per !== 1 ? p.per + ' ' + label.units : scope}`;
+  const whose = payer.scope === 'all' ? ' in play' : '';
+  return `${each} per ${p.per && p.per !== 1 ? p.per + ' ' + label.units : payer.scope === 'others' ? `rival ${label.unit}` : label.unit}${whose}`;
 }
 
 // The payers of the game's own milestones and awards that are still open.
@@ -807,8 +807,14 @@ function buildThesis(view, s, ctx, count, list, {opts, disc, j0}) {
         if (inPlay) continue; // already counted
         // Played when it is worth most: late enough to count the units, early enough to be paid for and to matter.
         const model = f.now + own; // the count value.js prices it at today
+        // When it can be played: not before a requirement it waits on is met (value.js's estimate), and now
+        // or never when it has a window that closes ("oxygen 7% or less").
+        const v0 = V.valueCard(x.name, ctx, {buy: false});
+        if (/^unplayable/.test(v0.note || '')) { row.worth = {pursue: 0, without: 0, unplayable: true}; rows.push(row); continue; }
+        const from = Math.min(iEnd, Number((/^playable in ~(\d+) gen/.exec(v0.note || '') || [0, 0])[1]));
+        const until = card.requirements.some((r) => r.max) ? from : iEnd;
         let best;
-        for (let i = 0; i <= iEnd; i++) {
+        for (let i = from; i <= until; i++) {
           const jj = Math.max(0, j0 - i);
           const v = V.valueCard(x.name, ctx, {gensLeft: jj, buy: false, ignoreRequirements: true});
           if (isProject && cashAt(i, card) < v.cost) continue;
@@ -834,10 +840,13 @@ function buildThesis(view, s, ctx, count, list, {opts, disc, j0}) {
         const vpPart = (v.parts.find((q) => q.what === 'VP')?.value ?? 0) - (typeof card.victoryPoints === 'number' ? card.victoryPoints * U.vp : 0);
         const delayed = /^(playable in|unplayable)/.test(v.note || '');
         const rest = v.value - (delayed ? 0 : vpPart);
-        const worthAt = (c) => (delayed ? v.value : rest + c * per);
+        // A payer that counts every player's units (Immigration Shuttles) keeps value.js's reading of the table and
+        // gains only the units the line adds; so does one whose play waits on a requirement.
+        const whole = delayed || x.scope === 'all';
+        const worthAt = (c) => (whole ? v.value + (c - without) * per : rest + c * per);
         const cost = inPlay ? 0 : v.cost + buy;
         row.cost = cost;
-        row.worth = {pursue: inPlay ? (end - without) * per : worthAt(Math.max(end, f.now + own)), without: inPlay ? 0 : worthAt(Math.max(f.now + own, without + (keeps.includes(x.name) ? 0 : own))), perUnit: per, modelValue: v.value};
+        row.worth = {pursue: inPlay ? (end - without) * per : worthAt(Math.max(end, f.now + own)), without: inPlay ? 0 : whole ? v.value : worthAt(Math.max(f.now + own, without + (keeps.includes(x.name) ? 0 : own))), perUnit: per, modelValue: v.value};
         row.worth.net = row.worth.pursue - cost; row.worth.netWithout = row.worth.without - cost;
       } else {
         // Continuous: pays for each unit added once it is in play (assumed played now, or already there).
@@ -973,12 +982,22 @@ function rivalLine(r, receiver) {
  */
 function forecastRecord(view, f, kind) {
   const g = view.game;
-  return {game: g.spectatorId ?? g.id ?? g.name, name: g.name, generation: g.generation, phase: g.phase, step: g.step, kind,
+  const game = g.spectatorId ?? g.id ?? g.name;
+  // One record per moment: a prompt printed twice gives the same key, and the driver writes it once.
+  const key = [game, f.color, f.count, `g${g.generation}`, kind, f.supply?.thisGeneration ?? '-', f.now, f.held?.units ?? 0].join('|');
+  return {key, game, name: g.name, generation: g.generation, phase: g.phase, step: g.step, kind,
     color: f.color, player: f.player, viewer: view.thisPlayer?.color, count: f.count, now: f.now, held: f.held?.units ?? 0,
     pursue: {mean: f.pursue.mean, atLeast: f.pursue.atLeast, dist: f.pursue.dist}, baseline: {mean: f.baseline.mean, atLeast: f.baseline.atLeast},
     limits: f.modelled ? {binds: f.binds, supplyUnits: f.supply.units, budgetUnits: f.budget.units, shownPerGeneration: f.supply.shownPerGeneration, pool: f.supply.pool,
       depletion: f.supply.depletion, forLine: f.budget.forLine, costPerCard: f.budget.costPerCard} : null,
     gensLeft: f.gensLeft, lastGen: f.lastGen, assumptions: f.assumptions};
+}
+
+/** The records of `records` that `existing` (the text of forecasts.jsonl so far) does not hold yet, by key. */
+function newRecords(existing, records) {
+  const text = String(existing || '');
+  const seen = new Set();
+  return records.filter((r) => { if (seen.has(r.key) || text.includes(JSON.stringify(r.key))) return false; seen.add(r.key); return true; });
 }
 
 /**
@@ -998,12 +1017,19 @@ function thesisReport(view, context = {}) {
   // A held payer that has gone out of the money comes first, after the opening.
   const failing = t.theses.filter((x) => x.failing.length && s.generation > 1);
   for (const x of failing.slice(0, 2)) { out.lines.push(failingLine(x, s)); shown.push(x.forecast); }
-  const worth = t.theses.filter((x) => !failing.includes(x) && (x.net.delta >= 1 || x.payers.some((r) => r.where !== 'play' && r.where !== 'game')));
+  // At a draft only what the pack bears on is printed: a count the pack carries, or a payer for it in the pack.
+  const pack = context.kind === 'draft' ? s.prompt.pack : null;
+  const inPack = (count, payerNames = []) => !pack || pack.some((n) => unitsOf(n, count) > 0 || payerNames.includes(n));
+  // Worth a line: the line gains 3 M€ or more, or it decides whether a payer within reach is played at all.
+  const decides = (x) => x.payers.some((r) => r.where !== 'play' && r.where !== 'game' && r.cost >= 10 && r.worth.net !== undefined && (r.worth.net >= 1) !== (r.worth.netWithout >= 1));
+  const worth = t.theses.filter((x) => !failing.includes(x) && inPack(x.count, x.payers.map((r) => r.name)) && (x.net.delta >= 3 || decides(x)));
   for (const x of worth.slice(0, failing.length ? 2 : 3)) { out.lines.push(thesisLine(x, s)); shown.push(x.forecast); }
-  // Rivals: the receiver of this pack first, then whoever a unit is worth most to.
-  const rivals = t.rivals.slice().sort((a, b) => (b.color === context.receiver) - (a.color === context.receiver) || b.perUnit - a.perUnit);
+  // Rivals: the receiver of this pack first, then whoever a unit is worth most to beyond what the model's own
+  // draft line already says. In `brief`, the two for whom a unit is worth most.
+  const rivals = t.rivals.filter((r) => inPack(r.count) && (pack ? r.perUnit >= 2 : r.perUnit >= 3))
+    .sort((a, b) => (b.color === context.receiver) - (a.color === context.receiver) || (b.perUnit - b.inModel) - (a.perUnit - a.inModel) || b.perUnit - a.perUnit);
   const room = Math.max(0, 6 - out.lines.length);
-  for (const r of rivals.slice(0, Math.min(room, context.kind === 'draft' ? 3 : 2))) { out.lines.push(rivalLine(r, context.receiver)); shown.push(r.forecast); }
+  for (const r of rivals.slice(0, Math.min(room, 2))) { out.lines.push(rivalLine(r, context.receiver)); shown.push(r.forecast); }
   out.lines = out.lines.slice(0, 6);
   const kind = context.kind === 'brief' || !context.kind ? s.prompt.kind : context.kind;
   out.records = shown.map((f) => forecastRecord(view, f, kind));
@@ -1015,5 +1041,5 @@ function thesisLines(view, context = {}) {
   return thesisReport(view, context).lines;
 }
 
-module.exports = {countForecast, thesisFor, thesisLines, thesisReport, forecastRecord, currentCount, unitsOf, deckOf, parsePassed,
+module.exports = {countForecast, thesisFor, thesisLines, thesisReport, forecastRecord, newRecords, currentCount, unitsOf, deckOf, parsePassed,
   hypergeometric, choose, supplyDistribution, takeChance, labelOf, payText, setData, DEFAULTS};

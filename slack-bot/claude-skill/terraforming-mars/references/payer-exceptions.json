@@ -6,7 +6,6 @@
     {"name": "Olympus Conference", "count": "tag:science", "timing": "continuous", "pays": {"unit": "card", "amount": 0.5}, "note": "every second science tag draws a card"},
     {"name": "Venusian Animals", "count": "tag:science", "timing": "continuous", "pays": {"unit": "vp", "amount": 1}, "note": "an animal worth 1 VP per science tag played after it"},
     {"name": "Carbon Nanosystems", "count": "tag:science", "timing": "continuous", "pays": {"unit": "megacredits", "amount": 4}, "note": "a graphene, 4 M€ toward a space or city card"},
-    {"name": "Pharmacy Union", "count": "tag:science", "timing": "continuous", "pays": {"unit": "tr", "amount": 1}, "note": "removes a disease for 1 TR while diseases remain; 3 TR once when there are none"},
     {"name": "Point Luna", "count": "tag:earth", "timing": "continuous", "pays": {"unit": "card", "amount": 1}},
     {"name": "Martian Zoo", "count": "tag:earth", "timing": "continuous", "pays": {"unit": "megacreditsProd", "amount": 1}, "note": "an animal here; the action pays 1 M€ per animal each generation"},
     {"name": "Decomposers", "count": "tag:plant+animal+microbe", "timing": "continuous", "pays": {"unit": "vp", "amount": 1, "per": 3}},
@@ -44,6 +43,7 @@
   ],
   "notPayers": {
     "Arctic Algae": "pays per ocean placed by anyone: a global track, not a count the player owns",
+    "Pharmacy Union": "not linear in the count: 1 TR per science tag only while it holds a disease (it starts with two and gains one, at 4 M€, per microbe tag anyone plays), then 3 TR once and nothing after (PharmacyUnion.ts onScienceTagAdded)",
     "Neptunian Power Consultants": "per ocean placed, and it costs 5 M€ each time",
     "Homeostasis Bureau": "per temperature step raised",
     "Mining Guild": "per tile on a steel or titanium bonus space: a matter of the board (place.js)",
