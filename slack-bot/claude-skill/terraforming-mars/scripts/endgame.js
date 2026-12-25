@@ -1002,4 +1002,4 @@ function endgame(T, opts = {}) {
 }
 
 module.exports = {options, solve, lookahead, endgameText, lookaheadText, priceOfVp, vpPrices, loadEffects, endgame, awardVp, awardText, awardPlaces,
-  stage, stillBuyable, buyable, sellWarnings};
+  stage, stillBuyable, buyable, sellWarnings, menu, slots};
