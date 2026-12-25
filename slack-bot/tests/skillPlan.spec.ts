@@ -328,8 +328,8 @@ describe('rollout: what the board and the rivals add, as league means', () => {
     // Toll Station (12 M€, space): +1 M€ production per space tag the OTHER players have: red 3 + blue 2 = 5; ours do not count.
     // Galilean Waystation (15 M€, space): +1 per Jovian tag of ALL players: ours 2 + red 1 = 3.
     const v = view({game: {generation: 9}, me: {megacredits: 27, tags: {space: 4, jovian: 2}}, hand: [['Toll Station', 12], ['Galilean Waystation', 15]]});
-    v.players[1].tags = {space: 3, jovian: 1};
-    v.players[2].tags = {space: 2};
+    v.players[1]!.tags = {space: 3, jovian: 1};
+    v.players[2]!.tags = {space: 2};
     const r = P.rollout(v, {gens: {9: ['Toll Station', 'Galilean Waystation']}}, RAW);
     expect(r.gens[0].production.megacredits).toBe(8);
   });
@@ -431,7 +431,7 @@ describe('buyAdvice: the purchase as a knapsack', () => {
   it('reads the offer from the pending purchase prompt', () => {
     const wf = {type: 'card', title: 'Select card(s) to buy', cards: offered.map((name) => ({name}))};
     const out = P.buyAdviceCommand(view({me: {megacredits: 20}, hand: [['Asteroid', 14]], game: {temperature: -10}, waitingFor: wf}), [], {lastGen: 9, worth});
-    expect(out.advice[0].best.buy).toEqual(['Earth Office', 'Micro-Mills']);
+    expect(out.advice[0]!.best.buy).toEqual(['Earth Office', 'Micro-Mills']);
     expect(P.buyAdviceCommand(view(), []).text).toMatch(/no purchase prompt is pending/);
   });
 });
@@ -444,7 +444,8 @@ describe('the plan block', () => {
     const text = ['## ROLLING SCHEDULE', '```plan A', 'gen 4: Sponsors; sp city x2, action Birds', 'gen 5-6: sp greenery',
       'gen 6: claim builder; fund Banker; trade Luna (energy); convert heat; buy 2', 'gen 7: Big Rock cost 27 [space] vp 2; Flurbl',
       'thesis jovian: IMI, Ganymede Colony (5 by gen 8)', 'last: 9', '```', 'gen 9: this line is outside the block'].join('\n');
-    const [p, ...rest] = P.parsePlans(text, held);
+    const [first, ...rest] = P.parsePlans(text, held);
+    const p = first!;
     expect(rest).toEqual([]);
     const brief = (items: Array<Any>) => items.map((x) => [x.kind, x.name, x.n ?? x.fee ?? x.cost].filter((y) => y !== undefined));
     expect(p.name).toBe('A');
@@ -459,14 +460,14 @@ describe('the plan block', () => {
 
   it('reads the seat\'s free-form schedule when there is no block', () => {
     // The schedule the seat wrote in Dense Plasma Source (2026-12-13), verbatim.
-    const [p] = P.parsePlans('## ROLLING SCHEDULE\ngen1: play IMI (41) + House Printing (steel). gen2+: Embassy, Ganymede, Methane once O2>=2.', held);
+    const p = P.parsePlans('## ROLLING SCHEDULE\ngen1: play IMI (41) + House Printing (steel). gen2+: Embassy, Ganymede, Methane once O2>=2.', held)[0]!;
     expect(p.name).toBe('main');
     expect(p.gens[1].map((x: Any) => x.name)).toEqual(['Io Mining Industries', 'House Printing']);
     expect(p.gens[2].map((x: Any) => x.name)).toEqual(['Jovian Embassy', 'Ganymede Colony', 'Methane From Titan']);
   });
 
   it('takes a name that is both a card and a standard project for the card only when we hold it', () => {
-    const [a] = P.parsePlans('gen 8: asteroid; power plant', view({hand: [['Asteroid', 14]]}));
+    const a = P.parsePlans('gen 8: asteroid; power plant', view({hand: [['Asteroid', 14]]}))[0]!;
     expect(a.gens[8].map((x: Any) => [x.kind, x.name])).toEqual([['card', 'Asteroid'], ['sp', 'power plant']]);
   });
 
