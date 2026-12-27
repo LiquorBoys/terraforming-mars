@@ -38,7 +38,7 @@ const V = require_('../claude-skill/terraforming-mars/scripts/value.js') as {
   unitValues: (ctx: unknown, gensLeft: number) => {tr: number; vp: number; megacreditsProd: number};
   contextFor: (view: unknown, color?: string) => unknown;
 };
-const PAYERS = require_('../claude-skill/terraforming-mars/references/payers.json') as {meta: {deckSize: number; perCount: Record<string, number>}; payers: Array<Payer>};
+const PAYERS = require_('../claude-skill/terraforming-mars/references/payers.json') as {meta: {deckSize: number; perCount: Record<string, number>; skipped: {milestones: Array<string>}}; payers: Array<Payer>};
 const effects = require_('../claude-skill/terraforming-mars/references/card-effects.json') as Record<string, {cost: number; tags: Array<string>; type: string}>;
 
 // A five-player table by default; `me` is red. Only what thesis.js, value.js and clock.js read.
@@ -85,6 +85,18 @@ describe('payers.json', () => {
     // After card-effects.json, card-overrides.json or payer-exceptions.json changes: node tools/build-payers.cjs
     const out = execFileSync('node', [path.resolve(__dirname, '../tools/build-payers.cjs'), '--check'], {encoding: 'utf8'});
     expect(out).toMatch(/payers\.json is current/);
+  });
+  it('leaves out only the milestones known to count nothing a card adds to', () => {
+    // Milestones are classified by the wording of their descriptions. When upstream rewords one (2026-12-27:
+    // Philantropist, "non-negative VP" became "positive VP") it lands here after regeneration: teach build-payers.cjs
+    // the new wording instead of adding the name to this list.
+    expect(PAYERS.meta.skipped.milestones).toEqual([
+      'Terraformer', 'Generalist', 'Polar Explorer', 'Networker', 'One Giant Step', 'Lunarchitect', 'Minimalist', 'Tropicalist',
+      'Land Specialist', 'Martian', 'T. Collector', 'Firestarter', 'Terra Pioneer', 'Gambler', 'Coastguard', 'Irrigator',
+      'Capitalist', 'Geologist', 'Tunneler', 'Risktaker', 'Purifier', 'Briber', 'Hydrologist', 'Landshaper', 'Lobbyist',
+      'Merchant', 'Merchant3', 'Planetologist', 'Terraformer29', 'Thawer', 'Trader',
+    ]);
+    expect(find('Philantropist', 'cards:vp')).toMatchObject({kind: 'milestone', threshold: 5});
   });
   it('covers every kind of count, and reads "1 VP per 2" and "per 3" as printed', () => {
     for (const count of ['tag:science', 'tag:earth', 'tag:venus', 'events', 'cities', 'greeneries', 'colonies', 'resources:self', 'production:megacredits', 'cards:requirement']) {

@@ -25279,6 +25279,102 @@
    "metadataVictoryPoints": null
   }
  },
+ "Perseverance Landing": {
+  "name": "Perseverance Landing",
+  "module": "community",
+  "compatibility": [],
+  "type": "automated",
+  "cost": 1,
+  "tags": [
+   "space"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "tile": {
+    "type": "PERSEVERANCE_LANDING",
+    "on": "isolated"
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place this tile NEXT TO NO OTHER TILE.",
+  "source": "src/server/cards/community/PerseveranceLanding.ts",
+  "tilesBuilt": [
+   "PERSEVERANCE_LANDING"
+  ],
+  "raw": {
+   "behavior": {
+    "tile": {
+     "type": 45,
+     "on": "isolated"
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Perseverance Landing:ares": {
+  "name": "Perseverance Landing:ares",
+  "module": "community",
+  "compatibility": [
+   "ares"
+  ],
+  "type": "automated",
+  "cost": 1,
+  "tags": [
+   "space"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "tile": {
+    "type": "PERSEVERANCE_LANDING",
+    "on": "isolated",
+    "adjacencyBonus": {
+     "bonus": [
+      6
+     ]
+    }
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place this tile NEXT TO NO OTHER TILE. The tile grants an ADJACENCY BONUS of 1 M€.",
+  "source": "src/server/cards/community/PerseveranceLandingAres.ts",
+  "tilesBuilt": [
+   "PERSEVERANCE_LANDING"
+  ],
+  "raw": {
+   "behavior": {
+    "tile": {
+     "type": 45,
+     "on": "isolated",
+     "adjacencyBonus": {
+      "bonus": [
+       6
+      ]
+     }
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Research Grant": {
   "name": "Research Grant",
   "module": "community",
@@ -25540,6 +25636,47 @@
    "metadataVictoryPoints": null
   }
  },
+ "Geothermal Vent": {
+  "name": "Geothermal Vent",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "global": {
+    "temperature": 2
+   },
+   "production": {
+    "heat": 2
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Raise temperature 2 steps. Increase your heat production 2 steps.",
+  "source": "src/server/cards/community/GeothermalVent.ts",
+  "raw": {
+   "behavior": {
+    "global": {
+     "temperature": 2
+    },
+    "production": {
+     "heat": 2
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Trade Infrastructure": {
   "name": "Trade Infrastructure",
   "module": "community",
@@ -25583,6 +25720,55 @@
     },
     "colonies": {
      "addTradeFleet": 1
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Botanical Harvest": {
+  "name": "Botanical Harvest",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "plant"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "global": {
+    "oxygen": 1
+   },
+   "production": {
+    "plants": 1
+   },
+   "stock": {
+    "plants": 5
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Raise oxygen 1 step. Increase your plant production 1 step. Gain 5 plants.",
+  "source": "src/server/cards/community/BotanicalHarvest.ts",
+  "raw": {
+   "behavior": {
+    "global": {
+     "oxygen": 1
+    },
+    "production": {
+     "plants": 1
+    },
+    "stock": {
+     "plants": 5
     }
    },
    "action": null,
@@ -25940,6 +26126,45 @@
    "metadataVictoryPoints": null
   }
  },
+ "Fortified Outpost": {
+  "name": "Fortified Outpost",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "city"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "cities": 1,
+   "greeneries": 1
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "bespokeCanPlay",
+   "bespokePlay"
+  ],
+  "engineRefs": [],
+  "text": "Place a city tile. Place a greenery tile. Pay 10 M€.",
+  "source": "src/server/cards/community/FortifiedOutpost.ts",
+  "startingMegaCredits": -10,
+  "raw": {
+   "behavior": {
+    "city": {},
+    "greenery": {}
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Gambling House": {
   "name": "Gambling House",
   "module": "community",
@@ -26022,6 +26247,94 @@
    "metadataVictoryPoints": null
   }
  },
+ "Microalgae": {
+  "name": "Microalgae",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "microbe"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "oceans": 1,
+   "production": {
+    "plants": 1
+   },
+   "stock": {
+    "plants": 2
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place an ocean tile. Increase your plant production 1 step. Gain 2 plants.",
+  "source": "src/server/cards/community/Microalgae.ts",
+  "raw": {
+   "behavior": {
+    "ocean": {},
+    "production": {
+     "plants": 1
+    },
+    "stock": {
+     "plants": 2
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Terraforming Mission": {
+  "name": "Terraforming Mission",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "oceans": 1,
+   "stock": {
+    "plants": 8,
+    "heat": 8
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "bespokeCanPlay",
+   "bespokePlay"
+  ],
+  "engineRefs": [],
+  "text": "Place an ocean tile. Gain 8 plants and 8 heat. Pay 12 M€.",
+  "source": "src/server/cards/community/TerraformingMission.ts",
+  "startingMegaCredits": -12,
+  "raw": {
+   "behavior": {
+    "ocean": {},
+    "stock": {
+     "plants": 8,
+     "heat": 8
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Wildlife Sponsors": {
   "name": "Wildlife Sponsors",
   "module": "community",
@@ -26061,6 +26374,135 @@
    "metadataVictoryPoints": null
   }
  },
+ "Ecology Lake": {
+  "name": "Ecology Lake",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "plant"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "oceans": 1,
+   "stock": {
+    "plants": 5
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place an ocean tile. Gain 5 plants.",
+  "source": "src/server/cards/community/EcologyLake.ts",
+  "raw": {
+   "behavior": {
+    "ocean": {},
+    "stock": {
+     "plants": 5
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Tharsis Prototype City": {
+  "name": "Tharsis Prototype City",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "power",
+   "building",
+   "city"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "production": {
+    "megacredits": 1,
+    "energy": 1
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "bespokePlay"
+  ],
+  "engineRefs": [],
+  "text": "Place a city tile. Do not collect any placement bonuses. Increase your M€ and energy production 1 step each.",
+  "source": "src/server/cards/community/TharsisPrototypeCity.ts",
+  "raw": {
+   "behavior": {
+    "production": {
+     "megacredits": 1,
+     "energy": 1
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Groundwater Mohole": {
+  "name": "Groundwater Mohole",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [
+   "building"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "production": {
+    "steel": 1
+   },
+   "stock": {
+    "heat": 3
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "availableSpaces",
+   "bespokeCanPlay",
+   "bespokePlay"
+  ],
+  "engineRefs": [],
+  "text": "Place an ocean tile on an area where you gain steel as a placement bonus. Increase your steel production 1 step. Gain 3 heat.",
+  "source": "src/server/cards/community/GroundwaterMohole.ts",
+  "raw": {
+   "behavior": {
+    "production": {
+     "steel": 1
+    },
+    "stock": {
+     "heat": 3
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "New Mars Research Facility": {
   "name": "New Mars Research Facility",
   "module": "community",
@@ -26085,6 +26527,387 @@
   "source": "src/server/cards/community/NewMarsResearchFacility.ts",
   "raw": {
    "behavior": null,
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Terrain Acquisition": {
+  "name": "Terrain Acquisition",
+  "module": "community",
+  "compatibility": [],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "drawCards": {
+    "count": 3,
+    "tag": "building"
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "bespokeCanPlay",
+   "bespokePlay"
+  ],
+  "engineRefs": [],
+  "text": "Draw 3 building cards. Place 4 of your markers on non-reserved areas. Only you may place tiles there. | Place 4 of your markers on non-reserved areas.",
+  "source": "src/server/cards/community/TerrainAcquisition.ts",
+  "raw": {
+   "behavior": {
+    "drawCard": {
+     "count": 3,
+     "tag": "building"
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Heat First Initiative": {
+  "name": "Heat First Initiative",
+  "module": "community",
+  "compatibility": [
+   "turmoil"
+  ],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "turmoil": {
+    "sendDelegates": {
+     "count": 2,
+     "party": "Kelvinists"
+    }
+   },
+   "global": {
+    "temperature": 2
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place 2 delegates into Kelvinists and raise the temperature 2 steps.",
+  "source": "src/server/cards/community/HeatFirstInitiative.ts",
+  "raw": {
+   "behavior": {
+    "turmoil": {
+     "sendDelegates": {
+      "count": 2,
+      "party": "Kelvinists"
+     }
+    },
+    "global": {
+     "temperature": 2
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Martian Republic": {
+  "name": "Martian Republic",
+  "module": "community",
+  "compatibility": [
+   "turmoil"
+  ],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "turmoil": {
+    "sendDelegates": {
+     "count": 2,
+     "party": "Mars First"
+    }
+   },
+   "cities": 1,
+   "stock": {
+    "megacredits": 3
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place 2 delegates into Mars First. Place a city tile and gain 3 M€. | Mars First",
+  "source": "src/server/cards/community/MartianRepublic.ts",
+  "startingMegaCredits": 3,
+  "raw": {
+   "behavior": {
+    "turmoil": {
+     "sendDelegates": {
+      "count": 2,
+      "party": "Mars First"
+     }
+    },
+    "city": {},
+    "stock": {
+     "megacredits": 3
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Preservationist Campaign": {
+  "name": "Preservationist Campaign",
+  "module": "community",
+  "compatibility": [
+   "turmoil"
+  ],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "turmoil": {
+    "sendDelegates": {
+     "count": 2,
+     "party": "Reds"
+    }
+   },
+   "tr": -1,
+   "stock": {
+    "megacredits": 18
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place 2 delegates into Reds. Lower your TR 1 step and gain 18 M€.",
+  "source": "src/server/cards/community/PreservationistCampaign.ts",
+  "startingMegaCredits": 18,
+  "raw": {
+   "behavior": {
+    "turmoil": {
+     "sendDelegates": {
+      "count": 2,
+      "party": "Reds"
+     }
+    },
+    "tr": -1,
+    "stock": {
+     "megacredits": 18
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Corporate Alliance": {
+  "name": "Corporate Alliance",
+  "module": "community",
+  "compatibility": [
+   "turmoil"
+  ],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "turmoil": {
+    "sendDelegates": {
+     "count": 2,
+     "party": "Unity"
+    }
+   },
+   "production": {
+    "megacredits": 1,
+    "titanium": 1
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place 2 delegates into Unity and increase your M€ and titanium production 1 step.",
+  "source": "src/server/cards/community/CorporateAlliance.ts",
+  "raw": {
+   "behavior": {
+    "turmoil": {
+     "sendDelegates": {
+      "count": 2,
+      "party": "Unity"
+     }
+    },
+    "production": {
+     "megacredits": 1,
+     "titanium": 1
+    }
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Green Mars Initiative": {
+  "name": "Green Mars Initiative",
+  "module": "community",
+  "compatibility": [
+   "turmoil"
+  ],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "turmoil": {
+    "sendDelegates": {
+     "count": 2,
+     "party": "Greens"
+    }
+   },
+   "greeneries": 1
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place 2 delegates into Greens and place a greenery tile.",
+  "source": "src/server/cards/community/GreenMarsInitiative.ts",
+  "raw": {
+   "behavior": {
+    "turmoil": {
+     "sendDelegates": {
+      "count": 2,
+      "party": "Greens"
+     }
+    },
+    "greenery": {}
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Intellectualist Movement": {
+  "name": "Intellectualist Movement",
+  "module": "community",
+  "compatibility": [
+   "turmoil"
+  ],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "turmoil": {
+    "sendDelegates": {
+     "count": 2,
+     "party": "Scientists"
+    }
+   },
+   "drawCards": {
+    "count": 3
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": false,
+  "customLevel": "none",
+  "hooks": [],
+  "engineRefs": [],
+  "text": "Place 2 delegates into Scientists and draw 3 cards.",
+  "source": "src/server/cards/community/IntellectualistMovement.ts",
+  "raw": {
+   "behavior": {
+    "turmoil": {
+     "sendDelegates": {
+      "count": 2,
+      "party": "Scientists"
+     }
+    },
+    "drawCard": 3
+   },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Committee Representative": {
+  "name": "Committee Representative",
+  "module": "community",
+  "compatibility": [
+   "turmoil"
+  ],
+  "type": "prelude",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": {
+   "tr": 2,
+   "turmoil": {
+    "sendDelegates": {
+     "count": 1
+    }
+   }
+  },
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "bespokePlay"
+  ],
+  "engineRefs": [],
+  "text": "Raise your TR 2 steps. Place a delegate. Fund an award for free.",
+  "source": "src/server/cards/community/CommitteeRepresentative.ts",
+  "raw": {
+   "behavior": {
+    "tr": 2,
+    "turmoil": {
+     "sendDelegates": {
+      "count": 1
+     }
+    }
+   },
    "action": null,
    "firstAction": null,
    "victoryPoints": null,
@@ -26647,6 +27470,43 @@
    "metadataVictoryPoints": null
   }
  },
+ "Aristarchus": {
+  "name": "Aristarchus",
+  "module": "community",
+  "compatibility": [],
+  "type": "corporation",
+  "cost": 0,
+  "tags": [
+   "venus",
+   "earth",
+   "jovian"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": null,
+  "action": null,
+  "hasAction": true,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "action",
+   "canAct"
+  ],
+  "engineRefs": [],
+  "text": "You start with 33 M€. | Action: If you have exactly 0 M€, gain 10 M€.",
+  "source": "src/server/cards/community/Aristarchus.ts",
+  "startingMegaCredits": 33,
+  "cardCost": 3,
+  "firstAction": null,
+  "raw": {
+   "behavior": null,
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Spaceways": {
   "name": "Spaceways",
   "module": "community",
@@ -26683,6 +27543,41 @@
      "titanium": 2
     }
    },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Labour Union": {
+  "name": "Labour Union",
+  "module": "community",
+  "compatibility": [],
+  "type": "corporation",
+  "cost": 0,
+  "tags": [
+   "building"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": null,
+  "action": null,
+  "hasAction": false,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "getStandardProjectDiscount",
+   "onProductionPhase"
+  ],
+  "engineRefs": [],
+  "text": "You start with 55 M€. | Standard projects | Effect: Standard Projects cost 4 M€ less. At generation end, discard down to 6 cards.",
+  "source": "src/server/cards/community/LabourUnion.ts",
+  "startingMegaCredits": 55,
+  "cardCost": 3,
+  "firstAction": null,
+  "raw": {
+   "behavior": null,
    "action": null,
    "firstAction": null,
    "victoryPoints": null,
@@ -26794,6 +27689,52 @@
    "metadataVictoryPoints": null
   }
  },
+ "Tempest Inc": {
+  "name": "Tempest Inc",
+  "module": "community",
+  "compatibility": [],
+  "type": "corporation",
+  "cost": 0,
+  "tags": [
+   "science"
+  ],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": "Floater",
+  "onPlay": null,
+  "action": null,
+  "hasAction": true,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "action",
+   "availableRaises",
+   "canAct"
+  ],
+  "engineRefs": [],
+  "text": "You start with 28 M€. As your first action, raise oxygen 2 steps. | Action: Add 1 floater to this card, OR remove 1 floater from this card to raise any global parameter 1 step.",
+  "source": "src/server/cards/community/TempestInc.ts",
+  "startingMegaCredits": 28,
+  "cardCost": 3,
+  "firstAction": {
+   "global": {
+    "oxygen": 2
+   }
+  },
+  "initialActionText": "Raise oxygen 2 steps",
+  "raw": {
+   "behavior": null,
+   "action": null,
+   "firstAction": {
+    "text": "Raise oxygen 2 steps",
+    "global": {
+     "oxygen": 2
+    }
+   },
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
  "Colonial One": {
   "name": "Colonial One",
   "module": "community",
@@ -26845,6 +27786,45 @@
     },
     "addResources": 3
    },
+   "action": null,
+   "firstAction": null,
+   "victoryPoints": null,
+   "metadataVictoryPoints": null
+  }
+ },
+ "Mars Coalition": {
+  "name": "Mars Coalition",
+  "module": "community",
+  "compatibility": [
+   "turmoil"
+  ],
+  "type": "corporation",
+  "cost": 0,
+  "tags": [],
+  "requirements": [],
+  "victoryPoints": null,
+  "resourceType": null,
+  "onPlay": null,
+  "action": null,
+  "hasAction": true,
+  "custom": true,
+  "customLevel": "effect",
+  "hooks": [
+   "action",
+   "bespokePlay",
+   "canAct",
+   "data"
+  ],
+  "engineRefs": [
+   "src/server/turmoil/Turmoil.ts"
+  ],
+  "text": "You start with 40 M€. | Dominant party | Effect: You may use the dominant party’s ruling policy IF IT IS DIFFERENT from the current ruling party. | Action: Place a delegate.",
+  "source": "src/server/cards/community/MarsCoalition.ts",
+  "startingMegaCredits": 40,
+  "cardCost": 3,
+  "firstAction": null,
+  "raw": {
+   "behavior": null,
    "action": null,
    "firstAction": null,
    "victoryPoints": null,
@@ -40030,7 +41010,7 @@
    "getVictoryPoints"
   ],
   "engineRefs": [],
-  "text": "Temperature must -18° C or colder. | Action: Spend 1 M€ to identify an underground resource. If it depicts at least 1 microbe, add a science resource here. | 3 VPs if you have one or more science resources here.",
+  "text": "Temperature must be -18° C or colder. | Action: Spend 1 M€ to identify an underground resource. If it depicts at least 1 microbe, add a science resource here. | 3 VPs if you have one or more science resources here.",
   "source": "src/server/cards/underworld/SearchforLifeUnderground.ts",
   "raw": {
    "behavior": null,
@@ -40859,7 +41839,7 @@
   "customLevel": "none",
   "hooks": [],
   "engineRefs": [],
-  "text": "Action: Spend 2 energy identify 3 underground resources. Then claim 1 of them.",
+  "text": "Action: Spend 2 energy to identify 3 underground resources. Then claim 1 of them.",
   "source": "src/server/cards/underworld/Microgravimetry.ts",
   "raw": {
    "behavior": null,
@@ -41425,7 +42405,7 @@
    "bespokePlay"
   ],
   "engineRefs": [],
-  "text": "Requires that 3 science tags. Put a fighter resource on a card you own, or gain 1 titanium if you have no suitable card. Put a science resource on a card you own, or gain 1 TR if you have no suitable card.",
+  "text": "Requires 3 science tags. Put a fighter resource on a card you own, or gain 1 titanium if you have no suitable card. Put a science resource on a card you own, or gain 1 TR if you have no suitable card.",
   "source": "src/server/cards/underworld/HyperspaceDrivePrototype.ts",
   "raw": {
    "behavior": null,
@@ -42972,7 +43952,7 @@
    "opponentsWithCorruption"
   ],
   "engineRefs": [],
-  "text": "Remove up to 1 corruption from another player. Reveal 2 cards from the deck until you reveal 2 event cards. Take them into hand and discard the rest.",
+  "text": "Remove up to 1 corruption from another player. Reveal cards from the deck until you reveal 2 event cards. Take them into hand and discard the rest.",
   "source": "src/server/cards/underworld/MediaFrenzy.ts",
   "raw": {
    "behavior": {
@@ -44642,7 +45622,7 @@
    "canAct"
   ],
   "engineRefs": [],
-  "text": "You start with 47 M€ and 1 corruption. As your first action, draw 2 microbe cards. | Action: Pay 1 corruption to place 3 microbes on each card, up 2 to cards. | 1 VP per 3 microbes on this card.",
+  "text": "You start with 47 M€ and 1 corruption. As your first action, draw 2 microbe cards. | Action: Pay 1 corruption to place 3 microbes on each card, up to 2 cards. | 1 VP per 3 microbes on this card.",
   "source": "src/server/cards/underworld/HenkeiGenetics.ts",
   "startingMegaCredits": 47,
   "cardCost": 3,
@@ -45175,7 +46155,7 @@
    "tilesNextToOceans"
   ],
   "engineRefs": [],
-  "text": "Requires you to have a city tile adjacent to an ocean tile. | Delta track | Action: Gain 1 energy for each of your tiles adjacent to an ocean tile, OR spend 1 energy to advance one step on the Delta Project track.",
+  "text": "Requires you to have a city tile adjacent to an ocean tile. | Action: Gain 1 energy for each of your tiles adjacent to an ocean tile, OR spend 1 energy to advance one step on the Delta Project track.",
   "source": "src/server/cards/delta/StormSurgeBarrier.ts",
   "raw": {
    "behavior": null,
@@ -45206,7 +46186,7 @@
    "onTilePlaced"
   ],
   "engineRefs": [],
-  "text": "Delta track | Effect: Whenever you place an ocean tile, you may advance one step on the Delta Project track for free. If you are missing one required tag, you may spend 1 energy to ignore it for this move.",
+  "text": "Effect: Whenever you place an ocean tile, you may advance one step on the Delta Project track for free. If you are missing one required tag, you may spend 1 energy to ignore it for this move.",
   "source": "src/server/cards/delta/DynamicOceanBarrier.ts",
   "raw": {
    "behavior": null,
@@ -45239,7 +46219,7 @@
    "src/server/Game.ts",
    "src/server/delta/DeltaProjectExpansion.ts"
   ],
-  "text": "Delta track | Action: Spend any amount of energy to move that number of steps on the Delta Project track. Each step requires having all the matching tags in play up to that level; wild tags can replace missing ones. Gain resources next to your position.",
+  "text": "Action: Spend any amount of energy to move that number of steps on the Delta Project track. Each step requires having all the matching tags in play up to that level; wild tags can replace missing ones. Gain resources next to your position.",
   "source": "src/server/cards/delta/DeltaProject.ts",
   "raw": {
    "behavior": null,

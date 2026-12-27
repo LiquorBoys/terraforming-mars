@@ -224,7 +224,7 @@ Note: the key is **`megacredits`**, all lowercase, everywhere (resources, produc
 
 ## 4. `waitingFor` input types and the exact response to POST
 
-Every model extends `BaseInputModel = { title: string | Message; warning?: string | Message; buttonLabel: string; optional?: boolean }`.
+Every model extends `BaseInputModel = { title: string | Message; warning?: string | Message; buttonLabel: string | Message; optional?: boolean }`.
 
 `Message` is `{message: string, data: [{type, value}]}`, with `${i}` placeholders (same scheme as the logs). To render it, substitute `data[i].value`.
 

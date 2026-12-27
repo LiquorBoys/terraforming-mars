@@ -131,7 +131,7 @@ function maCount(def) {
   const tests = [
     [/event pile/i, 'events'], [/project cards in play \(not events/i, 'cards:project'], [/blue and green cards in play/i, 'cards:project'],
     [/cards with requirements/i, 'cards:requirement'], [/cost of 20 M€ or more|base cost of at least 20/i, 'cards:cost20'],
-    [/base cost of at most 10/i, 'cards:cost10'], [/non-negative VP/i, 'cards:vp'], [/cards with no tags/i, 'cards:notags'],
+    [/base cost of at most 10/i, 'cards:cost10'], [/(?:non-negative|positive) VP/i, 'cards:vp'], [/cards with no tags/i, 'cards:notags'],
     [/automated \(green\) project cards/i, 'cards:automated'], [/active \(blue\) project cards/i, 'cards:active'],
     [/cards in (your )?hand/i, 'cards:hand'], [/different tags in play/i, 'tagTypes'],
     [/^Own \d+ city tiles|own the most cities$/i, 'cities'], [/^Own \d+ greenery tiles|most greenery tiles/i, 'greeneries'],

@@ -305,7 +305,7 @@
    "tags": null
   },
   "Philantropist": {
-   "description": "Have 5 cards with non-negative VP",
+   "description": "Have 5 cards with positive VP",
    "threshold": 5,
    "tags": null
   },
