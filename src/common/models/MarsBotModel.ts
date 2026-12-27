@@ -1,6 +1,8 @@
 import {DifficultyLevel, TrackAction, CubeType} from '../automa/AutomaTypes';
 import {Tag} from '../cards/Tag';
 import {CardName} from '../cards/CardName';
+import {Color} from '../Color';
+import {VictoryPointsBreakdown} from '../game/VictoryPointsBreakdown';
 import {GlobalParameter} from '../GlobalParameter';
 
 export type MarsBotTrackModel = {
@@ -9,26 +11,16 @@ export type MarsBotTrackModel = {
   layout?: ReadonlyArray<TrackAction | undefined>;
 };
 
-export type MarsBotVPModel = {
-  terraformRating: number;
-  milestones: number;
-  awards: number;
-  greenery: number;
-  cityAdjacentGreenery: number;
-  neuralInstance: number;
-  mcToVP: number;
-  cardVP: number;
-  total: number;
-};
-
 export type MarsBotModel = {
+  name: string;
+  color: Color;
   difficulty: DifficultyLevel;
   tracks: ReadonlyArray<MarsBotTrackModel>;
   terraformRating: number;
   megacredits: number;
   actionDeckSize: number;
   bonusDeckSize: number;
-  vpBreakdown: MarsBotVPModel;
+  vpBreakdown: VictoryPointsBreakdown;
   instantWin: boolean;
   corpName?: CardName;
   corpDescription?: string;

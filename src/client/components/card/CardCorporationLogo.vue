@@ -34,6 +34,9 @@
       <template v-else-if="title === CardName.ARCADIAN_COMMUNITIES">
         <span class="card-arcadian-logo"><span>Arcadian</span><br><span>Communities</span></span>
       </template>
+      <template v-else-if="title === CardName.ARISTARCHUS">
+        <div class="card-aristarchus-logo">Aristarchus</div>
+      </template>
       <template v-else-if="title === CardName.ASTRODRILL">
         <span class="card-astrodril-logo">AstroDrill</span>
       </template>
@@ -150,12 +153,18 @@
       <template v-else-if="title === CardName.KUIPER_COOPERATIVE">
         <div class="card-kuiper-logo">Kuiper<br>Cooperative</div>
       </template>
+      <template v-else-if="title === CardName.LABOUR_UNION">
+        <div class="card-labour-union-logo">Labour Union</div>
+      </template>
       <template v-else-if="title === CardName.LAKEFRONT_RESORTS">
         <div class="card-lakefront-logo">LAKEFRONT <br> &nbsp;&nbsp;RESORTS</div>
       </template>
       <template v-else-if="title === CardName.MANUTECH">
         <span class="card-manutech-logo"><span
           style="color:white;background:#e63900;text-shadow:none;padding-left:2px;">MA</span>NUTECH</span>
+      </template>
+      <template v-else-if="title === CardName.MARS_COALITION">
+        <div class="card-mars-coalition-logo">Mars Coalition</div>
       </template>
       <template v-else-if="title === CardName.MARS_MATHS">
         <div class="card-mars-maths-logo" style="font-family: Century Gothic, CenturyGothic, AppleGothic, sans-serif">
@@ -240,6 +249,9 @@
           <div class="stormcraft4">PORATED</div>
         </div>
       </template>
+      <template v-else-if="title === CardName.TEMPEST_INC">
+        <div class="card-tempest-inc-logo">Tempest Inc.</div>
+      </template>
       <template v-else-if="title === CardName.TERRALABS_RESEARCH">
         <div
           style="font-size: 13px;left:32px;top:10px;font-family:Prototype, sans-serif;color:#222;transform:scale(2,1);position:absolute;">
@@ -316,6 +328,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.ARBORIST_COLLECTIVE]: 'bespoke',
   [CardName.ARCADIAN_COMMUNITIES]: 'bespoke',
   [CardName.ARIDOR]: 'css',
+  [CardName.ARISTARCHUS]: 'bespoke',
   [CardName.ARKLIGHT]: 'css',
   [CardName.ASTRODRILL]: 'bespoke',
   [CardName.ATHENA]: 'bespoke',
@@ -350,12 +363,14 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.KEPLERTEC]: 'bespoke',
   [CardName.KINGDOM_OF_TAURARO]: 'bespoke',
   [CardName.KUIPER_COOPERATIVE]: 'bespoke',
+  [CardName.LABOUR_UNION]: 'bespoke',
   [CardName.LAKEFRONT_RESORTS]: 'bespoke',
   [CardName.LUNA_FIRST_INCORPORATED]: 'image',
   [CardName.LUNA_HYPERLOOP_CORPORATION]: 'image',
   [CardName.LUNA_TRADE_FEDERATION]: 'image',
   [CardName.MANUTECH]: 'bespoke',
   [CardName.MARABOUT_SHIRITORI]: 'image',
+  [CardName.MARS_COALITION]: 'bespoke',
   [CardName.MARS_DIRECT]: 'image',
   [CardName.MARS_FRONTIER_ALLIANCE]: 'image',
   [CardName.MARS_MATHS]: 'bespoke',
@@ -397,6 +412,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.STEELARIS]: 'image',
   [CardName.STORMCRAFT_INCORPORATED]: 'bespoke',
   [CardName.TEMPEST_CONSULTANCY]: 'image',
+  [CardName.TEMPEST_INC]: 'bespoke',
   [CardName.TERACTOR]: 'css',
   [CardName.TERRALABS_RESEARCH]: 'bespoke',
   [CardName.THARSIS_REPUBLIC]: 'bespoke',

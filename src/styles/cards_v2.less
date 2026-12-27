@@ -734,12 +734,32 @@
       top: 25px;
       left: -25px;
     }
+    .card-aristarchus-logo {
+      color: grey;
+      font-family: sans-serif;
+      text-align: center;
+      text-shadow: 1px 1px 1px black;
+      font-size: 32px;
+      position: relative;
+      top: 42px;
+      left: -8px;
+    }
     .card-spaceways-logo {
       background-image: url(./assets/community/spaceways.png);
       height: 52px;
       width: 200px;
       background-size: 200px 52px;
       margin-top: 10px;
+    }
+    .card-labour-union-logo {
+      color: darkblue;
+      font-family: sans-serif;
+      font-weight: bold;
+      text-align: left;
+      font-size: 26px;
+      position: relative;
+      top: 12px;
+      left: 4px;
     }
     .card-project-10-logo {
       position: absolute;
@@ -766,6 +786,16 @@
       width: 180px;
       background-size: 180px 80px;
     }
+    .card-tempest-inc-logo {
+      color: black;
+      font-family: Garamond, serif;
+      text-align: center;
+      font-size: 28px;
+      letter-spacing: 1px;
+      position: relative;
+      top: 15px;
+      left: -8px;
+    }
     .card-colonial-one-logo {
       color: black;
       font-family: sans-serif;
@@ -775,6 +805,16 @@
       position: relative;
       top: 14px;
       left: 4px;
+    }
+    .card-mars-coalition-logo {
+      color: black;
+      font-family: Prototype, sans-serif;
+      text-align: center;
+      font-size: 27px;
+      letter-spacing: 2px;
+      position: relative;
+      top: 16px;
+      left: -8px;
     }
     .card-tycho-magnetics-logo {
       position: absolute;
@@ -1467,11 +1507,16 @@
     margin: 0 4px;
   }
 
+  // Negative to cancel the next container's left margin.
+  .card-item-container--touches-next {
+    margin-right: -4px;
+  }
+
   .nextto-leftside {
-    margin: 0 -2px 0 4px;
+    margin: 0 -4px 0 4px;
   }
   .nextto-rightside {
-    margin: 0 4px 0 -2px;
+    margin: 0 4px 0 -4px;
   }
 
   /*requirements*/
@@ -2373,6 +2418,10 @@
     margin-right: 4px;
     background-repeat: no-repeat;
   }
+  // Negative to cancel the next tile's left margin.
+  .card-tile--touches-next {
+    margin-right: -4px;
+  }
   .card-tile-canvas {
     background-image: url(./assets/tiles/special.png);
     width: 40px;
@@ -2429,6 +2478,9 @@
   .card-tile-symbol-nuclear-zone {
     background-image: url(./assets/tiles/special_tile_icons/nuclear_zone.png);
   }
+  .card-tile-symbol-perseverance-landing {
+    background-image: url(./assets/tiles/special_tile_icons/perseverance_landing.png);
+  }
   // The special-tile overlays are normalized to a centered 152x152 canvas.
   .card-tile-symbol-commercial-district,
   .card-tile-symbol-deimos-down,
@@ -2441,7 +2493,8 @@
   .card-tile-symbol-lava-flows,
   .card-tile-symbol-restricted-area,
   .card-tile-symbol-natural-preserve,
-  .card-tile-symbol-nuclear-zone {
+  .card-tile-symbol-nuclear-zone,
+  .card-tile-symbol-perseverance-landing {
     background-position: center;
   }
   .card-tile-new-holland {
