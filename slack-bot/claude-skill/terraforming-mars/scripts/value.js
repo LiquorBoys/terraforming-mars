@@ -244,6 +244,52 @@ const FRIENDS_MODULES = ['base', 'corpera', 'promo', 'venus', 'colonies', 'prelu
 const PROJECT = new Set(['automated', 'active', 'event']);
 const CITY_TILES = new Set([2, 3, 20, 37]); // city, capital, ocean city, red city (TileType numbers in the view)
 
+// Hand-written actions whose yield is a count of the game state: one use pays `now(ctx, V)` M€ when the view shows
+// that state, and the league's average for that point of the game otherwise. `average[j]` is the count with j
+// generations after the current one. A card's later uses are its count now plus the average's growth.
+const LIVE = {
+  // 1 M€ per city or special tile (anyone's) next to an ocean (src/server/cards/promo/RedShips.ts). The count at
+  // the start of a generation with 0, 1, 2 ... generations after it, league mean over 16 games
+  // (tools/measure-lastgen.cjs, 2026-12-28; the board rebuilt at each of the 22 logged uses equals the payment
+  // every time). The rating it replaces expected about 4 a use late; Erratic Fusion Link paid 0, 0, 0, 1.
+  'Red Ships': {what: 'cities and special tiles next to an ocean', now: (ctx) => (ctx.board ? ctx.board.redShips : undefined),
+    average: [3.69, 2.81, 2.06, 1.44, 1.13, 0.81, 0.63, 0.27, 0]},
+  // Spend any energy held for as many M€; usable with at least 1 energy (PowerInfrastructure.canAct). What a use
+  // gains is the M€ less what the energy was worth anyway. No average: without the stock it is not valued.
+  'Power Infrastructure': {what: 'energy held', now: (ctx, V) => Math.max(0, (ctx.stock.energy || 0) * (1 - V.energy)), usable: (ctx) => (ctx.stock.energy || 0) > 0},
+};
+// The count LIVE['Red Ships'] reads, from the spaces of the view; undefined when the view has no board.
+function boardCounts(spaces) {
+  if (!spaces || !spaces.length) return undefined;
+  const {coordinates} = require('./place.js');
+  const xy = coordinates(spaces);
+  if (!xy.size) return undefined;
+  const maxY = Math.max(...[...xy.values()].map((c) => c.y)), mid = maxY / 2;
+  const at = new Map([...xy].map(([id, c]) => [`${c.x},${c.y}`, id])), byId = new Map(spaces.map((x) => [x.id, x]));
+  const nbrs = (id) => {
+    const {x, y} = xy.get(id);
+    const d = y < mid ? [[x, y - 1], [x + 1, y - 1], [x - 1, y + 1], [x, y + 1]] : y === mid ? [[x, y - 1], [x + 1, y - 1], [x, y + 1], [x + 1, y + 1]] :
+      [[x - 1, y - 1], [x, y - 1], [x, y + 1], [x + 1, y + 1]];
+    return [[x - 1, y], [x + 1, y], ...d].map(([a, b]) => byId.get(at.get(`${a},${b}`))).filter(Boolean);
+  };
+  // src/server/boards/Board.ts: isCitySpace (CITY_TILES), isSpecialTile, isOceanSpace (OCEAN_TILES).
+  const OCEANS = new Set([1, 20, 21, 22, 36, 43]), CITIES = new Set([2, 3, 20, 37, 43]), PLAIN = new Set([0, 1, 2, 23, 24, 25, 26, 29, 30, 31, 38, 41]);
+  const redShips = spaces.filter((x) => xy.has(x.id) && x.tileType != null && x.tileType !== 44 && (CITIES.has(x.tileType) || !PLAIN.has(x.tileType)) &&
+    nbrs(x.id).some((o) => OCEANS.has(o.tileType))).length;
+  return {redShips};
+}
+
+// Yield of one use of a LIVE action with `i` generations after it, for a context with `j` generations after now.
+// Generations may be fractional (a forecast): the average is read between its whole-generation points.
+function liveYield(L, ctx, V, i, j) {
+  const now = L.now(ctx, V);
+  const a = L.average || [], n = a.length - 1;
+  const avg = (k) => { k = clamp(k, 0, n); const lo = Math.floor(k); return lo >= n ? a[n] : a[lo] + (a[lo + 1] - a[lo]) * (k - lo); };
+  if (now === undefined) return a.length ? avg(i) : 0;
+  if (!a.length) return now;
+  return now + Math.max(0, avg(i) - avg(j));
+}
+
 let DB, OVERRIDES, TAG_SHARE;
 function db() {
   if (!DB) DB = require(path.join(__dirname, '..', 'references', 'card-effects.json'));
@@ -430,6 +476,7 @@ function makeContext(partial = {}) {
     hand: partial.hand || [],
     cities: {all: 0, mine: 0, onMars: 0, ...(partial.cities || {})},
     greeneries: {all: 0, mine: 0, ...(partial.greeneries || {})},
+    board: partial.board, // counts read off the view's spaces (boardCounts); undefined without a board
     coloniesCount: {all: 0, mine: 0, ...(partial.coloniesCount || {})},
     fleets: partial.fleets ?? 1,
     allTags: partial.allTags || undefined,
@@ -581,7 +628,7 @@ function contextFor(view, color) {
     globals: {temperature: g.temperature, oxygen: g.oxygenLevel, oceans: g.oceans, venus: g.venusScaleLevel},
     max: require('./clock.js').maxima(g),
     tableau, cardResources, hand: color === me ? (view.cardsInHand || []).map((c) => c.name) : [],
-    cities, greeneries,
+    cities, greeneries, board: boardCounts(g.spaces),
     coloniesCount: {mine: p.coloniesCount || 0, all: (g.colonies || []).reduce((s, c) => s + (c.colonies || []).length, 0)},
     fleets: p.fleetSize ?? 1, allTags,
     venus: ex.venus ?? g.gameOptions?.venusNextExtension ?? true,
@@ -1417,7 +1464,12 @@ function grossParts(card, ctx, j, flags) {
   const V = unitValues(ctx, j);
   const parts = [];
   const o = overrides()[card.name];
-  if (card.customLevel === 'effect' && o && o.v8 !== undefined) {
+  if (LIVE[card.name] && LIVE[card.name].average) {
+    // One use a generation from now to the end at its live (or average) yield, each used as often as a free action.
+    const L = LIVE[card.name], W = WEIGHTS;
+    add(parts, 'action', sumUses(j, (i) => (i >= j ? W.actionUseFirstGen.free : W.actionUseLater.other.free) * liveYield(L, ctx, unitValues(ctx, i), i, j)));
+    if (L.now(ctx, V) === undefined) flags.estimated = true;
+  } else if (card.customLevel === 'effect' && o && o.v8 !== undefined) {
     add(parts, 'rated', interpolate(o, j));
     flags.rated = o.reason;
   } else {
@@ -1510,6 +1562,15 @@ function valueAction(name, ctx, opts = {}) {
   if (!card.hasAction) return none('no action');
   if (opts.gensLeft !== undefined) ctx = {...ctx, gensLeft: opts.gensLeft};
   const g = ctx.gensLeft;
+  if (LIVE[name]) {
+    const L = LIVE[name], V = unitValues(ctx, g), live = L.now(ctx, V);
+    const usable = L.usable ? L.usable(ctx) : true;
+    if (live === undefined && !L.average) return {...none(`${L.what}: not in the view`), usable};
+    const v = liveYield(L, ctx, V, g, g);
+    return {value: round1(v), cost: 0, net: round1(v), parts: [{what: 'M€', value: round1(v)}], confidence: live === undefined ? 'med' : 'high',
+      note: live === undefined ? `${L.what}: league average with ${g} generation(s) after this one` : `${L.what}: ${round1(v)} now`,
+      usable, worth: usable && v >= WEIGHTS.actionWorthMargin};
+  }
   if (!card.action) {
     const o = overrides()[name];
     if (!o || o.act8 === undefined) return {...none('hand-written action, not rated'), usable: true};
