@@ -43,9 +43,10 @@ const WEIGHTS = {
 
   // --- length of the game -------------------------------------------------------------------------------------
   // Last generation expected before any evidence, by number of players. Only neutralContext and the fallback
-  // estimate read it; a real view uses the table's history in clock.js. Default 8.5 for 4 and 5 players: the 14
-  // recorded games ran 7 to 12 generations, median 8.5.
-  lastGenPrior: {1: 12, 2: 11, 3: 9.5, 4: 8.5, 5: 8.5, 6: 8},
+  // estimate read it; a real view uses the table's pace in clock.js. From clock.js paceForecast at generation 1
+  // (42 steps; 2026-12-28 fit), to the half: 13.47, 11.06, 9.61, 8.60, 7.85 for 2 to 6 players. No league game had
+  // 2 or 6 players: those two extrapolate the scaling with players. Solo (1) is left as it was.
+  lastGenPrior: {1: 12, 2: 13.5, 3: 11, 4: 9.5, 5: 8.5, 6: 8},
   // The driver's clock.js forecast is trusted in proportion (generation / prior last generation)^this. Default 1:
   // the clock ignores production growth, so it is useless in generation 1 and good near the end.
   clockTrustPower: 1,

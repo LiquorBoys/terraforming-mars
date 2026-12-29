@@ -19,8 +19,11 @@
 //   certainAt                             = most steps left at a generation start that was always the last
 //   winning score                         = winnerVpPerGeneration x generations (least squares through 0)
 // Nothing in it depends on the number of players except through `players x`: the 3-player games (two, as of
-// 2026-12-28) test that scaling rather than fit it. `--alpha` profiles players^alpha instead, to show how well
+// 2026-12-28) test that scaling rather than fit it. The output profiles players^alpha instead, to show how well
 // the data pin it.
+//
+// references/pace-forecast.svg is this tool's leave-one-out table of 2026-12-28 drawn by hand (a one-off script,
+// not regenerated): redraw it if the table moves.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
