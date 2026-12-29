@@ -108,7 +108,10 @@ function build(ledger, previous) {
   }
   for (const c of cards) if (per[c.name]) c.league = per[c.name];
   const contexts = Object.fromEntries(Object.entries(STAGES).map(([k, s]) => [k, s.label]));
-  return {generated: new Date().toISOString(), contexts, ...(league ? {league} : {}), cards};
+  const out = {contexts, ...(league ? {league} : {}), cards};
+  // The date says when the numbers last changed, so a run that changes nothing leaves the file as it was.
+  const {generated, ...before} = previous || {};
+  return {generated: generated && JSON.stringify(before) === JSON.stringify(out) ? generated : new Date().toISOString(), ...out};
 }
 
 /** The model half alone, for comparing a file with what the scripts give now. */
