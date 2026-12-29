@@ -340,6 +340,64 @@ describe('the end-game conversion solver (skill script endgame.js)', () => {
       });
     }
 
+    /**
+     * Erratic Fusion Link, generation 11 (tests/fixtures/endgame/erratic-fusion-link-tourist.json, sources inside):
+     * `awards` said "FUND Tourist: lead of 1 over blue holds (1 needed)" at us 8, blue 7, black 3. Black had not
+     * passed; it placed four more tiles and finished 13 against our 10.
+     */
+    describe('awards in the last generation (Erratic Fusion Link, Tourist)', () => {
+      const F = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'fixtures/endgame/erratic-fusion-link-tourist.json'), 'utf8'));
+      const tourist = (v: View) => E.awardVp(v).find((a) => a.name === 'Tourist') as Award & {now: number; last: number; rivalVp: number; bound: string; safe: boolean};
+
+      it('does not fund at the recorded funding: waits for the last action', () => {
+        // By hand with the adjacency prior (P(d >= k): k=1 0.46, 2 0.29, 5 0.15, 6 0.15), neither rival bounded:
+        // us first or tied (1-0.29)(1-0.15) = 0.6035, alone (1-0.46)(1-0.15) = 0.459, second 0.29x0.85 + 0.15x0.71 = 0.353;
+        // us 5x0.6035 + 2x0.353 = 3.72, best rival 5x(0.3965 + 0.1445) + 2x0.459 = 3.62; 14 M€ at 11.5 M€/VP = 1.22 VP.
+        const a = tourist(F.funding);
+        expect(a).toMatchObject({verdict: 'wait', mine: 3.7, rivalVp: 3.6, now: -1.1, last: 0.3, safe: false});
+        expect(a.bound).toMatch(/^we lead black by 5, blue by 1; black can add at most 77 \(11 tile\(s\) x 6, each also 1 off ours/);
+        expect(E.solve(F.funding, new Map(), E.loadEffects()).plan.map((s) => s.id)).not.toContain('aw:Tourist');
+      });
+
+      it('at the seat\'s last action black leads 9 to 8: funding loses', () => {
+        const a = tourist(F.pass);
+        expect(a.now).toBeLessThan(-3);
+        expect(a.why).toMatch(/only if we lead then \(now behind black\)/);
+        expect(E.awardText(F.pass)).toMatch(/we trail black by 1/);
+      });
+
+      it('funds now when no rival can reach us', () => {
+        // Both rivals passed with no plants: neither can add to Tourist, so the lead of 1 is final.
+        const v = JSON.parse(JSON.stringify(F.funding));
+        v.game.passedPlayers = ['black', 'blue'];
+        for (const p of v.players) if (p.color !== 'orange') p.plants = 0;
+        const a = tourist(v);
+        expect(a).toMatchObject({verdict: 'fund', mine: 5, rivalVp: 2, safe: true});
+        expect(a.now).toBeCloseTo(3 - 14 / 11.5, 1);
+      });
+
+      it('a passed rival keeps only its final greeneries: 7 plants and 6 production make one, 6 at most on Tourist', () => {
+        const v = JSON.parse(JSON.stringify(F.funding));
+        v.game.passedPlayers = ['black'];
+        const black = v.players.find((p: {color: string}) => p.color === 'black');
+        black.plants = 7; black.plantProduction = 6;
+        expect(tourist(v).bound).toMatch(/black can add at most 7 \(1 tile\(s\) x 6, each also 1 off ours: 1 from plants, passed\)/);
+      });
+
+      it('reads stock awards as they will stand after the final production', () => {
+        // Thermalist counts heat; production turns energy into heat and adds heat production.
+        const v = view({game: {awards: [{name: 'Thermalist', scores: [{color: 'orange', score: 9}, {color: 'red', score: 4}, {color: 'blue', score: 0}]}], passedPlayers: ['red', 'blue']},
+          me: {megacredits: 30, heat: 9}, red: {heat: 4, energy: 3, heatProduction: 4}});
+        const a = E.awardVp(v)[0]!;
+        expect(a).toMatchObject({score: 9, lead: -2, verdict: 'never'}); // red: 4 + 3 + 4 = 11 against our 9
+        // Residual Optics Current, generation 10: Miner shown tied 5-5 ("NEVER: tied with blue"); orange held 2 steel
+        // and 3 titanium with +2 titanium production. With blue at 5 and no metal production: 7 against 5 after production.
+        const miner = view({game: {awards: [{name: 'Miner', scores: [{color: 'orange', score: 5}, {color: 'red', score: 5}, {color: 'blue', score: 0}]}], passedPlayers: ['red', 'blue']},
+          me: {megacredits: 30, steel: 2, titanium: 3, titaniumProduction: 2}, red: {titanium: 5}});
+        expect(E.awardVp(miner)[0]).toMatchObject({score: 7, lead: 2, mine: 5, rivalVp: 2, verdict: 'fund', safe: true});
+      });
+    });
+
     it('gives no second place in a two-player game', () => {
       expect(E.awardPlaces([{color: 'orange', score: 4}, {color: 'red', score: 9}], 'orange')).toEqual({mine: 0, rivals: {red: 5}});
     });

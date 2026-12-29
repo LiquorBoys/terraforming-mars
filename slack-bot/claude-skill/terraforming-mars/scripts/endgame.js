@@ -142,21 +142,179 @@ function stage(view) {
     text: now <= 4 && f.left >= 1.5 ? `${now} steps left now: this generation ends the game` : f.text};
 }
 
+// ---------- awards ----------
+// What moves each award's count in the last generation (src/server/awards/*), for the bound on how far a player can
+// still move it. `family` names the measured prior (AWARD_PRIOR); `unit` is what raises the count, `per` the most one
+// unit raises it by (a tile beside six empty spaces adds 6 to Tourist; a greenery touches at most 6 own cities, a city
+// at most 6 greeneries), `hurts` how much one rival tile can lower ours. `tags`/`kind` say which cards count.
+// `end` (stock awards) is the count after the final production, which runs before the awards are scored
+// (Game.gotoProductionPhase: energy becomes heat, then production is added). Awards not listed get no bound.
+const AWARD_KIND = {
+  'Landlord': {family: 'tiles', unit: 'tile', per: 1},
+  'Cultivator': {family: 'tiles', unit: 'greenery', per: 1},
+  'Desert Settler': {family: 'tiles', unit: 'tile', per: 1},
+  'Estate Dealer': {family: 'tiles', unit: 'tile', per: 1},
+  'Highlander': {family: 'tiles', unit: 'tile', per: 1},
+  'Suburbian': {family: 'tiles', unit: 'tile', per: 1},
+  'Metropolist': {family: 'tiles', unit: 'city', per: 1},
+  'Cosmic Settler': {family: 'tiles', unit: 'off-Mars city', per: 1},
+  'Constructor': {family: 'tiles', unit: 'city or colony', per: 1},
+  'Tourist': {family: 'adjacency', unit: 'tile', per: 6, hurts: 1},
+  'Urbanist': {family: 'adjacency', unit: 'tile', per: 6},
+  'Scientist': {family: 'cards', tags: ['science']}, 'Contractor': {family: 'cards', tags: ['building']},
+  'Venuphile': {family: 'cards', tags: ['venus']}, 'Space Baron': {family: 'cards', tags: ['space']},
+  'Physicist': {family: 'cards', tags: ['science', 'space']}, 'Biologist': {family: 'cards', tags: ['microbe', 'plant', 'animal']},
+  'Voyager': {family: 'cards', tags: ['jovian']}, 'Investor': {family: 'cards', tags: ['earth']},
+  'Traveller': {family: 'cards', tags: ['jovian', 'earth']}, 'Electrician': {family: 'cards', tags: ['power']},
+  'Magnate': {family: 'cards', kind: (c) => c.type === 'automated'}, 'A. Manufacturer': {family: 'cards', kind: (c) => c.type === 'active'},
+  'Promoter': {family: 'cards', kind: (c) => c.type === 'event'},
+  'Celebrity': {family: 'cards', kind: (c) => c.type !== 'event' && c.cost >= 20},
+  'Incorporator': {family: 'cards', kind: (c) => c.type !== 'event' && c.cost <= 10},
+  'Forecaster': {family: 'cards', kind: (c) => c.type !== 'event' && (c.requirements || []).length > 0},
+  // Production: raised by cards (and Banker by the city project's +1 M€ production); no bound unless nothing can be paid.
+  'Banker': {family: 'production', prod: ['megacredits'], city: true}, 'Botanist': {family: 'production', prod: ['plants']},
+  'Naturalist': {family: 'production', prod: ['plants', 'heat']}, 'Manufacturer': {family: 'production', prod: ['steel', 'heat']},
+  'Blacksmith': {family: 'production', prod: ['steel', 'titanium']}, 'Mogul': {family: 'production', prod: ['steel', 'titanium', 'plants', 'energy', 'heat']},
+  'Thermalist': {family: 'stock', end: (o) => (o.heat || 0) + (o.energy || 0) + (o.heatProduction || 0)},
+  'Miner': {family: 'stock', end: (o) => (o.steel || 0) + (o.titanium || 0) + (o.steelProduction || 0) + (o.titaniumProduction || 0)},
+  'Industrialist': {family: 'stock', end: (o) => (o.steel || 0) + (o.steelProduction || 0) + (o.energyProduction || 0)},
+  // Standard resource kinds held after production (M€ always: income is TR plus production), plus kinds on cards.
+  'Collector': {family: 'stock', end: (o) => 1 + [(o.steel || 0) + (o.steelProduction || 0), (o.titanium || 0) + (o.titaniumProduction || 0),
+    (o.plants || 0) + (o.plantProduction || 0), o.energyProduction || 0, (o.heat || 0) + (o.energy || 0) + (o.heatProduction || 0)].filter((n) => n > 0).length +
+    new Set((o.tableau || []).filter((c) => c.resources > 0).map((c) => CARD_RESOURCE[c.name] || c.name)).size},
+};
+// Resource kind of each card that holds resources (card-effects.json), for Collector.
+const CARD_RESOURCE = new Proxy({}, {get: (_, n) => { const e = loadEffects(); return e && e[n] ? e[n].resourceType || undefined : undefined; }});
+// P(d >= k) for k = from, from + 1, ...: d is how far a rival who had not passed moved on the leader (rival's gain
+// minus leader's gain) from a moment of the last generation (its start, a quarter, half, three quarters through) to
+// the end. Measured by tools/measure-lastgen.cjs on the league's 16 games (2026-12-28); `n` counts (leader, rival,
+// moment) rows, which share games and are not independent. `pooled` is the three together and stands in for awards
+// the log cannot rebuild (production, resources, TR): unmeasured for them.
+const AWARD_PRIOR = {
+  tiles: {n: 122, games: 8, from: -4, ge: [1, 1, 1, 0.93, 0.73, 0.3, 0.1, 0.04, 0]},
+  adjacency: {n: 59, games: 5, from: -4, ge: [1, 1, 1, 0.95, 0.8, 0.46, 0.29, 0.22, 0.19, 0.15, 0.15, 0.12, 0.08, 0.03, 0.02, 0]},
+  cards: {n: 214, games: 14, from: -4, ge: [0.91, 0.8, 0.72, 0.62, 0.49, 0.23, 0.04, 0]},
+  pooled: {n: 395, games: 15, from: -4, ge: [0.95, 0.89, 0.85, 0.76, 0.61, 0.29, 0.09, 0.05, 0.03, 0.02, 0.02, 0.02, 0.01, 0.01, 0]},
+};
+// Waiting to fund as our last action of the last generation.
+const AWARD_WAIT = {
+  // A slot free now is still free at the end of the last generation: 3 of 7 games when exactly one was free a
+  // quarter of the way through it (tools/measure-lastgen.cjs, 2026-12-28). With two or more free, 2 of 2: too few,
+  // so 0.9 is a guess. When no rival still acting can pay the price, nobody else can take it: 1.
+  slotOne: 0.43, slotMore: 0.9,
+  // Chance a rival still acting has finished (passed) before our last action, so that we fund knowing its final
+  // count: a guess by symmetry between two players.
+  rivalDoneFirst: 0.5,
+};
+
+/** P(d >= k) under an AWARD_PRIOR entry, for d at most `cap` (a bound; Infinity for none). */
+function priorGe(pr, k, cap = Infinity) {
+  const ge = (x) => (x < pr.from ? 1 : x - pr.from >= pr.ge.length ? 0 : pr.ge[x - pr.from]);
+  if (k > cap) return 0;
+  if (cap === Infinity) return ge(k);
+  const tail = ge(cap + 1);
+  return tail >= 1 ? 1 : (ge(k) - tail) / (1 - tail);
+}
+
 /**
- * Every award that can still be funded: what funding it is worth on the standings shown, and whether to.
+ * What each player can still do this generation that moves an award count: cash (M€ plus steel and titanium at
+ * their values, an upper bound on what can be spent), cards in hand, greeneries its plants make (with the final
+ * production when this is the last generation), and whether it has passed (then only the final greenery is left).
+ */
+function capacities(view, last) {
+  const g = view.game, me = view.thisPlayer.color, passed = new Set(g.passedPlayers || []);
+  const need = menu(view).plantsNeeded ?? 8;
+  return Object.fromEntries((view.players || []).map((o0) => {
+    const o = o0.color === me ? view.thisPlayer : o0;
+    const out = passed.has(o.color);
+    const cash = out ? 0 : (o.megacredits || 0) + (o.steel || 0) * (o.steelValue ?? 2) + (o.titanium || 0) * (o.titaniumValue ?? 3);
+    const hand = out ? 0 : o.color === me ? (view.cardsInHand || []).length : o.cardsInHandNbr ?? 10;
+    return [o.color, {color: o.color, passed: out, cash, hand, greeneries: Math.floor(((o.plants || 0) + (last ? o.plantProduction || 0 : 0)) / need), player: o}];
+  }));
+}
+
+let CHEAP;
+/** The cheapest card of the game's modules that adds one unit to an award, from card-effects.json (printed costs). */
+function cheapest(view, effects) {
+  const ex = (view.game.gameOptions && view.game.gameOptions.expansions) || null;
+  const key = JSON.stringify(ex);
+  if (CHEAP && CHEAP.key === key && CHEAP.effects === effects) return CHEAP;
+  const cards = Object.values(effects || {}).filter((c) => ['automated', 'active', 'event'].includes(c.type) &&
+    (!ex || c.module === 'base' || c.module === 'corpera' || ex[c.module]));
+  const min = (f) => cards.filter(f).reduce((m, c) => Math.min(m, c.cost), Infinity);
+  const branches = (c) => (c.onPlay ? c.onPlay.or || [c.onPlay] : []);
+  // Hand-written cards can place tiles too: a card whose text says it places one counts.
+  const tile = (c) => branches(c).some((b) => (b.cities > 0 && !b.citySpace && !b.cityOn) || b.greeneries > 0 || b.tile) ||
+    (c.customLevel === 'effect' && /place (a|this|the|1|one)? ?([a-z' ]+ )?tile/i.test(c.text || '') && !/ocean tile|marker/i.test(c.text || ''));
+  CHEAP = {key, effects, tile: min(tile), greenery: min((c) => branches(c).some((b) => b.greeneries > 0)),
+    city: min((c) => branches(c).some((b) => b.cities > 0)), offMars: min((c) => branches(c).some((b) => b.cities > 0 && (b.citySpace || b.cityOn))),
+    tag: {}, perCard: {}, kind: {}, cards};
+  return CHEAP;
+}
+
+/**
+ * The most a player can still raise this award's count this generation (Infinity when the award has no bound),
+ * with the arithmetic in words.
+ */
+function awardRise(name, cap, view, effects) {
+  const k = AWARD_KIND[name];
+  if (!k) return {n: Infinity, units: 0, text: 'no bound for this award'};
+  if (cap.passed && k.family !== 'tiles' && k.family !== 'adjacency') return {n: 0, units: 0, text: 'passed'};
+  if (k.family === 'stock') return {n: Infinity, units: 0, text: 'no bound while acting'};
+  const C = cheapest(view, effects);
+  if (k.family === 'production') {
+    if (C.kind[name] === undefined) C.kind[name] = C.cards.filter((c) => c.type !== 'event' && (c.onPlay ? c.onPlay.or || [c.onPlay] : [])
+      .some((b) => k.prod.some((r) => b.production && (typeof b.production[r] === 'object' || b.production[r] > 0)))).reduce((m, c) => Math.min(m, c.cost), Infinity);
+    const cards = Math.min(cap.hand, C.kind[name] > 0 ? Math.floor(cap.cash / C.kind[name]) : cap.hand), cities = k.city ? Math.floor(cap.cash / SP_COST.City) : 0;
+    return cards + cities > 0 ? {n: Infinity, units: 0, text: `no bound: ${cards} card(s) affordable${k.city ? `, ${cities} city project(s)` : ''}`} :
+      {n: 0, units: 0, text: `nothing affordable (${cap.cash} M€ in cash and metal, ${cap.hand} card(s), cheapest such card ${C.kind[name]} M€)`};
+  }
+  if (k.family === 'cards') {
+    if (cap.passed) return {n: 0, units: 0, text: 'passed'};
+    if (C.kind[name] === undefined) {
+      const qual = C.cards.filter((c) => (k.kind ? k.kind(c) : c.type !== 'event' && (c.tags || []).some((t) => k.tags.includes(t))));
+      C.kind[name] = qual.reduce((m, c) => Math.min(m, c.cost), Infinity);
+      C.perCard[name] = k.kind ? 1 : qual.reduce((m, c) => Math.max(m, (c.tags || []).filter((t) => k.tags.includes(t)).length), 0);
+    }
+    const unit = C.kind[name], cards = Math.min(cap.hand, unit > 0 ? Math.floor(cap.cash / unit) : cap.hand);
+    return {n: cards * C.perCard[name], units: cards, text: `${cards} card(s): ${cap.hand} in hand, ${cap.cash} M€ in cash and metal, cheapest such card ${unit} M€, up to ${C.perCard[name]} each`};
+  }
+  // Tiles: greeneries from plants (also after passing), then cards in hand at the cheapest tile card, then
+  // standard projects (greenery 23, city 25, colony 17).
+  const unitCard = k.unit === 'greenery' ? C.greenery : k.unit === 'city' ? C.city : k.unit === 'off-Mars city' ? C.offMars : C.tile;
+  const sp = k.unit === 'off-Mars city' ? Infinity : k.unit === 'city' ? SP_COST.City : k.unit === 'city or colony' ? Math.min(SP_COST.City, SP_COST['Build Colony']) : SP_COST.Greenery;
+  const plants = k.unit === 'tile' || k.unit === 'greenery' ? cap.greeneries : 0;
+  const byCard = Math.min(cap.hand, unitCard > 0 && unitCard < Infinity ? Math.floor(cap.cash / unitCard) : unitCard === 0 ? cap.hand : 0);
+  const bySp = sp < Infinity ? Math.floor(Math.max(0, cap.cash - byCard * (unitCard < Infinity ? unitCard : 0)) / sp) : 0;
+  const units = plants + byCard + bySp;
+  return {n: units * k.per, units, text: `${units} ${k.unit}(s)${k.per > 1 ? ` x ${k.per}` : ''}${k.hurts ? `, each also ${k.hurts} off ours` : ''}: ${plants ? `${plants} from plants, ` : ''}${cap.passed ? 'passed' : `${byCard} by card (${cap.hand} in hand, ${unitCard}+ M€), ${bySp} by standard project, from ${cap.cash} M€ in cash and metal`}`};
+}
+
+/**
+ * Every award that can still be funded: what funding it is worth, and whether to.
  *
- * Verdict `fund`: we are alone in first and the lead holds. `wait`: we lead, but thinly (in the last generation:
- * fund it as the last action if still ahead). `never`: a rival gets as much from it as we do, or more.
- * A lead holds when it is at least one swing per generation left (this one included, by this table's history),
- * a swing being 10% of the leading score and at least 1; scores are taken as shown, not projected.
+ * Before the last generation, on the standings shown: `fund` when we are alone in first and the lead holds (at
+ * least one swing per generation left, this one included, a swing being 10% of the leading score and at least 1),
+ * `wait` when the lead is thinner, `never` when a rival gets as much from it as we do, or more.
+ *
+ * In the last generation the standings are not final: each player can still move a count by what it can afford
+ * and place (`awardRise`), and a rival can lower ours (Tourist). A rival who cannot reach us cannot pass us; within
+ * its reach, the chance it does is the league's (AWARD_PRIOR). From these: the expected VP to us (`mine`) and to the
+ * best rival (`rivalVp`), and `now`, `last`, the expected net VP (ours minus the best rival's, less the price at
+ * `priceOfVp`) of funding now and of funding as our last action (if still ahead then; rivals who have passed by
+ * then are known; the slot may be gone, AWARD_WAIT). `fund` when funding now is best, `wait` when the last action
+ * is, `never` when neither beats not funding. `bound` is the arithmetic in one line; `safe` when no rival can
+ * reach us.
  */
 function awardVp(view, opts = {}) {
   const g = view.game, me = view.thisPlayer.color, m = menu(view);
   const funded = (g.awards || []).filter((a) => a.color || a.playerName).length, slotsLeft = 3 - funded;
   if (slotsLeft <= 0 || (view.players || []).length < 2) return [];
-  const price = m.awardCost ?? AWARD_COSTS[funded], gens = Math.max(1, Math.round((opts.stage || stage(view)).left));
+  const price = m.awardCost ?? AWARD_COSTS[funded], st = opts.stage || stage(view), gens = Math.max(1, Math.round(st.left));
+  const open = (g.awards || []).filter((a) => !a.color && !a.playerName && (a.scores || []).length && (!m.awards || m.awards.has(a.name)));
+  if (gens <= 1 || st.stage === 'last') return open.map((a) => lastGenAward(view, a, {price, slotsLeft, effects: opts.effects}));
   const assumes = `a rival gains at most 10% of the leading score (at least 1) on us per generation, ${gens} left by this table's history; scores as shown now`;
-  return (g.awards || []).filter((a) => !a.color && !a.playerName && (a.scores || []).length && (!m.awards || m.awards.has(a.name))).map((a) => {
+  return open.map((a) => {
     const now = awardPlaces(a.scores, me), mine = (a.scores.find((s) => s.color === me) || {score: 0}).score;
     const best = a.scores.filter((s) => s.color !== me).sort((x, y) => y.score - x.score)[0];
     const top = Object.entries(now.rivals).sort((x, y) => y[1] - x[1])[0] || [undefined, 0];
@@ -165,18 +323,90 @@ function awardVp(view, opts = {}) {
     if (now.mine === 0) why = 'we place nowhere';
     else if (top[1] >= now.mine) why = now.mine === 5 ? `tied with ${top[0]}: it gets 5 too` : `helps ${top[0]} more (+${top[1]} against our +${now.mine})`;
     else if (lead >= need) { verdict = 'fund'; why = `lead of ${lead} over ${best.color} holds (${need} needed)`; }
-    else { verdict = 'wait'; why = `lead of ${lead} over ${best.color} is thin (${need} needed)${gens <= 1 ? ': fund it as the last action if still ahead' : ''}`; }
+    else { verdict = 'wait'; why = `lead of ${lead} over ${best.color} is thin (${need} needed)`; }
     return {name: a.name, price, slotsLeft, mine: now.mine, rivals: now.rivals, rival: top[0], rivalVp: top[1], net: now.mine - top[1], score: mine, lead, safe: lead >= need, verdict, why, assumes};
   });
 }
 
-/** The award verdicts as lines for the driver. */
+/** Expected award VP to us and to the best rival when rival r ends at or above us with P_ge[r], strictly above with P_gt[r]. */
+function awardExpect(P, players) {
+  const rs = Object.keys(P);
+  const below = (key) => rs.reduce((t, r) => t * (1 - P[r][key]), 1);
+  const alone = below('ge'), first = below('gt'), tie = first - alone, above = 1 - first;
+  const second = players > 2 ? rs.reduce((t, r) => t + P[r].gt * rs.filter((x) => x !== r).reduce((u, x) => u * (1 - P[x].gt), 1), 0) : 0;
+  return {mine: 5 * first + 2 * second, rival: 5 * (above + tie) + (players > 2 ? 2 * alone : 0), first, alone};
+}
+
+/** The last-generation verdict for one award (see awardVp). */
+function lastGenAward(view, a, {price, slotsLeft, effects}) {
+  const me = view.thisPlayer.color, k = AWARD_KIND[a.name] || {family: 'pooled'};
+  const fx = effects || loadEffects();
+  const caps = capacities(view, true);
+  // Stock awards are counted after the final production: project every count to then.
+  const score = (s) => (k.end && caps[s.color] && caps[s.color].player ? k.end(caps[s.color].player) : s.score);
+  const scores = a.scores.map((s) => ({color: s.color, score: score(s)}));
+  const mine = (scores.find((s) => s.color === me) || {score: 0}).score;
+  const pr = AWARD_PRIOR[k.family] || AWARD_PRIOR.pooled;
+  const rise = Object.fromEntries(scores.map((s) => [s.color, caps[s.color] ? awardRise(a.name, caps[s.color], view, fx) : {n: Infinity, text: 'no view'}]));
+  const P = {}, reach = {};
+  for (const s of scores.filter((x) => x.color !== me)) {
+    const L = mine - s.score, R = rise[s.color], hurt = (k.hurts || 0) * (R.units ?? 0);
+    const capR = R.n + hurt, capUs = rise[me].n;
+    reach[s.color] = {lead: L, cap: capR};
+    // We lead by L: the rival passes us when it gains L+1 on us, ties at L. We trail: the mirror, with our own reach.
+    P[s.color] = L >= 0 ? {ge: priorGe(pr, L, capR), gt: priorGe(pr, L + 1, capR)} : {ge: 1 - priorGe(pr, -L + 1, capUs), gt: 1 - priorGe(pr, -L, capUs)};
+  }
+  const players = scores.length;
+  const ppv = priceOfVp(view), cost = ppv < Infinity ? price / ppv : 0;
+  const E = awardExpect(P, players);
+  const now = E.mine - E.rival - cost;
+  // Funding as the last action: each rival still acting may have finished by then (AWARD_WAIT.rivalDoneFirst); a
+  // finished rival is known, and we fund only if every known rival is below us.
+  const caps0 = Object.values(caps);
+  const active = Object.keys(P).filter((c) => caps[c] && !caps[c].passed);
+  const canPay = caps0.some((c) => c.color !== me && !c.passed && c.player && (c.player.megacredits || 0) >= price);
+  const q = !canPay ? 1 : slotsLeft >= 2 ? AWARD_WAIT.slotMore : AWARD_WAIT.slotOne;
+  let last = 0;
+  for (let mask = 0; mask < 1 << active.length; mask++) {
+    let pi = 1, below = 1;
+    const Q = {...P};
+    active.forEach((c, i) => {
+      if (mask & (1 << i)) { pi *= AWARD_WAIT.rivalDoneFirst; below *= 1 - P[c].ge; Q[c] = {ge: 0, gt: 0}; } else pi *= 1 - AWARD_WAIT.rivalDoneFirst;
+    });
+    const e = awardExpect(Q, players);
+    last += pi * below * Math.max(0, e.mine - e.rival - cost);
+  }
+  last *= q;
+  // Under 0.05 VP either way rounds to nothing: not funding.
+  const verdict = Math.max(now, last) < 0.05 ? 'never' : now >= last ? 'fund' : 'wait';
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const shown = awardPlaces(scores, me), top = Object.entries(shown.rivals).sort((x, y) => y[1] - x[1])[0] || [undefined, 0];
+  const best = scores.filter((s) => s.color !== me).sort((x, y) => y.score - x.score)[0];
+  const safe = Object.values(P).every((x) => x.ge === 0);
+  const nowText = `expected net ${r1(E.mine - E.rival)} VP (us ${r1(E.mine)}, best rival ${r1(E.rival)}) less ${price} M€ = ${r1(cost)} VP${ppv < Infinity ? ` at ${r1(ppv)} M€/VP` : ''}`;
+  const rivalName = (top[0] || (best && best.color));
+  const why = verdict === 'never' ? (E.mine < 0.05 ? 'we place nowhere' : E.rival >= E.mine ? `helps ${rivalName} more (+${r1(E.rival)} against our +${r1(E.mine)} expected)` :
+    `not worth ${price} M€: ${r1(now)} VP funding now, ${r1(last)} as the last action`) :
+    verdict === 'fund' ? `fund now: ${nowText}; as the last action ${r1(last)}` :
+      `fund it as the last action only if we lead then${best && mine <= best.score ? ` (now ${mine === best.score ? 'tied with' : 'behind'} ${best.color})` : ''}: ${r1(last)} against ${r1(now)} now (${nowText})`;
+  const bound = [`${k.end ? 'counts after the final production; ' : ''}we ${mine >= (best ? best.score : 0) ? `lead ${Object.entries(reach).map(([c, x]) => `${c} by ${x.lead}`).join(', ')}` : `trail ${best.color} by ${best.score - mine}`}`,
+    ...Object.entries(reach).map(([c, x]) => `${c} can add at most ${x.cap === Infinity ? '?' : x.cap} (${rise[c].text})`),
+    `we can add ${rise[me].n === Infinity ? '?' : rise[me].n}`,
+    `prior ${AWARD_PRIOR[k.family] ? k.family : 'pooled, unmeasured for this award'}: P(first or tied) ${Math.round(E.first * 100) / 100}`].join('; ');
+  return {name: a.name, price, slotsLeft, mine: r1(E.mine), rivals: shown.rivals, rival: rivalName, rivalVp: r1(E.rival), net: r1(E.mine - E.rival),
+    score: mine, lead: best ? mine - best.score : 0, safe, verdict, why, now: r1(now), last: r1(last), bound, family: k.family,
+    assumes: `last generation: each player can still move a count by what it holds (bound per rival below); within reach, the league's moves (tools/measure-lastgen.cjs); a VP costs ${ppv < Infinity ? r1(ppv) : 'nothing'} M€ now`};
+}
+
+/** The award verdicts as lines for the driver: the verdict, then the bound it rests on in the last generation. */
 function awardText(view, opts = {}) {
   const list = awardVp(view, opts);
   if (!list.length) return 'AWARDS: none can be funded';
   const L = [`AWARDS: ${list[0].slotsLeft} slot(s) left, next costs ${list[0].price} M€ (5 VP first, 2 VP second, ties all score)`];
   for (const a of [...list].sort((x, y) => ['fund', 'wait', 'never'].indexOf(x.verdict) - ['fund', 'wait', 'never'].indexOf(y.verdict))) {
-    L.push(`  ${a.verdict.toUpperCase()} ${a.name}: us +${a.mine}${Object.entries(a.rivals).map(([c, n]) => `, ${c} +${n}`).join('')}: ${a.why}`);
+    if (!a.bound) { L.push(`  ${a.verdict.toUpperCase()} ${a.name}: us +${a.mine}${Object.entries(a.rivals).map(([c, n]) => `, ${c} +${n}`).join('')}: ${a.why}`); continue; }
+    L.push(`  ${a.verdict.toUpperCase()} ${a.name}: us +${a.mine}, ${a.rival} +${a.rivalVp} expected: ${a.why}`);
+    if (a.verdict !== 'never' || a.mine >= 0.05) L.push(`    ${a.bound}`);
   }
   L.push(`  assumes: ${list[0].assumes}`);
   return L.join('\n');
@@ -432,13 +662,17 @@ function build(view, db, effects, opts = {}) {
   P.awardCosts = AWARD_COSTS.map((c) => c + (m.awardCost !== undefined && funded < 3 ? m.awardCost - AWARD_COSTS[funded] : 0));
   P.funded = funded;
   P.claimed = claimed;
-  for (const a of awardVp(view, {stage: P.last ? {...P.stage, left: 1} : P.stage})) {
-    const o = add({id: `aw:${a.name}`, kind: 'award', what: `fund ${a.name}`, cost: {megacredits: P.awardCosts[funded]}, vpFlat: a.mine, rivalVp: a.rivalVp, rival: a.rival,
+  for (const a of awardVp(view, {stage: P.last ? {...P.stage, left: 1} : P.stage, effects})) {
+    // Funding as the last action (`wait` in the last generation) is worth what waiting is worth: its expected net
+    // plus the price, which the plan pays in M€.
+    const vpFlat = a.verdict === 'wait' && a.last !== undefined && P.last ? Math.round((a.last + a.price / Math.max(1e-9, priceOfVp(view)) + a.rivalVp) * 10) / 10 : a.mine;
+    const o = add({id: `aw:${a.name}`, kind: 'award', what: `fund ${a.name}${a.verdict === 'wait' && P.last ? ' (as the last action, if still ahead)' : ''}`, cost: {megacredits: P.awardCosts[funded]}, vpFlat, rivalVp: a.rivalVp, rival: a.rival,
       rivals: a.rivals, sure: a.safe, verdict: a.verdict, constraints: [`${funded}/3 funded`, `${a.verdict}: ${a.why}`],
       sideEffects: Object.entries(a.rivals).map(([c, n]) => `${c} +${n} VP`)});
     // A thin lead is funded only when nothing later can overturn it: as the last action of the last generation.
     if (a.verdict === 'never' || (a.verdict === 'wait' && !P.last)) {
-      P.skipped.push({id: o.id, what: o.what, why: a.verdict === 'never' ? (a.mine === 0 ? 'we place nowhere' : a.mine === 5 ? `tied with ${a.rival}` : `helps ${a.rival} more`) : 'lead too thin'});
+      P.skipped.push({id: o.id, what: o.what, why: a.verdict === 'never' ? (a.mine === 0 ? 'we place nowhere' : a.mine === 5 && a.rivalVp === 5 ? `tied with ${a.rival}` :
+        a.rivalVp >= a.mine ? `helps ${a.rival} more` : 'not worth its price') : 'lead too thin'});
       if (a.mine === 0 || a.verdict === 'wait') P.options.pop();
     }
   }
