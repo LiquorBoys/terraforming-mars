@@ -10,6 +10,7 @@
 //   stockGaps(name, effects, player)   what of those is short now, and whether one production phase refills it
 //   heldNeeds(view, effects, opts)     per unit, the most a held card needs (the reserve a payment protects)
 //   protectPay(player, pay, needs)     a payment moved to M€ where it would eat that reserve, with what was kept
+//   cityPlan(view, opts)               the standard-project city on its best space now, when it nets positive
 
 const {menu} = require('./endgame.js');
 
@@ -179,4 +180,50 @@ function protectPay(player, pay, needs) {
 /** One phrase for what `protectPay` kept: `kept 2 steel for Shipment to Earth (needs 3 steel; have 4, steel production 0)`. */
 const keptText = (k) => `${k.n} ${k.unit} for ${k.card} (in hand; needs ${k.need} ${k.unit}, have ${k.have}, ${k.unit} production ${k.prod})`;
 
-module.exports = {fundUndone, fundRecord, handModel, spPrice, SP_PRODUCTION, stockNeeds, stockGaps, gapText, heldNeeds, protectPay, keptText};
+// ---------- the city standard project in the turn plan ----------
+
+/**
+ * The standard-project city on the best space now, priced: `{id, net, worth, price, parts, line}`, or undefined
+ * when it does not net positive, cannot be paid for now, or no space takes a city (`opts.any`: return it anyway).
+ * `worthAt(units)` reprices it at other value.js unit prices (next generation's); `first` names a rival who can take it.
+ *
+ * The space is place.js's best for a city. Its VP are counted the way place.js counts them (greeneries beside it now,
+ * and the expected greeneries yet to come beside it: its look-ahead part divided by its `vpLater` price) and priced
+ * at value.js's VP for this moment, so the line is on TURNPLAN's scale; the placement bonus and ocean rebate are
+ * place.js's M€, and the +1 M€ production is value.js's. Against the project's cost (25 M€, or the open menu's).
+ * Nothing priced a city until its prompt was open: in Erratic Fusion Link space 56 touched the seat's greeneries
+ * from generation 2, four of them by generation 9, when black built there and scored them; Residual Optics
+ * Current's first city came in generation 8. `opts.gensLeft`: generations left, this one included.
+ */
+function cityPlan(view, opts = {}) {
+  const E = require('./endgame.js'), P = require('./place.js'), V = require('./value.js');
+  const p = view.thisPlayer, me = p.color;
+  const price = spPrice(view, {id: 'City', price: 25});
+  if ((p.megacredits || 0) < price && !opts.any) return undefined;
+  const ids = E.slots(view).city.map((c) => c.id);
+  if (!ids.length) return undefined;
+  const gensLeft = opts.gensLeft ?? Math.max(1, E.stage(view).left);
+  const best = P.scoreSpaces(view, ids, 'city', {gensLeft})[0];
+  const ctx = V.contextFromView(view), U = V.unitValues(ctx, ctx.gensLeft);
+  const nowPart = best.parts.find((x) => /adjacent now/.test(x.what));
+  const vpNow = nowPart ? Number(/^(\d+)/.exec(nowPart.what)[1]) : 0;
+  const later = best.parts.filter((x) => /open land beside it for|likely to plant beside it/.test(x.what));
+  const vpLater = later.reduce((t, x) => t + x.value, 0) / P.WEIGHTS.vpLater;
+  const other = best.parts.filter((x) => x !== nowPart && !later.includes(x));
+  const otherMc = other.reduce((t, x) => t + x.value, 0);
+  const worthAt = (u) => (vpNow + vpLater) * u.vp + otherMc + u.megacreditsProd;
+  const worth = worthAt(U), net = worth - price;
+  if (!(net > 0) && !opts.any) return undefined;
+  const passed = new Set(view.game.passedPlayers || []);
+  const rivals = (view.players || []).filter((o) => o.color !== me && !passed.has(o.color) && (o.megacredits || 0) >= price)
+    .map((o) => `${o.color} (${o.megacredits} M€)`);
+  const r = (x) => Math.round(x * 10) / 10, sg = (x) => `${x >= 0 ? '+' : ''}${Math.round(x)}`;
+  const bits = [`${vpNow} VP from greeneries beside it now`, `~${r(vpLater)} VP expected from greeneries to come`].filter((t) => !/^0 VP|~0 VP/.test(t));
+  const line = `CITY: standard project city at ${best.id} [${price} M€]: ${sg(net)} net (worth ${Math.round(worth)}: ` +
+    `${bits.length ? `${bits.join(' and ')} at ${r(U.vp)} M€/VP, ` : ''}${other.filter((x) => x.value).map((x) => `${x.what} ${sg(x.value)}`).join(', ')}${otherMc ? ', ' : ''}+1 M€ production ${Math.round(U.megacreditsProd)})` +
+    (rivals.length && vpNow ? ` | a rival can take the space and score those ${vpNow} greeneries for itself: ${rivals.join(', ')} can pay for a city now` : '');
+  return {id: best.id, net, worth, worthAt, price, vpNow, vpLater, rivals, line,
+    first: rivals.length && vpNow ? `${rivals.join(', ')} can pay for a city at ${best.id} and score the ${vpNow} greener${vpNow === 1 ? 'y' : 'ies'} beside it` : undefined};
+}
+
+module.exports = {cityPlan, fundUndone, fundRecord, handModel, spPrice, SP_PRODUCTION, stockNeeds, stockGaps, gapText, heldNeeds, protectPay, keptText};

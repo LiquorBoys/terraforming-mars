@@ -297,3 +297,38 @@ describe('the reserve holds only a need met now', () => {
     expect(G3.protectPay({megacredits: 17, steel: 2, steelValue: 2, steelProduction: 0}, {steel: 2, megacredits: 9}, {steel: {need: 3, card: 'Shipment to Earth'}}).kept).toEqual([]);
   });
 });
+
+// ---------- item 4: the city standard project in TURNPLAN ----------
+
+describe('TURNPLAN prices the city standard project on its best space (EFL E1, ROC city-early)', () => {
+  const spMenu = (city = true): Prompt => ({type: 'or', title: 'Take your next action', options: [
+    {type: 'projectCard', title: 'Standard projects', cards: [{name: 'City', calculatedCost: 25, isDisabled: !city}, {name: 'Power Plant:SP', calculatedCost: 11}]},
+    {type: 'option', title: 'Pass for this generation'}]});
+  // Erratic Fusion Link, start of generation 9: space 56 touches four of our greeneries; black holds 52 M€. Black
+  // built there this generation. Research is over: 40 M€ left (the snapshot was taken in the draft).
+  const efl9 = at(fixture('erratic-fusion-link-gen9-start.json'), {megacredits: 40}, spMenu());
+  efl9.game.passedPlayers = [];
+
+  it('plays the city at 56 first, naming the rival who can take the space', () => {
+    const text = T3.turnText(efl9, undefined);
+    expect(text).toMatch(/^1\. standard project city at 56 \[25 M€\]: \+\d+ \| FIRST: black \(52 M€\)(, blue \(\d+ M€\))? can pay for a city at 56 and score the 4 greeneries beside it/m);
+    const G4 = G as unknown as {cityPlan: (v: View) => {id: string; vpNow: number; net: number; line: string}};
+    expect(G4.cityPlan(efl9)).toMatchObject({id: '56', vpNow: 4});
+    expect(G4.cityPlan(efl9).line).toMatch(/^CITY: standard project city at 56 \[25 M€\]: \+\d+ net \(worth \d+: 4 VP from greeneries beside it now and ~[\d.]+ VP expected from greeneries to come at [\d.]+ M€\/VP/);
+  });
+
+  it('prices nothing when the city is not on offer or cannot be paid for', () => {
+    const G4 = G as unknown as {cityPlan: (v: View) => unknown};
+    expect(T3.turnText(at(efl9, {}, spMenu(false)), undefined)).not.toMatch(/city at/);
+    expect(G4.cityPlan(at(efl9, {megacredits: 24}))).toBeUndefined();
+  });
+
+  it('prints nothing when the space does not pay for the project (priced from the open menu)', () => {
+    const G4 = G as unknown as {cityPlan: (v: View) => {net: number} | undefined};
+    const dear = (price: number): Prompt => ({type: 'or', title: 'Take your next action', options: [
+      {type: 'projectCard', title: 'Standard projects', cards: [{name: 'City', calculatedCost: price}]}, {type: 'option', title: 'Pass for this generation'}]});
+    const net = G4.cityPlan(at(roc4, {megacredits: 60}, dear(25)))!.net;
+    expect(G4.cityPlan(at(roc4, {megacredits: 60}, dear(Math.ceil(25 + net + 1))))).toBeUndefined();
+    expect(T3.turnText(at(roc4, {megacredits: 60}, dear(Math.ceil(25 + net + 1))), undefined)).not.toMatch(/city at/);
+  });
+});

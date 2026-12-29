@@ -260,17 +260,23 @@ function candidates(view, db, effects, ctx, W, M = V) {
       default: return -Infinity;
     }
   };
+  // The city is priced on its best space (guards.js cityPlan: place.js's space, value.js's VP), not as a city
+  // anywhere: nothing priced the space beside four of the seat's greeneries until a rival built there (2026-12-27).
+  let city;
+  try { city = spCards.some((c) => SP[c.name] === 'city' && !c.isDisabled) ? G.cityPlan(view, {any: true}) : undefined; } catch { city = undefined; }
   for (const c of spCards) {
     const name = SP[c.name];
     if (!name || c.isDisabled) continue;
-    const price = c.calculatedCost ?? 0, value = spWorth(name, U, ctx);
+    const price = c.calculatedCost ?? 0, value = name === 'city' && city ? city.worthAt(U) : spWorth(name, U, ctx);
     if (!(value - price > 0)) continue;
     const pays = c.standardProjectCanPayWith || {};
     const track = {asteroid: 'temperature', aquifer: 'oceans', greenery: 'oxygen'}[name];
-    add({id: `sp:${name}`, kind: 'sp', what: `standard project ${name}`, cash: price, steelOk: !!pays.steel, titaniumOk: !!pays.titanium,
+    const atCity = name === 'city' && city;
+    add({id: `sp:${name}`, kind: 'sp', what: `standard project ${name}${atCity ? ` at ${city.id}` : ''}`, cash: price, steelOk: !!pays.steel, titaniumOk: !!pays.titanium,
       trSteps: track && (left[track] || 0) > 0 ? 1 : 0, now: () => ({value, net: value - price}),
-      later: () => Math.max(0, (spWorth(name, U1, ctx) - price) * ratio * keep * (track ? Math.min(1, (left[track] || 0) / 3) : 1)),
-      first: track && contested(track, track === 'temperature' ? rivalTemp : track === 'oxygen' ? rivalO2 : 0) ? `${left[track]} ${track} step(s) left` : undefined});
+      later: () => Math.max(0, ((atCity ? city.worthAt(U1) : spWorth(name, U1, ctx)) - price) * ratio * keep * (track ? Math.min(1, (left[track] || 0) / 3) : 1)),
+      first: atCity ? city.first : track && contested(track, track === 'temperature' ? rivalTemp : track === 'oxygen' ? rivalO2 : 0) ? `${left[track]} ${track} step(s) left` : undefined,
+      cityLine: atCity && value - price > 0 && city.first ? city.line : undefined});
   }
 
   // Cards in hand.
@@ -494,7 +500,9 @@ function turn(view, db, effects, opts = {}) {
   const cashFor = spend.length ? `next generation (with income ${income}): ${spend.join(', ')}` : 'nothing in hand needs it: the model counts kept money at its reinvestment rate';
   const ledger = [...plays.map((x) => ({id: x.id, decision: 'now', netNow: x.net})),
     ...held.map((h) => ({id: h.id, decision: h.planned ? 'next' : 'held', netNow: h.netNow, netLater: h.netLater}))];
-  return {last: false, stage, gensLeft: C.g, plays, worth: round1(plays.reduce((t, x) => t + x.net, 0)), later: round1(best.next.value), held, cash, cashFor,
+  // The city on a space a rival can take, positive at the model's prices and left out of the plan: its own line.
+  const cityItem = C.items.find((i) => i.cityLine), cityLine = cityItem && !plays.some((x) => x.id === cityItem.id) ? cityItem.cityLine : undefined;
+  return {last: false, stage, gensLeft: C.g, plays, cityLine, worth: round1(plays.reduce((t, x) => t + x.net, 0)), later: round1(best.next.value), held, cash, cashFor,
     cut, notes: C.notes, ledger, generation: view.game.generation, greedy: {ids: greedy.ids, total: round1(greedy.score)}, gain: round1(best.score - greedy.score)};
 }
 
@@ -513,6 +521,7 @@ function turnText(view, db, effects, opts = {}) {
       `${x.first ? ` | FIRST: ${x.first}` : x.why ? ` | ${x.why}` : ''}${x.certain ? '' : ' | not confirmed by the server'}`);
   });
   if (r.plays.length > room) L.push(`${room + 1}+. then: ${r.plays.slice(room).map((x) => `${x.what} ${signed(x.net)}`).join('; ')}`);
+  if (r.cityLine) L.push(`${r.cityLine}; not in the plan above`);
   if (r.held.length) L.push(`HELD: ${r.held.slice(0, 3).map((h) => `${h.name}: ${h.why}`).join(' | ')}${r.held.length > 3 ? ` | and ${r.held.length - 3} more` : ''}`);
   const rest = [r.cash.steel ? `${r.cash.steel} steel` : '', r.cash.titanium ? `${r.cash.titanium} titanium` : ''].filter(Boolean);
   L.push(`cash left: ${r.cash.megacredits} M€${rest.length ? ', ' + rest.join(', ') : ''}; ${r.cashFor}`);

@@ -42,4 +42,17 @@ replaced by colours). Scratch scripts (firing counts, fixture builders) in `lab/
 - Would have acted: ROC #298 (cathedral; keeps 1 steel, Shipment stays playable). Not at #391 (explicit JSON; by
   then already short, so no protection by design). EFL: no held card with a stock need.
 
-## 4-6: pending
+## 4. City in TURNPLAN (done)
+- `guards.js` `cityPlan`: best city space by place.js `scoreSpaces` over `endgame.js` `slots().city`; VP now
+  (greeneries beside it) and later (place.js look-ahead part / its `vpLater`) priced at value.js `U.vp`, plus
+  place.js bonus/rebate/M&A parts in M€, plus value.js `U.megacreditsProd`; against the menu's City price.
+- turn.js: the SP city item is priced by it ("standard project city at 56"), with FIRST when a rival not passed
+  holds the price and the space already touches our greeneries; a positive, threatened city left out of the plan
+  gets its own `CITY:` line.
+- Finding: at these prices the city nets positive at every generation start with 25 M€ in both games (EFL gens 2-11:
+  +5 to +37; ROC gens 2-10: +8 to +30; `city-fire.js`). "Only when positive" filters nothing; the knapsack decides,
+  and the separate line needs a rival threat. The old generic price (u.city + prod, about 18 M€) was below 25 in
+  every case I looked at, which is why TURNPLAN never listed a city. Unverified: whether place.js's greenery
+  look-ahead (~4 VP at gen 2 with 1 greenery) is calibrated; it dominates the early figures.
+
+## 5-6: pending
