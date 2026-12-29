@@ -148,3 +148,52 @@ describe('pass refuses while the award advice says FUND and the fee is in hand (
     expect(G.fundRecord({gen: 4, fund: {Collector: 'x'}}, 4, v).fund).toMatchObject({Collector: 'x'});
   });
 });
+
+// ---------- item 2: a card prompt over cards in hand prints the model's values ----------
+
+// Residual Optics Current, generation 4 (#342): the Pluto colony bonus, five cards in hand, no values printed; the
+// seat discarded Domed Crater ("needs energy production we don't have").
+const PLUTO_HAND = ['Artificial Lake', 'Minority Refuge', 'Shipment to Earth', 'Venus Allies', 'Domed Crater'];
+const pluto = (() => {
+  const w = at(roc4, {}, {type: 'card', title: 'Pluto colony bonus. Select a card to discard', min: 1, max: 1, selectBlueCardAction: false,
+    cards: PLUTO_HAND.map((name) => ({name}))});
+  w.cardsInHand = PLUTO_HAND.map((name) => ({name}));
+  return w;
+})();
+
+describe('a discard over cards in hand prints each card\'s model line (ROC E2)', () => {
+  it('prints a » line under every card of the recorded Pluto prompt, and the lowest', async () => {
+    const r = await tm([pluto], ['pending']);
+    const lines = r.out.split('\n');
+    for (const n of PLUTO_HAND) {
+      const i = lines.findIndex((l) => l.startsWith(`  - ${n}`));
+      expect(i, n).toBeGreaterThan(0);
+      expect(lines[i + 1], n).toMatch(/^ {6}» worth ~-?\d+ .* vs cost \d+: [+-]\d+ \| conf /);
+    }
+    expect(r.out).toMatch(/MODEL \(M€ net of play cost, an estimate: a prior to argue with\): lowest for us Minority Refuge -\d+; highest .* \(discard the lowest unless a plan needs it\)/);
+  });
+
+  it('says that the Power Plant standard project buys Domed Crater\'s energy production, with the price', async () => {
+    const r = await tm([pluto], ['pending']);
+    const lines = r.out.split('\n');
+    const dc = lines[lines.findIndex((l) => l.startsWith('  - Domed Crater')) + 1];
+    expect(dc).toMatch(/needs 1 energy production to give up, have 0.* \| 1 energy production: the Power Plant standard project \(11 M€\) buys it; card and project together net [+-]\d+$/);
+    // Only that card: the others are not short of a production.
+    expect(lines.filter((l) => /Power Plant standard project/.test(l))).toHaveLength(1);
+  });
+
+  it('reads the price from the open menu when the server gives one (Thorgate pays 8)', () => {
+    const V = req('../claude-skill/terraforming-mars/scripts/value.js');
+    const w = clone(pluto);
+    w.waitingFor = {type: 'or', title: 'Take your next action', options: [{type: 'projectCard', title: 'Standard projects', cards: [{name: 'Power Plant:SP', calculatedCost: 8}]}]};
+    const r = (G as unknown as {handModel: (v: View, n: Array<string>, V: unknown) => {lines: Map<string, string>}}).handModel(w, ['Domed Crater'], V);
+    expect(r.lines.get('Domed Crater')).toContain('the Power Plant standard project (8 M€) buys it');
+  });
+
+  it('leaves a draft pack and a blue-card action list as they were', async () => {
+    const blue = at(roc4, {}, {type: 'card', title: 'Perform an action from a played card', min: 1, max: 1, selectBlueCardAction: true, cards: [{name: 'Titan Shuttles'}]});
+    blue.cardsInHand = [{name: 'Titan Shuttles'}];
+    const r = await tm([blue], ['pending']);
+    expect(r.out).not.toContain('»');
+  });
+});

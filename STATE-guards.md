@@ -18,4 +18,13 @@ replaced by colours). Scratch scripts (firing counts, fixture builders) in `lab/
 - Decision recorded here, not a rule: the remembered branch is my extension of "the verdict the awards command
   prints"; it uses the same function's earlier output, never a second opinion.
 
-## 2-6: pending
+## 2. Card prompts over cards in hand print the model (done)
+- `guards.js` `handModel` (value.js `handLines`, the line `brief` prints), called from tm.js `T.render` case 'card'
+  when no other model applies, the prompt is not a blue-card action list, and every card is in hand.
+- A card whose only non-cash gap is a production a standard project buys (energy: Power Plant, price from the open
+  menu, else 11) gets "the Power Plant standard project (11 M€) buys it; card and project together net X".
+- Header: lowest and highest net; "(discard the lowest unless a plan needs it)" on a discard.
+- Recorded ROC #342: lowest is Minority Refuge (-2); Domed Crater reads +11 (seat discarded it). In the two
+  transcripts only the 3 ROC Pluto prompts are card prompts over hand cards (prelude and add-resource prompts are not).
+
+## 3-6: pending

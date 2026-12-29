@@ -372,6 +372,17 @@
             }
           } catch (e) { L.push(`${pad}  (no model lines: ${e.message})`); }
         }
+        // Any other card prompt over cards in hand (a discard such as the Pluto colony bonus, a keep, a sale): the
+        // hand's model line under each card, as `brief` prints it. The Pluto prompt printed none, and the seat
+        // discarded a city that a Power Plant would have made playable (Residual Optics Current, generation 4).
+        const hand = new Set((T.v?.cardsInHand || []).map((c) => c.name));
+        if (T.v && isNode && !model.size && !wf.selectBlueCardAction && wf.cards.length && wf.cards.every((c) => hand.has(c.name))) {
+          try {
+            const r = require('./guards.js').handModel(T.v, wf.cards.map((c) => c.name), require('./value.js'));
+            if (r.head) L.push(`${pad}  ${r.head}${/discard/i.test(title) ? ' (discard the lowest unless a plan needs it)' : ''}`);
+            model = new Map([...r.lines].map(([n, line]) => [n, {line}]));
+          } catch (e) { L.push(`${pad}  (no model lines: ${e.message})`); }
+        }
         wf.cards.forEach((c) => {
           L.push(`${pad}  - ${T.cardLine(c)}`);
           const m = model.get(c.name);
