@@ -5,7 +5,7 @@ type Player = Record<string, unknown> & {key: string; rank: number};
 type Game = {id: string; name: string; createdAt: string; generations: number; players: Array<Player>; awards?: Array<unknown>};
 type League = {
   games: Array<{index: number; players: Array<{key: string; ratingDelta: number; displayName: string}>}>;
-  players: Array<{key: string; name: string; rating: number; games: number; wins: number; unspentAvg: number; unspentMax: number;
+  players: Array<{key: string; name: string; color: string | null; rating: number; games: number; wins: number; unspentAvg: number; unspentMax: number;
     awardsFunded: number; awardsGifted: number; secondsPerAction: number | null; history: Array<{rating: number}>}>;
   corporations: Array<{name: string; plays: number; wins: number; score: number; thin: boolean; surpriseSum: number}>;
   cards: Array<{name: string; plays: number; wins: number; people: number; avgRank: number; rawSurprise: number; score: number; thin: boolean}>;
@@ -69,6 +69,21 @@ describe('ratings', () => {
     ]);
     expect(league.players.map((x) => x.name).sort()).toEqual(['Alice B', 'Claude (Opus)', 'Claude (Sonnet)']);
     expect(league.players.find((x) => x.key === 'claude-opus')!.games).toBe(1);
+  });
+
+  it('gives each player the colour they usually play, the latest one on a tie', async () => {
+    const {computeLeague} = await load();
+    const league = computeLeague([
+      game(1, [p('a', 1, {color: 'black'}), p('b', 2, {color: 'red'}), p('c', 3, {color: 'green'})]),
+      game(2, [p('a', 1, {color: 'blue'}), p('b', 2, {color: 'red'}), p('c', 3, {color: undefined})]),
+      game(3, [p('a', 1, {color: 'black'}), p('b', 2, {color: 'yellow'})]),
+      game(4, [p('b', 1, {color: 'yellow'}), p('c', 2, {color: 'pink'})]),
+    ]);
+    const color = (key: string) => league.players.find((x) => x.key === key)!.color;
+    expect(color('a')).toBe('black'); // black twice, blue once
+    expect(color('b')).toBe('yellow'); // red twice and yellow twice: the one played last
+    expect(color('c')).toBe('pink'); // green once and pink once, pink last; the game without a colour counts for neither
+    expect(Object.keys(league.players[0]!)).not.toContain('colorCounts');
   });
 
   it('leaves a hidden player off the lists without changing anyone else or the games', async () => {

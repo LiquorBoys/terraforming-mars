@@ -28,7 +28,9 @@ function el(tag, attrs = {}, ...children) {
 const fmt = (n, digits = 0) => n.toLocaleString(undefined, {minimumFractionDigits: digits, maximumFractionDigits: digits});
 const signed = (n, digits = 0) => (n > 0 ? '+' : n < 0 ? '−' : '±') + fmt(Math.abs(n), digits);
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}) : '');
-const seriesColor = (p) => (p.claudeModel === 'opus' ? 'var(--series-1)' : p.claudeModel === 'sonnet' ? 'var(--series-2)' : 'var(--context)');
+// A player wears the colour they usually play in the game; one whose colour the page has no step for is grey.
+const PLAYER_COLORS = ['blue', 'red', 'orange', 'yellow', 'green', 'black', 'purple', 'pink'];
+const seriesColor = (p) => (PLAYER_COLORS.includes(p.color) ? `var(--player-${p.color})` : 'var(--context)');
 
 // ---- one tooltip for the whole page: values lead, labels follow ----
 const tip = document.getElementById('tip');
@@ -71,7 +73,7 @@ function sparkline(p) {
   const last = pts.length - 1;
   return el('svg', {width: w, height: h, role: 'img', 'aria-label': `Rating over ${p.games} games, now ${Math.round(p.rating)}`},
     el('path', {d, fill: 'none', stroke: 'var(--text-muted)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}),
-    el('circle', {cx: x(last), cy: y(pts[last].rating), r: 4, fill: p.claudeModel ? seriesColor(p) : 'var(--text-secondary)', stroke: 'var(--surface-1)', 'stroke-width': 2}));
+    el('circle', {cx: x(last), cy: y(pts[last].rating), r: 4, fill: seriesColor(p), stroke: 'var(--surface-1)', 'stroke-width': 2}));
 }
 
 function ratingsCard(league) {
@@ -90,70 +92,71 @@ function ratingsCard(league) {
       el('tbody', {}, rows))));
 }
 
-// ---- Claude against the table: Claude's seats are the subject, everyone else is context ----
-function claudeChart(league) {
-  const claudes = league.players.filter((p) => p.claudeModel);
-  const modelName = (p) => p.claudeModel[0].toUpperCase() + p.claudeModel.slice(1);
-  const card = el('section', {class: 'card'},
-    el('h2', {text: claudes.length > 1 ? claudes.map(modelName).join(' v ') : 'Claude against the table'}));
-  if (claudes.length === 0) { card.append(el('p', {class: 'muted', text: 'Claude has not finished a recorded game yet.'})); return card; }
+// ---- Ratings over time: every player's line, in the colour they play ----
+function ratingsChart(league) {
+  const players = league.players;
+  const card = el('section', {class: 'card'}, el('h2', {text: 'Ratings over time'}));
+  if (players.length === 0) { card.append(el('p', {class: 'muted', text: 'Nobody has finished a recorded game yet.'})); return card; }
 
   const total = league.games.length;
   // Drawn at the width it is shown at, so the text stays its real size on a phone.
-  const W = Math.max(300, Math.min(1000, document.getElementById('app').clientWidth - 42)), H = 280;
-  const m = {l: 44, r: W < 520 ? 96 : 120, t: 12, b: 30};
-  const all = league.players.flatMap((p) => p.history.map((h) => h.rating)).concat(START_RATING);
+  const W = Math.max(300, Math.min(1000, document.getElementById('app').clientWidth - 42)), H = 300;
+  // Names at the line ends need room; on a phone the legend carries them instead.
+  const labelled = W >= 640;
+  const m = {l: 44, r: labelled ? 168 : 16, t: 12, b: 30};
+  const all = players.flatMap((p) => p.history.map((h) => h.rating)).concat(START_RATING);
   const step = 50;
   const lo = Math.floor((Math.min(...all) - 10) / step) * step, hi = Math.ceil((Math.max(...all) + 10) / step) * step;
   const x = (g) => m.l + (g * (W - m.l - m.r)) / Math.max(1, total);
   const y = (v) => m.t + ((hi - v) * (H - m.t - m.b)) / (hi - lo);
   const path = (p) => [{game: 0, rating: START_RATING}, ...p.history].map((h, i) => `${i ? 'L' : 'M'}${x(h.game).toFixed(1)},${y(h.rating).toFixed(1)}`).join('');
 
-  const svg = el('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Rating of ${claudes.map((p) => p.name).join(' and ')} over time, with every other player in grey`});
+  const svg = el('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Rating of ${players.map((p) => p.name).join(', ')} after each game`});
   for (let v = lo; v <= hi; v += step) {
     svg.append(el('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === START_RATING ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1}));
     svg.append(el('text', {x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', text: fmt(v)}));
   }
   const ticks = [...new Set([1, Math.round(total / 2), total].filter((g) => g >= 1))];
   for (const g of ticks) svg.append(el('text', {x: x(g), y: H - 10, 'text-anchor': 'middle', text: `game ${g}`}));
-  for (const p of league.players.filter((q) => !claudes.includes(q))) {
-    svg.append(el('path', {d: path(p), fill: 'none', stroke: 'var(--context)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
-  }
-  // Direct labels at the line ends, pushed apart with a leader line when the two end close together.
-  const ends = claudes.map((p) => ({p, x: x(p.history.at(-1).game), y: y(p.rating), ly: y(p.rating)})).sort((a, b) => a.y - b.y);
-  if (ends.length === 2 && ends[1].ly - ends[0].ly < 16) { const mid = (ends[0].ly + ends[1].ly) / 2; ends[0].ly = mid - 8; ends[1].ly = mid + 8; }
+  for (const p of players) svg.append(el('path', {d: path(p), fill: 'none', stroke: seriesColor(p), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+  // A dot where each line ends, and on a wide screen the name beside it: labels keep their order and are pushed
+  // apart to a line's height, with a leader back to a dot that is not level with its label.
+  const ends = players.map((p) => ({p, x: x(p.history.at(-1).game), y: y(p.rating), ly: y(p.rating)})).sort((a, b) => a.y - b.y);
+  const gap = 15;
+  for (let i = 1; i < ends.length; i++) ends[i].ly = Math.max(ends[i].ly, ends[i - 1].ly + gap);
+  const over = ends.length ? ends.at(-1).ly - (H - m.b) : 0;
+  if (over > 0) { ends.at(-1).ly -= over; for (let i = ends.length - 2; i >= 0; i--) ends[i].ly = Math.min(ends[i].ly, ends[i + 1].ly - gap); }
   for (const e of ends) {
-    svg.append(el('path', {d: path(e.p), fill: 'none', stroke: seriesColor(e.p), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
-    const lx = W - m.r + 12;
-    if (Math.abs(e.ly - e.y) > 1 || e.x < W - m.r - 1) svg.append(el('line', {x1: e.x + 6, y1: e.y, x2: lx - 4, y2: e.ly, stroke: 'var(--axis)', 'stroke-width': 1}));
+    if (labelled) {
+      const lx = W - m.r + 14;
+      if (Math.abs(e.ly - e.y) > 1 || e.x < W - m.r - 1) svg.append(el('line', {x1: e.x + 6, y1: e.y, x2: lx - 4, y2: e.ly, stroke: 'var(--axis)', 'stroke-width': 1}));
+      svg.append(el('text', {class: 'direct', x: lx, y: e.ly + 4, text: `${e.p.name} ${fmt(Math.round(e.p.rating))}`}));
+    }
     svg.append(el('circle', {cx: e.x, cy: e.y, r: 4, fill: seriesColor(e.p), stroke: 'var(--surface-1)', 'stroke-width': 2}));
-    svg.append(el('text', {class: 'direct', x: lx, y: e.ly + 4, text: `${modelName(e.p)} ${fmt(Math.round(e.p.rating))}`}));
   }
-  // Crosshair: aim at a game, read Claude's rating then.
+  // Crosshair: aim at a game, read everyone who had played by then, highest first.
   const hair = el('line', {y1: m.t, y2: H - m.b, stroke: 'var(--text-muted)', 'stroke-width': 1, visibility: 'hidden'});
-  const ratingAt = (p, g) => { let r = START_RATING; for (const h of p.history) if (h.game <= g) r = h.rating; return r; };
+  const ratingAt = (p, g) => { let r = null; for (const h of p.history) if (h.game <= g) r = h.rating; return r; };
   const hit = el('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'});
   hit.addEventListener('pointermove', (e) => {
     const box = svg.getBoundingClientRect();
     const g = Math.max(1, Math.min(total, Math.round(((e.clientX - box.left) * (W / box.width) - m.l) / ((W - m.l - m.r) / Math.max(1, total)))));
     hair.setAttribute('x1', x(g)); hair.setAttribute('x2', x(g)); hair.setAttribute('visibility', 'visible');
     const game = league.games[g - 1];
-    showTip(e, `Game ${g} · ${game.name} · ${day(game.createdAt)}`, claudes.map((p) => ({value: fmt(Math.round(ratingAt(p, g))), label: p.name, color: seriesColor(p)})));
+    const then = players.map((p) => ({p, r: ratingAt(p, g)})).filter((q) => q.r !== null).sort((a, b) => b.r - a.r);
+    showTip(e, `Game ${g} · ${game.name} · ${day(game.createdAt)}`, then.map((q) => ({value: fmt(Math.round(q.r)), label: q.p.name, color: seriesColor(q.p)})));
   });
   hit.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); hideTip(); });
   svg.append(hair, hit);
 
   const legend = el('div', {class: 'legend'},
-    ...claudes.map((p) => el('span', {}, el('span', {class: 'line', style: `border-color:${seriesColor(p)}`}), el('span', {text: `${p.name} · ${p.games} game${p.games === 1 ? '' : 's'}`}))),
-    el('span', {}, el('span', {class: 'line', style: 'border-color:var(--context)'}), el('span', {text: 'Everyone else'})));
-  const seat = (g) => g.players.find((p) => p.claudeModel && !(league.hidden ?? []).includes(p.key));
-  const tableRows = league.games.filter(seat).map((g) => {
-    const c = seat(g);
-    return el('tr', {}, el('td', {class: 'num', text: g.index}), el('td', {text: day(g.createdAt)}), el('td', {text: c.displayName}),
-      el('td', {class: 'num', text: `${c.rank} of ${g.players.length}`}), el('td', {class: 'num', text: fmt(Math.round(c.ratingBefore + c.ratingDelta))}), el('td', {class: 'num', text: signed(Math.round(c.ratingDelta))}));
-  });
+    ...players.map((p) => el('span', {}, el('span', {class: 'line', style: `border-color:${seriesColor(p)}`}), el('span', {text: `${p.name} · ${p.games} game${p.games === 1 ? '' : 's'}`}))));
+  // The same numbers as a table: each player's rating after the games they sat in.
+  const after = (g, p) => g.players.find((q) => q.key === p.key);
+  const tableRows = league.games.map((g) => el('tr', {}, el('td', {class: 'num', text: g.index}), el('td', {class: 'nowrap', text: day(g.createdAt)}), el('td', {text: g.name}),
+    ...players.map((p) => { const q = after(g, p); return el('td', {class: 'num', text: q ? fmt(Math.round(q.ratingBefore + q.ratingDelta)) : ''}); })));
   card.append(legend, el('div', {class: 'scroll'}, svg), el('details', {}, el('summary', {text: 'Table view'}),
-    el('div', {class: 'scroll'}, el('table', {}, el('thead', {}, el('tr', {}, ...[['Game', 'num'], ['Date'], ['Model'], ['Finish', 'num'], ['Rating', 'num'], ['Change', 'num']].map(([t, c]) => el('th', {class: c, text: t})))), el('tbody', {}, tableRows)))));
+    el('div', {class: 'scroll'}, el('table', {}, el('thead', {}, el('tr', {}, ...[['Game', 'num'], ['Date'], ['Name'], ...players.map((p) => [p.name, 'num'])].map(([t, c]) => el('th', {class: c, text: t})))), el('tbody', {}, tableRows)))));
   return card;
 }
 
@@ -395,7 +398,7 @@ function rankedList(title, sub, items) {
   const rows = el('div', {class: 'rows'});
   for (const i of items.slice(0, 10)) {
     const row = el('div', {class: 'row'},
-      el('span', {class: 'name', title: i.name, text: i.name}),
+      el('span', {class: 'name', title: i.name}, i.color ? el('span', {class: 'key', style: `background:${i.color}`}) : null, el('span', {text: i.name})),
       el('div', {class: 'bar'}, el('span', {style: `width:${Math.max(0, (i.value / max) * 100)}%`})),
       el('span', {class: 'num', text: i.figure}));
     withTip(row.children[1], i.name, i.detail);
@@ -408,15 +411,15 @@ function rankedList(title, sub, items) {
 function sillyCards(league) {
   const ps = league.players;
   const warehouse = ps.filter((p) => p.games > 0).sort((a, b) => b.unspentAvg - a.unspentAvg).map((p) => ({
-    name: p.name, value: p.unspentAvg, figure: `${fmt(p.unspentAvg)} M€`,
+    name: p.name, color: seriesColor(p), value: p.unspentAvg, figure: `${fmt(p.unspentAvg)} M€`,
     detail: [{value: `${fmt(p.unspentAvg)} M€`, label: `per game over ${p.games}`}, ...(p.unspentMaxGame ? [{value: `${fmt(p.unspentMax)} M€`, label: `worst: ${p.unspentMaxGame}`}] : [])],
   }));
   const givers = ps.filter((p) => p.awardsFunded > 0).sort((a, b) => b.awardsGifted - a.awardsGifted || a.awardsFunded - b.awardsFunded).map((p) => ({
-    name: p.name, value: p.awardsGifted, figure: `${p.awardsGifted} of ${p.awardsFunded}`,
+    name: p.name, color: seriesColor(p), value: p.awardsGifted, figure: `${p.awardsGifted} of ${p.awardsFunded}`,
     detail: [{value: `${p.awardsGifted}`, label: 'awards paid for and not won'}, {value: `${p.awardsFunded}`, label: 'awards funded in all'}],
   }));
   const clock = ps.filter((p) => p.secondsPerAction !== null).sort((a, b) => b.secondsPerAction - a.secondsPerAction).map((p) => ({
-    name: p.name, value: p.secondsPerAction, figure: `${fmt(p.secondsPerAction)} s`,
+    name: p.name, color: seriesColor(p), value: p.secondsPerAction, figure: `${fmt(p.secondsPerAction)} s`,
     detail: [{value: `${fmt(p.secondsPerAction)} s`, label: 'per action'}, {value: `${fmt(p.clockMs / 60000)} min`, label: `on the clock over ${p.games} game${p.games === 1 ? '' : 's'}`}],
   }));
   return el('div', {class: 'lists'},
@@ -441,13 +444,15 @@ function achievementsCard(league) {
 }
 
 function gamesCard(league) {
+  // The dot is the colour a player usually has, as everywhere on the page; someone not listed keeps that game's.
+  const usual = new Map(league.players.map((p) => [p.key, p]));
   const rows = [...league.games].reverse().map((g) => el('tr', {},
     el('td', {class: 'num muted', text: g.index}),
     el('td', {class: 'nowrap', text: day(g.createdAt)}),
     el('td', {text: g.name}),
     el('td', {class: 'num', text: g.generations}),
     el('td', {class: 'players'}, ...g.players.flatMap((p, i) => [i ? ' · ' : '', el('span', {},
-      el('span', {text: `${p.rank}. ${p.displayName} ${p.vp}`}), ' ', el('span', {class: 'muted', text: `${(p.corps ?? []).join(' + ')} ${signed(Math.round(p.ratingDelta))}`}))]))));
+      el('span', {class: 'key', style: `background:${seriesColor(usual.get(p.key) ?? p)}`}), el('span', {text: `${p.rank}. ${p.displayName} ${p.vp}`}), ' ', el('span', {class: 'muted', text: `${(p.corps ?? []).join(' + ')} ${signed(Math.round(p.ratingDelta))}`}))]))));
   return el('section', {class: 'card'},
     el('h2', {text: 'Games'}),
     el('div', {class: 'scroll'}, el('table', {},
@@ -484,7 +489,7 @@ async function main() {
       tile('Players', fmt(league.players.length)),
       tile('Top rating', fmt(Math.round(leader.rating)), leader.name),
       tile('Generations per game', fmt(gens, 1))),
-    ratingsCard(league), claudeChart(league), corporationsCard(league), sillyCards(league), achievementsCard(league), gamesCard(league));
+    ratingsCard(league), ratingsChart(league), corporationsCard(league), sillyCards(league), achievementsCard(league), gamesCard(league));
   const cardView = cardsView(league, model);
   const tabs = [['league', 'League', leagueView], ['cards', 'Cards', cardView]];
   const bar = el('div', {role: 'tablist', class: 'tabs'});

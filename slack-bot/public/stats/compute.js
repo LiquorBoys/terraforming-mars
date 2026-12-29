@@ -173,6 +173,7 @@ export function computeLeague(games) {
         rating: START_RATING, lastDelta: 0, games: 0, wins: 0, history: [],
         unspentTotal: 0, unspentMax: 0, unspentMaxGame: null,
         awardsFunded: 0, awardsGifted: 0, clockMs: 0, clockActions: 0,
+        colorCounts: new Map(), lastColor: null,
       });
     }
     const s = players.get(p.key);
@@ -188,6 +189,7 @@ export function computeLeague(games) {
       s.rating = r.before + r.delta;
       s.lastDelta = r.delta;
       s.games += 1;
+      if (p.color) { s.colorCounts.set(p.color, (s.colorCounts.get(p.color) ?? 0) + 1); s.lastColor = p.color; }
       if (p.rank === 1) s.wins += 1;
       s.history.push({game: index + 1, gameId: g.id, date: g.createdAt, rating: s.rating, delta: r.delta});
 
@@ -231,8 +233,10 @@ export function computeLeague(games) {
     return {...g, index: index + 1, players: out.sort((a, b) => a.rank - b.rank)};
   });
 
-  const people = [...players.values()].map((s) => ({
+  const people = [...players.values()].map(({colorCounts, lastColor, ...s}) => ({
     ...s,
+    // The colour they usually play: the one they have had most often, the most recent of those on a tie.
+    color: [...colorCounts].reduce((best, [color, n]) => (!best || n > best[1] || (n === best[1] && color === lastColor) ? [color, n] : best), null)?.[0] ?? null,
     unspentAvg: s.games ? s.unspentTotal / s.games : 0,
     secondsPerAction: s.clockActions ? s.clockMs / 1000 / s.clockActions : null,
   })).sort((a, b) => b.rating - a.rating);

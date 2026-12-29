@@ -13,6 +13,12 @@
     --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
     --series-1: #2a78d6; --series-2: #eb6834; --context: #c3c2b7;
     --div-pos: #2a78d6; --div-neg: #e34948; --track: #f0efec;
+    /* The colours people play in the game. Blue, red, orange, yellow, green and black were stepped together so
+       that every pair stays apart on this surface, for colour-blind readers too (data-viz validator, all pairs:
+       worst pair 17.0 normal vision, 9.0 simulated); black is the ink. Purple and pink are the palette's own
+       steps, not checked against the six: nobody has played them yet. */
+    --player-blue: #2a78d6; --player-red: #ce0536; --player-orange: #dd7002; --player-yellow: #bcb815;
+    --player-green: #086b0d; --player-black: #0b0b0b; --player-purple: #6250d6; --player-pink: #e87ba4;
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) .viz-root {
@@ -22,6 +28,10 @@
       --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
       --series-1: #3987e5; --series-2: #d95926; --context: #52514e;
       --div-pos: #3987e5; --div-neg: #e66767; --track: #2c2c2a;
+      /* Chosen for the dark surface, not flipped (worst pair 19.4 normal vision, 10.2 simulated); the black
+         player is the light ink here. */
+      --player-blue: #3987e5; --player-red: #ff022c; --player-orange: #ff9a64; --player-yellow: #e4df1d;
+      --player-green: #0b8a12; --player-black: #f0efec; --player-purple: #9085e9; --player-pink: #d55181;
     }
   }
   * { box-sizing: border-box; }
