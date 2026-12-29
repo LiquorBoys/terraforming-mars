@@ -73,7 +73,10 @@ function grid(view) {
 function slots(view) {
   const me = view.thisPlayer.color, {spaces, nbrs} = grid(view);
   const free = (s) => s.tileType == null && !s.color;
-  const land = spaces.filter((s) => free(s) && s.spaceType === 'land');
+  // Tharsis keeps one land space for the card Noctis City alone (src/server/boards/Board.ts, noctisCitySpaceId): the
+  // server refuses any other tile there.
+  const reserved = String(view.game?.gameOptions?.boardName ?? '').toLowerCase() === 'tharsis' ? '31' : undefined;
+  const land = spaces.filter((s) => free(s) && s.spaceType === 'land' && s.id !== reserved);
   const gain = (s) => {
     const g = {};
     for (const b of s.bonus || []) if (BONUS[b]) g[BONUS[b]] = (g[BONUS[b]] || 0) + 1;

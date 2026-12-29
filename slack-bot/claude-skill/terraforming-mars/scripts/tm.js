@@ -702,7 +702,12 @@
     return T.send({type: 'or', index: i, response: {type: 'and', responses}});
   };
   // Any menu option by title regex, with an inner response
-  T.menu = (re, inner = {type: 'option'}) => T.send({type: 'or', index: menuIdx((o) => new RegExp(re, 'i').test(t(o)), String(re)), response: inner});
+  T.menu = (re, inner) => {
+    const index = menuIdx((o) => new RegExp(re, 'i').test(t(o)), String(re)), o = top().options[index];
+    // An option that takes a space, a card or a payment cannot be answered with a bare click: name what it takes.
+    if (!inner && o && o.type !== 'option') throw new Error(`menu option "${t(o)}" takes a <${o.type}>, not a click: use its own command (greenery <space>, play, sp, action, trade, sell, claim, fund) or menu "${re}" '<inner json>'`);
+    return T.send({type: 'or', index, response: inner || {type: 'option'}});
+  };
 
   // ---------- Follow-up input builders (when the pending input itself is the input) ----------
   T.space = (spaceId) => T.send({type: 'space', spaceId: String(spaceId).padStart(2, '0')});

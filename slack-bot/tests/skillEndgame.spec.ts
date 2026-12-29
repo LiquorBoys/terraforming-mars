@@ -29,6 +29,7 @@ const E = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scri
   awardPlaces: (scores: Array<{color: string; score: number}>, me: string) => {mine: number; rivals: Record<string, number>};
   stage: (view: View) => {stage: 'last' | 'penultimate' | 'earlier'; left: number};
   loadEffects: () => Effects;
+  slots: (view: View) => {greenery: Array<{id: string}>; city: Array<{id: string}>};
 };
 
 const CITY = 2;
@@ -564,4 +565,17 @@ describe('the end-game conversion solver (skill script endgame.js)', () => {
       expect(r.left).toMatchObject({megacredits: 0, steel: 11});
     });
   });
+
+  // The gate test of 2026-12-28 on Tharsis: the turn plan said "greenery at 31" and the server answered "Space not available".
+  for (const run of [
+    {boardName: 'Tharsis', expected: false},
+    {boardName: 'Elysium', expected: true},
+  ] as const) {
+    it('offers space 31, reserved for Noctis City on Tharsis alone ' + JSON.stringify(run), () => {
+      const s = E.slots(view({game: {gameOptions: {boardName: run.boardName, expansions: {}}}}));
+      expect(s.greenery.some((x) => x.id === '31')).toBe(run.expected);
+      expect(s.city.some((x) => x.id === '31')).toBe(run.expected);
+      expect(s.greenery.some((x) => x.id === '32')).toBe(true);
+    });
+  }
 });
