@@ -51,8 +51,8 @@ replaced by colours). Scratch scripts (firing counts, fixture builders) in `lab/
   gets its own `CITY:` line.
 - Finding: at these prices the city nets positive at every generation start with 25 M€ in both games (EFL gens 2-11:
   +5 to +37; ROC gens 2-10: +8 to +30; `city-fire.js`). "Only when positive" filters nothing; the knapsack decides,
-  and the separate line needs a rival threat. The old generic price (u.city + prod, about 18 M€) was below 25 in
-  every case I looked at, which is why TURNPLAN never listed a city. Unverified: whether place.js's greenery
+  and the separate line needs a rival threat. The old generic price (u.city + prod) was 18.6 M€ at EFL gen 2 and 22.8
+  at gen 5, below the 25 M€ price, and 32.6 by gen 9: that is why TURNPLAN listed no city through the middle game. Unverified: whether place.js's greenery
   look-ahead (~4 VP at gen 2 with 1 greenery) is calibrated; it dominates the early figures.
 
 ## 5-6: pending
