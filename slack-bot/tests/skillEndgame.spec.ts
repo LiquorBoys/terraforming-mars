@@ -215,6 +215,71 @@ describe('the end-game conversion solver (skill script endgame.js)', () => {
     }
   });
 
+  /**
+   * An action is usable only with what it consumes (src/server/behavior/Executor.ts canExecute): Erratic Fusion
+   * Link, generation 11, the seat's own printed state when `endgame` planned "play Venus Magnetizer, action Venus
+   * Magnetizer: +1 TR" with 0 energy production (transcript run-001, the call after "greenery 33").
+   */
+  describe('card actions and what they consume', () => {
+    const fx = E.loadEffects() as Record<string, Record<string, unknown>>;
+    const real = (...names: Array<string>): Db => new Map(names.map((n) => [n, {name: n, type: fx[n]!.type as string, cost: fx[n]!.cost as number,
+      tags: fx[n]!.tags as Array<string>, requirements: fx[n]!.requirements as Array<Record<string, unknown>>, victoryPoints: fx[n]!.victoryPoints, hasAction: true} as Card]));
+    const erratic = (energyProduction: number) => view({game: {generation: 11, temperature: 4, oxygenLevel: 11, venusScaleLevel: 26},
+      me: {megacredits: 45, steel: 3, titanium: 1, plants: 1, heat: 2, energyProduction, terraformRating: 48, tags: {venus: 3, earth: 2, space: 4, jovian: 4},
+        tableau: [{name: 'GHG Producing Bacteria', resources: 0}, {name: 'Red Ships'}], actionsThisGeneration: ['GHG Producing Bacteria']},
+      hand: [['Venus Magnetizer', 7], ['Corroder Suits', 8], ['Project Inspection', 0]]});
+    const cards = real('Venus Magnetizer', 'Corroder Suits', 'Project Inspection', 'GHG Producing Bacteria', 'Red Ships', 'Equatorial Magnetizer', 'Refugee Camps');
+
+    it('does not plan Venus Magnetizer\'s action with 0 energy production (the recorded position)', () => {
+      const r = E.solve(erratic(0), cards, fx, {last: true});
+      expect(ids(r)).not.toContain('act:Venus Magnetizer');
+      expect(ids(r)).not.toContain('card:Venus Magnetizer'); // +0 VP without its action
+      // 45 M€ and a patent sold: two greenery projects, 2 VP + 2 TR (oxygen 11 to 13).
+      expect(ids(r).filter((id) => id === 'sp:greenery')).toHaveLength(2);
+      expect(r.vp).toBe(4);
+    });
+
+    it('plans it with 1 energy production: 7 M€ for the card, +1 TR from one Venus step (26 to 28)', () => {
+      // 7 + asteroid 14 + greenery 23 = 44 of 45 M€ for 1 + 1 + 2 VP, against two greeneries for the same 4 and no M€ left.
+      const r = E.solve(erratic(1), cards, fx, {last: true});
+      expect([...ids(r)].sort()).toEqual(['act:Venus Magnetizer', 'card:Venus Magnetizer', 'sp:asteroid', 'sp:greenery']);
+      expect(r.plan.find((s) => s.id === 'act:Venus Magnetizer')).toMatchObject({tr: 1});
+      expect(r).toMatchObject({vp: 4});
+      expect(r.left.megacredits).toBe(1);
+    });
+
+    it('lets two actions share one step of energy production only once', () => {
+      // Equatorial Magnetizer: -1 energy production for +1 TR. Venus Magnetizer: -1 energy production for a Venus step.
+      const v = view({game: {venusScaleLevel: 26}, me: {energyProduction: 1, tableau: [{name: 'Venus Magnetizer'}, {name: 'Equatorial Magnetizer'}]}});
+      const r = E.solve(v, cards, fx, {last: true});
+      expect(r.plan.filter((s) => s.id.startsWith('act:'))).toHaveLength(1);
+      expect(r.vp).toBe(1);
+    });
+
+    it('lets M€ production go to -5 and no lower, as the engine does', () => {
+      // Refugee Camps: -1 M€ production for a camp, 1 VP per camp (src/server/player/StockBase.ts: minMegacredits -5).
+      const at = (megacreditProduction: number) => E.solve(view({me: {megacreditProduction, tableau: [{name: 'Refugee Camps', resources: 0}]}}), cards, fx, {last: true});
+      expect(ids(at(-4))).toEqual(['act:Refugee Camps']);
+      expect(at(-4).vp).toBe(1);
+      expect(ids(at(-5))).toEqual([]);
+    });
+
+    it('names what an option lacks, and which cards the data cannot decide (canact.js)', () => {
+      const C = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/canact.js') as {
+        blockers: (o: unknown, have: unknown) => Array<string>; undecided: (e: unknown) => string};
+      const have = {stock: {megacredits: 5, steel: 1, titanium: 0, plants: 0, energy: 2, heat: 0}, production: {megacredits: 0, energy: 0}, steelValue: 2, here: 1, ownResources: {Floater: 1}, anyResources: {Animal: 0}};
+      expect(C.blockers({spend: {megacredits: 8, canUseSteel: true}, oceans: 1}, have)).toEqual(['needs 8 M€ (has 7)']); // Aquifer Pumping: 5 + 1 steel at 2
+      expect(C.blockers({spend: {energy: 3}, global: {oxygen: 1}}, have)).toEqual(['needs 3 energy (has 2)']);
+      expect(C.blockers({production: {energy: -1}, global: {venus: 1}}, have)).toEqual(['needs 1 energy production (has 0)']);
+      expect(C.blockers({spend: {resourcesHere: 2}, global: {venus: 1}}, have)).toEqual(['needs 2 resource(s) here (has 1)']);
+      expect(C.blockers({removeResources: {type: 'Animal', count: 1, source: 'all'}}, have)).toEqual(['needs 1 Animal to remove']); // Predators
+      expect(C.blockers({removeResources: {type: 'Floater', count: 1, source: 'self'}}, have)).toEqual([]); // Floater-Urbanism
+      expect(C.undecided(fx['Venus Magnetizer'])).toBe('');
+      expect(C.undecided(fx['Red Ships'])).toBe('action written by hand');
+      expect(C.undecided(fx['Water Splitting Plant'])).toBe('legality check written by hand');
+    });
+  });
+
   describe('milestones and awards', () => {
     const award = (orange: number, red: number, blue: number) => ({name: 'Banker', scores: [{color: 'orange', score: orange}, {color: 'red', score: red}, {color: 'blue', score: blue}]});
     const funded = {name: 'Miner', color: 'red', playerName: 'red', scores: []};

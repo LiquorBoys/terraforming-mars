@@ -14,6 +14,7 @@
 // Rules are from the engine source (src/server): costs, track bonuses, award ties, placement.
 
 const {tableForecast, stepsLeft, maxima} = require('./clock.js');
+const {FLOOR: PROD_FLOOR, undecided} = require('./canact.js');
 
 const SP_COST = {'Asteroid:SP': 14, 'Aquifer': 18, 'Greenery': 23, 'City': 25, 'Air Scrapping': 15, 'Build Colony': 17};
 const AWARD_COSTS = [8, 14, 20];
@@ -324,7 +325,7 @@ function build(view, db, effects, opts = {}) {
       const res = fx.spend.resourcesHere ? [`remove ${fx.spend.resourcesHere} ${(e.resourceType || 'resource').toLowerCase()}s`] : [];
       add({id: `act:${name}${branches.length > 1 ? '#' + i : ''}`, group: `act:${name}`, kind: 'action', card: name, needs, what: `action ${name}${b.title ? ': ' + b.title : ''}`,
         cost, fx, payWith: {steel: !!fx.canUseSteel, titanium: !!fx.canUseTitanium}, sideEffects: side(fx), constraints: res,
-        sure: !ctx.unsure && e.customLevel !== 'effect' && (m.has || !!needs)});
+        sure: !ctx.unsure && e.customLevel !== 'effect' && (m.has || (!!needs && !undecided(e)))});
       n++;
     });
     return n;
@@ -645,6 +646,9 @@ function apply(P, S, o, free) {
   if (!free) {
     for (const k of RES) if (k !== 'megacredits' && (sp[k] || 0) > S[KEY[k]]) return [];
     if ((sp.resourcesHere || 0) > here) return [];
+    // A production decrease needs the production, as the engine's canAdjust (canact.js): what the player had
+    // at the start plus what earlier steps of the plan added or gave up.
+    for (const k of Object.keys(o.fx.prod)) if (o.fx.prod[k] < 0 && P.prod0[k] + (S.prod[k] || 0) + o.fx.prod[k] < PROD_FLOOR[k]) return [];
   }
   const N = clone(S), R = {o, vp: o.vpFlat || 0, tr: 0, rival: o.rivalVp || 0, gains: {}, where: []};
   for (const k of RES) if (k !== 'megacredits' && sp[k]) N[KEY[k]] -= free ? Math.min(sp[k], N[KEY[k]]) : sp[k];

@@ -24,6 +24,7 @@
 // priced by what it converts to (8 heat -> a temperature step -> TR; 8 plants -> a greenery -> VP + TR; ...).
 
 const path = require('path');
+const canact = require('./canact.js');
 
 // Every tunable number. A tuning process varies these by self-play; valueCard reads nothing else.
 const WEIGHTS = {
@@ -902,7 +903,7 @@ function bestActionUse(card, ctx, j, flags, affordableOnly) {
   let best;
   for (const raw of a.or || [a]) {
     const o = asSpend(raw, card);
-    if (affordableOnly && !canPay(o.spend, card, ctx)) continue;
+    if (affordableOnly && !canTake(o, card, ctx)) continue;
     const {spend, title, ...rest} = o;
     const parts = effectParts(rest, card, ctx, j, flags, self);
     const gain = parts.reduce((s, x) => s + x.value, 0);
@@ -996,17 +997,13 @@ function sustainable(spend, ctx, j) {
   return f;
 }
 
-function canPay(spend, card, ctx) {
-  if (!spend) return true;
-  for (const r of UNITS) {
-    if (!spend[r]) continue;
-    let have = ctx.stock[r] || 0;
-    if (r === 'megacredits' && spend.canUseSteel) have += ctx.stock.steel * ctx.steelValue;
-    if (r === 'megacredits' && spend.canUseTitanium) have += ctx.stock.titanium * ctx.titaniumValue;
-    if (have < spend[r]) return false;
-  }
-  if (spend.resourcesHere && (ctx.cardResources[card.name] || 0) < spend.resourcesHere) return false;
-  return true;
+// True when nothing option `o` of the card's action consumes is missing (canact.js, the engine's canExecute): the
+// production it gives up, the M€ (metal where allowed), resources and card resources it spends.
+function canTake(o, card, ctx) {
+  const own = {};
+  for (const [n, k] of Object.entries(ctx.cardResources || {})) { const t = db()[n]?.resourceType; if (t) own[t] = (own[t] || 0) + k; }
+  return canact.blockers(o, {stock: ctx.stock, production: ctx.production, here: (ctx.cardResources || {})[card.name] || 0,
+    steelValue: ctx.steelValue, titaniumValue: ctx.titaniumValue, handSize: ctx.handSize, ownResources: own}).length === 0;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

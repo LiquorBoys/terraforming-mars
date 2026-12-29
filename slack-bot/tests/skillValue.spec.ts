@@ -249,6 +249,24 @@ describe('value', () => {
     expect(V.valueAction('Sponsors', early())).toMatchObject({net: 0, note: 'no action', usable: false});
   });
 
+  it('calls an action usable only with the production it gives up (Erratic Fusion Link, Venus Magnetizer)', () => {
+    // Venus Magnetizer: -1 energy production for a Venus step. In the last generation the seat held it with 0
+    // energy production; the engine's canExecute refuses it (production may not go below 0).
+    const last = (energy: number) => ({...V.neutralContext({gensLeft: 0}), production: {megacredits: 15, steel: 0, titanium: 1, plants: 5, energy, heat: 2}});
+    expect(V.valueAction('Venus Magnetizer', last(0))).toMatchObject({usable: false, worth: false, note: 'cannot pay for it now'});
+    expect(V.valueAction('Venus Magnetizer', last(1))).toMatchObject({usable: true, worth: true});
+    // Refugee Camps: -1 M€ production for a camp; M€ production may go to -5 (StockBase.minMegacredits).
+    const camps = (megacredits: number) => V.valueAction('Refugee Camps', {...V.neutralContext({gensLeft: 0}), production: {megacredits, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0}});
+    expect(camps(-4).usable).toBe(true);
+    expect(camps(-5).usable).toBe(false);
+    // Hospitals spends a disease from any own card; Development Center 1 energy; Electro Catapult a plant or a steel.
+    const bare = {...V.neutralContext({gensLeft: 0}), stock: {megacredits: 0, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0}, cardResources: {}};
+    expect(V.valueAction('Development Center', bare).usable).toBe(false);
+    expect(V.valueAction('Development Center', {...bare, stock: {...bare.stock, energy: 1}}).usable).toBe(true);
+    expect(V.valueAction('Electro Catapult', bare).usable).toBe(false);
+    expect(V.valueAction('Electro Catapult', {...bare, stock: {...bare.stock, steel: 1}}).usable).toBe(true);
+  });
+
   it('prices a two-step action by its cycle', () => {
     // Icy Impactors: 10 M€ for 2 asteroids, or 1 asteroid for an ocean (TR 9.837 + 4.5 bonus = 14.337 early).
     // An asteroid is worth (14.337 + 10) / (1 + 2) = 8.112, so either option nets 2 x 8.112 - 10 = 6.22 a use.
