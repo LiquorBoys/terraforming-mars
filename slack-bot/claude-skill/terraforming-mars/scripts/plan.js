@@ -1137,6 +1137,10 @@ function buyAdvice(view, offered, opts = {}) {
   for (let mask = 0; mask < (1 << names.length); mask++) { const r = run(mask); if (r) all.push(r); }
   all.sort((a, b) => b.worth - a.worth || a.buy.length - b.buy.length);
   const best = all[0], runnerUp = all[1], none = all.find((r) => r.mask === 0);
+  // Each bought card's own margin: the best set against the same set without it (both rolled out above). The
+  // set's worth is the whole hand's plan: "+45 M€" stood beside a card whose own net was +3, and two dead cards
+  // were bought on such figures (Residual Optics Current, 2026-12-27).
+  best.own = Object.fromEntries(best.buy.map((n) => { const w = all.find((r) => r.mask === (best.mask & ~(1 << names.indexOf(n)))); return [n, w ? round1(best.worth - w.worth) : undefined]; }));
   const genOf = (r, n) => (r.schedule.find((x) => x.name === n) || {}).gen;
   const excluded = names.filter((n) => !best.buy.includes(n)).map((name) => {
     // What adding it to the best set does; when that cannot be paid for, the best set that holds it.
@@ -1159,7 +1163,8 @@ function buyAdvice(view, offered, opts = {}) {
   return {offered: names, cash: base.stock.megacredits, gen: base.gen, lastGen: base.lastGen, cardCost: base.cardCost, corp: opts.corp, preludes: opts.preludes,
     best, runnerUp, none, excluded, subsets: all.length, notes: [...base.notes],
     assumes: ['worth is value.js valueCard for the generation the rollout can first play the card in; cash and requirements are the rollout\'s',
-      'rivals are not simulated; cards drawn later are not counted; a card held and never played is worth nothing']};
+      'rivals are not simulated; cards drawn later are not counted; a card held and never played is worth nothing',
+      'own margin: the plan with the card against the same plan without it']};
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1220,7 +1225,9 @@ function compareText(c) {
 /** The purchase advice in at most fifteen lines. */
 function buyAdviceText(a) {
   const b = a.best, L = [], at = (s) => `${s.name} gen ${s.gen} (${signed(s.worth)})`;
-  L.push(`BUY ADVICE gen ${a.gen}${a.corp ? ` as ${a.corp}${a.preludes && a.preludes.length ? ` with ${a.preludes.join(', ')}` : ''}` : ''} (${a.cash} M€, last gen ${a.lastGen}): BUY ${b.buy.length} of ${a.offered.length}${b.buy.length ? `: ${b.buy.join(', ')}` : ' (none)'} -> worth ${signed(b.worth)} M€ now (${signed(b.vpEq)} VP) after the ${b.cost} M€`);
+  const own = (n) => (b.own && b.own[n] !== undefined ? ` (own margin ${signed(b.own[n])})` : '');
+  const overNone = a.none && a.none !== b ? `; ${signed(round1(b.worth - a.none.worth))} over buying nothing` : '';
+  L.push(`BUY ADVICE gen ${a.gen}${a.corp ? ` as ${a.corp}${a.preludes && a.preludes.length ? ` with ${a.preludes.join(', ')}` : ''}` : ''} (${a.cash} M€, last gen ${a.lastGen}): BUY ${b.buy.length} of ${a.offered.length} at ${a.cardCost} M€ a card${b.buy.length ? `: ${b.buy.map((n) => n + own(n)).join(', ')}` : ' (none)'} -> whole hand's plan ${signed(b.worth)} M€ now (${signed(b.vpEq)} VP) after the ${b.cost} M€${overNone}`);
   const bought = b.schedule.filter((s) => s.bought), held = b.schedule.filter((s) => !s.bought);
   if (bought.length) L.push(`  bought, played: ${bought.map(at).join(', ')}`);
   if (held.length) L.push(`  held, played: ${held.slice(0, 6).map(at).join(', ')}${held.length > 6 ? `, +${held.length - 6} more` : ''}`);

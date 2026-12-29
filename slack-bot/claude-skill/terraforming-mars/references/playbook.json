@@ -402,7 +402,7 @@
       "moment": "purchase",
       "status": "active",
       "basis": "evidence",
-      "when": "buying cards at the research purchase ({cardBuy} M€ each)",
+      "when": "buying cards at the research purchase (at the price BUY ADVICE prints, `M€ a card`: the view's card cost, {cardBuy} M€ by the rules and more or less with some corporations, 5 with Polyphemos)",
       "do": "Buy each card with a positive net on its » line and a generation in which it will be played (requirement met by then, cash in the rolling schedule), and nothing else. Buying none with such a card on offer needs a written reason",
       "why": "Both directions cost: 6 to 21 M€ a game went on cards that returned nothing, and three drafted cards left unbought at 3 M€ each were worth 7.5 VP",
       "numbers": [
@@ -414,7 +414,9 @@
       ],
       "enforcedBy": "the » line at the buy prompt; the purchase names what was drafted and not bought; `IN HAND SINCE GEN n` in `brief`",
       "driverText": [
-        "IN HAND SINCE GEN"
+        "IN HAND SINCE GEN",
+        "M€ a card",
+        "own margin"
       ],
       "origin": [
         "lessons.md 2 (unplayed cards are pure loss)",

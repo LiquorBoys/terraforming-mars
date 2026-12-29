@@ -332,3 +332,25 @@ describe('TURNPLAN prices the city standard project on its best space (EFL E1, R
     expect(T3.turnText(at(roc4, {megacredits: 60}, dear(Math.ceil(25 + net + 1))), undefined)).not.toMatch(/city at/);
   });
 });
+
+// ---------- item 5: BUY ADVICE prints each card's own margin and the price per card ----------
+
+describe('BUY ADVICE: a purchase\'s own margin, at the price the view carries (ROC E5)', () => {
+  const P5 = req('../claude-skill/terraforming-mars/scripts/plan.js') as {buyAdviceCommand: (v: View, a: Array<string>, o: unknown) => {text: string}};
+  // Residual Optics Current, generation 6 purchase (#469): Polyphemos pays 5 M€ a card. The recorded line was
+  // "BUY 1 of 4: Martian Survey -> worth +45 M€ now". The hand is the three cards the transcript shows held then.
+  const offered = ['Martian Survey', 'Giant Space Mirror', 'Cartel', 'Insulation'];
+  const v = clone(fixture('residual-optics-current-gen6-start.json'));
+  v.game.phase = 'research';
+  v.cardsInHand = ['Shipment to Earth', 'Minority Refuge', 'Artificial Lake'].map((name) => ({name}));
+  v.waitingFor = {type: 'card', title: 'Select card(s) to buy', min: 0, max: 4, cards: offered.map((name) => ({name}))};
+
+  it('labels the card\'s own margin apart from the whole hand\'s plan, and prints 5 M€ a card', () => {
+    const head = P5.buyAdviceCommand(v, [], {}).text.split('\n')[0]!;
+    const m = /^BUY ADVICE gen 6 \(37 M€, last gen \d+\): BUY 1 of 4 at 5 M€ a card: Martian Survey \(own margin ([+-][\d.]+)\) -> whole hand's plan ([+-][\d.]+) M€ now .* after the 5 M€; ([+-][\d.]+) over buying nothing$/.exec(head);
+    expect(m, head).not.toBeNull();
+    const [own, whole, overNone] = [Number(m![1]), Number(m![2]), Number(m![3])];
+    expect(own).toBe(overNone); // one card bought: its margin is the purchase's
+    expect(whole - own).toBeGreaterThan(5); // the old "worth" figure was the whole plan
+  });
+});

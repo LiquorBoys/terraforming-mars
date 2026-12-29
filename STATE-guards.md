@@ -55,4 +55,13 @@ replaced by colours). Scratch scripts (firing counts, fixture builders) in `lab/
   at gen 5, below the 25 M€ price, and 32.6 by gen 9: that is why TURNPLAN listed no city through the middle game. Unverified: whether place.js's greenery
   look-ahead (~4 VP at gen 2 with 1 greenery) is calibrated; it dominates the early figures.
 
-## 5-6: pending
+## 5. BUY ADVICE own margin and price (done)
+- plan.js `buyAdvice` adds `best.own` (best set's worth minus the same set without the card; both subsets are
+  already rolled out); `buyAdviceText` header: `BUY k of n at <cardCost> M€ a card: X (own margin +2.1) -> whole
+  hand's plan +14.3 M€ now ...; +2.1 over buying nothing`.
+- playbook.json buy-by-net `when` points at the printed price (`M€ a card`), driverText adds "M€ a card",
+  "own margin"; playbook.md re-rendered (--check clean). The `cardBuy` number (3, rules) stays.
+- Recorded ROC gen 6, hand approximated from the transcript: own margin +2.1 against a whole-plan +14.3 (today's
+  code; the recorded +45 was on the older forecast).
+
+## 6: pending

@@ -389,7 +389,7 @@ describe('buyAdvice: the purchase as a knapsack', () => {
     expect(a.excluded[0]).toMatchObject({name: 'Sabotage', delta: -14, displaced: [{name: 'Asteroid', from: 8, to: 9}]});
     expect(a.excluded[0].reason).toBe('playable in gen 9, but only by displacing Asteroid (gen 8 -> 9)');
     const text = P.buyAdviceText(a);
-    expect(text.split('\n')[0]).toBe('BUY ADVICE gen 8 (20 M€, last gen 9): BUY 2 of 3: Earth Office, Micro-Mills -> worth +25 M€ now (+2.1 VP) after the 6 M€');
+    expect(text.split('\n')[0]).toBe('BUY ADVICE gen 8 (20 M€, last gen 9): BUY 2 of 3 at 3 M€ a card: Earth Office (own margin +3), Micro-Mills (own margin +2) -> whole hand\'s plan +25 M€ now (+2.1 VP) after the 6 M€; +5 over buying nothing');
     expect(text).toContain('NOT Sabotage (-14): playable in gen 9, but only by displacing Asteroid (gen 8 -> 9)');
     expect(text.split('\n').length).toBeLessThanOrEqual(15);
   });
