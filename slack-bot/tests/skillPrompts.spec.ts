@@ -23,7 +23,7 @@ const D = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scri
   discardPick: (wf: Prompt | undefined, list: Array<string> | undefined) => Array<string> | undefined;
 };
 
-type Prompt = {type: string; title: string; options?: Array<Prompt>; [k: string]: unknown};
+type Prompt = {type: string; title: string | {message: string; data: Array<{type: number; value: string}>}; options?: Array<Prompt>; [k: string]: unknown};
 type Answer = {type: string; index?: number; response?: Answer; [k: string]: unknown};
 type View = Record<string, unknown> & {waitingFor?: Prompt};
 
@@ -40,9 +40,10 @@ const FINAL_GREENERY: Prompt = {type: 'or', title: 'Place any final greenery fro
   {type: 'space', title: 'Select space for greenery tile', spaces: ['24', '25', '26', '32', '35', '41', '42', '48']},
   {type: 'option', title: 'Don\'t place a greenery'}]};
 // Residual Optics Current, Small Animals: answered with raw send.
-const SMALL_ANIMALS: Prompt = {type: 'player', title: 'Select player to decrease plants production by 1 step(s)', players: ['black', 'blue', 'orange']};
+// Titles built with message() reach the client as {message, data} (DecreaseAnyProduction.ts, Executor.ts).
+const SMALL_ANIMALS: Prompt = {type: 'player', title: {message: 'Select player to decrease ${0} production by ${1} step(s)', data: [{type: 1, value: 'plants'}, {type: 0, value: '1'}]}, players: ['black', 'blue', 'orange']};
 // Erratic Fusion Link, Applied Science: answered with raw send twice.
-const STANDARD_RESOURCE: Prompt = {type: 'resource', title: 'Gain 1 units of a standard resource', include: ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']};
+const STANDARD_RESOURCE: Prompt = {type: 'resource', title: {message: 'Gain ${0} units of a standard resource', data: [{type: 0, value: '1'}]}, include: ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat']};
 // Residual Optics Current, off-turn, three times (generations 2, 4 and 8): UNKNOWN PROMPT each time.
 const PLUTO: Prompt = {type: 'card', title: 'Pluto colony bonus. Select a card to discard', min: 1, max: 1, selectBlueCardAction: false,
   cards: [{name: 'Artificial Lake'}, {name: 'Black Polar Dust'}, {name: 'Minority Refuge'}]};
