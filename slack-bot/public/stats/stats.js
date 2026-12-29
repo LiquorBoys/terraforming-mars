@@ -1,12 +1,16 @@
 // Draws the league page. All numbers come from compute.js; this file only lays them out.
 // Names and game titles are other people's text, so they only ever reach the page through
 // textContent, never as HTML.
-import {cardPoints, cardReturns, computeLeague, disagreements, START_RATING} from './compute.js';
+import {cardPoints, cardReturns, computeLeague, disagreements, START_RATING, withoutPlayers} from './compute.js';
 
 const DATA_URL = 'https://raw.githubusercontent.com/LiquorBoys/tm-league/main/games.json';
 // ?data=some-file.json loads a file that sits next to this page instead (for previews).
 const override = new URLSearchParams(location.search).get('data');
 const source = override && /^[\w.-]+\.json$/.test(override) ? `./${override}` : DATA_URL;
+
+// Players left off the page for now. Claude on Sonnet played two games in November 2026 and is not being run
+// again for a while; the games it sat in stay in the record. Empty this list to bring it back.
+const HIDDEN_PLAYERS = ['claude-sonnet'];
 
 const SVG = 'http://www.w3.org/2000/svg';
 function el(tag, attrs = {}, ...children) {
@@ -86,11 +90,12 @@ function ratingsCard(league) {
       el('tbody', {}, rows))));
 }
 
-// ---- Opus v Sonnet: the two Claudes are the subject, everyone else is context ----
+// ---- Claude against the table: Claude's seats are the subject, everyone else is context ----
 function claudeChart(league) {
-  const claudes = league.players.filter((p) => p.claudeModel === 'opus' || p.claudeModel === 'sonnet');
+  const claudes = league.players.filter((p) => p.claudeModel);
+  const modelName = (p) => p.claudeModel[0].toUpperCase() + p.claudeModel.slice(1);
   const card = el('section', {class: 'card'},
-    el('h2', {text: 'Opus v Sonnet'}));
+    el('h2', {text: claudes.length > 1 ? claudes.map(modelName).join(' v ') : 'Claude against the table'}));
   if (claudes.length === 0) { card.append(el('p', {class: 'muted', text: 'Claude has not finished a recorded game yet.'})); return card; }
 
   const total = league.games.length;
@@ -104,7 +109,7 @@ function claudeChart(league) {
   const y = (v) => m.t + ((hi - v) * (H - m.t - m.b)) / (hi - lo);
   const path = (p) => [{game: 0, rating: START_RATING}, ...p.history].map((h, i) => `${i ? 'L' : 'M'}${x(h.game).toFixed(1)},${y(h.rating).toFixed(1)}`).join('');
 
-  const svg = el('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Ratings of Claude on Opus and Claude on Sonnet over time, with every other player in grey'});
+  const svg = el('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Rating of ${claudes.map((p) => p.name).join(' and ')} over time, with every other player in grey`});
   for (let v = lo; v <= hi; v += step) {
     svg.append(el('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === START_RATING ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1}));
     svg.append(el('text', {x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', text: fmt(v)}));
@@ -122,9 +127,9 @@ function claudeChart(league) {
     const lx = W - m.r + 12;
     if (Math.abs(e.ly - e.y) > 1 || e.x < W - m.r - 1) svg.append(el('line', {x1: e.x + 6, y1: e.y, x2: lx - 4, y2: e.ly, stroke: 'var(--axis)', 'stroke-width': 1}));
     svg.append(el('circle', {cx: e.x, cy: e.y, r: 4, fill: seriesColor(e.p), stroke: 'var(--surface-1)', 'stroke-width': 2}));
-    svg.append(el('text', {class: 'direct', x: lx, y: e.ly + 4, text: `${e.p.claudeModel === 'opus' ? 'Opus' : 'Sonnet'} ${fmt(Math.round(e.p.rating))}`}));
+    svg.append(el('text', {class: 'direct', x: lx, y: e.ly + 4, text: `${modelName(e.p)} ${fmt(Math.round(e.p.rating))}`}));
   }
-  // Crosshair: aim at a game, read both models.
+  // Crosshair: aim at a game, read Claude's rating then.
   const hair = el('line', {y1: m.t, y2: H - m.b, stroke: 'var(--text-muted)', 'stroke-width': 1, visibility: 'hidden'});
   const ratingAt = (p, g) => { let r = START_RATING; for (const h of p.history) if (h.game <= g) r = h.rating; return r; };
   const hit = el('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'});
@@ -141,8 +146,9 @@ function claudeChart(league) {
   const legend = el('div', {class: 'legend'},
     ...claudes.map((p) => el('span', {}, el('span', {class: 'line', style: `border-color:${seriesColor(p)}`}), el('span', {text: `${p.name} · ${p.games} game${p.games === 1 ? '' : 's'}`}))),
     el('span', {}, el('span', {class: 'line', style: 'border-color:var(--context)'}), el('span', {text: 'Everyone else'})));
-  const tableRows = league.games.filter((g) => g.players.some((p) => p.claudeModel)).map((g) => {
-    const c = g.players.find((p) => p.claudeModel);
+  const seat = (g) => g.players.find((p) => p.claudeModel && !(league.hidden ?? []).includes(p.key));
+  const tableRows = league.games.filter(seat).map((g) => {
+    const c = seat(g);
     return el('tr', {}, el('td', {class: 'num', text: g.index}), el('td', {text: day(g.createdAt)}), el('td', {text: c.displayName}),
       el('td', {class: 'num', text: `${c.rank} of ${g.players.length}`}), el('td', {class: 'num', text: fmt(Math.round(c.ratingBefore + c.ratingDelta))}), el('td', {class: 'num', text: signed(Math.round(c.ratingDelta))}));
   });
@@ -464,7 +470,7 @@ async function main() {
     lede.textContent = 'No finished games have been recorded yet. Games created with /tm-newgame appear here when they end.';
     return;
   }
-  const league = computeLeague(games);
+  const league = withoutPlayers(computeLeague(games), HIDDEN_PLAYERS);
   const last = league.games.at(-1);
   lede.textContent = `${league.games.length} game${league.games.length === 1 ? '' : 's'} recorded, most recently ${last.name} on ${day(last.endedAt ?? last.createdAt)}.`;
   const gens = league.games.reduce((s, g) => s + g.generations, 0) / league.games.length;

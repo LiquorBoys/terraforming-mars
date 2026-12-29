@@ -17,6 +17,7 @@ const load = async () => {
     disagreements: (league: Array<{name: string; plays: number; score: number}>, model: Array<{name: string; middle?: {net: number}}>, minPlays?: number) =>
       {compared: number; modelHigher: Array<{name: string; gap: number}>; leagueHigher: Array<{name: string; gap: number}>};
     rateGame: (players: Array<Player>, ratingOf: (key: string) => number) => Array<{key: string; delta: number; surprise: number}>;
+    withoutPlayers: (league: League, keys: Array<string>) => League & {hidden: Array<string>; achievements: Array<{id: string; holders: Array<{key: string}>}>};
     cardPoints: (model: Array<Record<string, unknown>>, minPlays?: number) => {compared: number; most: Array<{name: string; vp: number}>;
       over: Array<{name: string; gap: number}>; under: Array<{name: string; gap: number}>};
     cardReturns: (model: Array<Record<string, unknown>>, minPlays?: number) => {compared: number; more: Array<{name: string; gap: number}>; less: Array<{name: string; gap: number}>};
@@ -68,6 +69,25 @@ describe('ratings', () => {
     ]);
     expect(league.players.map((x) => x.name).sort()).toEqual(['Alice B', 'Claude (Opus)', 'Claude (Sonnet)']);
     expect(league.players.find((x) => x.key === 'claude-opus')!.games).toBe(1);
+  });
+
+  it('leaves a hidden player off the lists without changing anyone else or the games', async () => {
+    const {computeLeague, withoutPlayers} = await load();
+    const full = computeLeague([
+      game(1, [p('u_x', 2, {name: 'Alice'}), p('claude-opus', 1, {name: 'Claude', claudeModel: 'opus'})]),
+      game(2, [p('u_x', 1, {name: 'Alice', megacreditProduction: 12}), p('claude-sonnet', 2, {name: 'Claude', claudeModel: 'sonnet', megacreditProduction: 50})]),
+    ]);
+    const shown = withoutPlayers(full, ['claude-sonnet']);
+    expect(shown.players.map((x) => x.key).sort()).toEqual(['claude-opus', 'u_x']);
+    expect(shown.hidden).toEqual(['claude-sonnet']);
+    // Alice's rating still carries the game she won against the hidden seat.
+    expect(shown.players.find((x) => x.key === 'u_x')).toEqual(full.players.find((x) => x.key === 'u_x'));
+    expect(shown.games).toBe(full.games);
+    expect(shown.games[1]!.players.map((x) => x.key)).toContain('claude-sonnet');
+    // Tycoon (50 M€ production) was earned by the hidden seat alone: nobody is listed for it.
+    const tycoon = (l: unknown) => (l as {achievements: Array<{id: string; holders: Array<{key: string}>}>}).achievements.find((a) => a.id === 'tycoon')!.holders.map((h) => h.key);
+    expect(tycoon(full)).toEqual(['claude-sonnet']);
+    expect(tycoon(shown)).toEqual([]);
   });
 });
 

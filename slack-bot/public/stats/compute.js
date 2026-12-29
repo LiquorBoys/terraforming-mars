@@ -105,6 +105,21 @@ export function disagreements(leagueCards, modelCards, minPlays = THIN_PLAYS) {
 }
 
 /**
+ * The league as shown without the players whose keys are in `keys`: they leave the list of players and the
+ * holders of achievements. `hidden` records the keys. The games keep everyone who sat in them, and nobody
+ * else's rating changes: those games were played.
+ */
+export function withoutPlayers(league, keys) {
+  const gone = new Set(keys);
+  return {
+    ...league,
+    hidden: [...gone],
+    players: league.players.filter((p) => !gone.has(p.key)),
+    achievements: (league.achievements ?? []).map((a) => ({...a, holders: a.holders.filter((h) => !gone.has(h.key))})),
+  };
+}
+
+/**
  * Cards by the points they held at the end of the league's games, from the model file's league half (one entry
  * per card with `league: {plays, vp, vpMax, gen, modelVp}`). Only cards played at least `minPlays` times count.
  * `most` lists the cards that scored anything, most points a play first. `over` and `under` list the cards whose
