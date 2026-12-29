@@ -149,6 +149,37 @@ describe('pass refuses while the award advice says FUND and the fee is in hand (
   });
 });
 
+describe('in the last generation a WAIT ("fund it as the last action if we lead then") refuses the pass while we lead', () => {
+  // Erratic Fusion Link, generation 11 (the last), at its start: 68 M€, one slot left at 14 M€; as recorded we trail
+  // Tourist by 3 (NEVER). With Tourist moved to 10-8-7 the last-generation verdict is WAIT.
+  const efl = fixture('erratic-fusion-link-gen11-start.json');
+  const open = efl.game.awards.filter((a) => !(a as {color?: string}).color).map((a) => a.name);
+  const menu11: Prompt = {type: 'or', title: 'Take your next action', options: [
+    {type: 'or', title: 'Fund an award (14 M€)', options: open.map((a) => ({type: 'option', title: a}))}, {type: 'option', title: 'Pass for this generation'}]};
+  const eflAt = (tourist?: Record<string, number>, mc?: number) => {
+    const w = at(efl, mc === undefined ? {} : {megacredits: mc}, menu11);
+    w.game.passedPlayers = [];
+    if (tourist) setScores(w, 'Tourist', tourist);
+    return w;
+  };
+
+  it('reads WAIT for a lead of 2 and NEVER as recorded', () => {
+    expect(E.awardVp(eflAt({orange: 10, black: 8, blue: 7})).find((a) => a.name === 'Tourist')).toMatchObject({verdict: 'wait', lead: 2});
+    expect(E.awardVp(eflAt()).find((a) => a.name === 'Tourist')).toMatchObject({verdict: 'never'});
+  });
+
+  it('refuses the pass while we lead, and passes as recorded, behind, or without the fee', async () => {
+    const r = await tm([eflAt({orange: 10, black: 8, blue: 7})], ['pass']);
+    expect(r.sent).toEqual([]);
+    expect(last(r.out)).toMatch(/an award to fund as the last action while we lead: Tourist \(WAIT: fund it as the last action only if we lead then.*we lead by 2 and this pass is the last action; 14 M€, you hold 68\)/);
+    expect(G.fundUndone(eflAt(), E.awardVp(eflAt()), undefined)).toEqual([]);
+    const poor = eflAt({orange: 10, black: 8, blue: 7}, 13);
+    expect(G.fundUndone(poor, E.awardVp(poor), undefined)).toEqual([]);
+    const tied = eflAt({orange: 8, black: 8, blue: 7});
+    expect(G.fundUndone(tied, E.awardVp(tied), undefined).filter((l) => /Tourist/.test(l))).toEqual([]);
+  });
+});
+
 // ---------- item 2: a card prompt over cards in hand prints the model's values ----------
 
 // Residual Optics Current, generation 4 (#342): the Pluto colony bonus, five cards in hand, no values printed; the

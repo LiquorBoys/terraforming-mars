@@ -5,6 +5,11 @@
 //
 //   fundUndone(view, verdicts, rec)    the pass guard's award line: FUND printed and the fee in hand
 //   fundRecord(rec, generation, verdicts)  which awards were FUND this generation (tm.js keeps it per seat)
+//   handModel(view, names, V)          the model line per card for a card prompt over cards in hand
+//   stockNeeds(name, effects)          the steel, titanium, plants or heat a card spends or needs to be played
+//   stockGaps(name, effects, player)   what of those is short now, and whether one production phase refills it
+//   heldNeeds(view, effects, opts)     per unit, the most a held card needs (the reserve a payment protects)
+//   protectPay(player, pay, needs)     a payment moved to M€ where it would eat that reserve, with what was kept
 
 const {menu} = require('./endgame.js');
 
@@ -30,6 +35,11 @@ function fundUndone(view, verdicts, rec) {
   for (const a of verdicts || []) {
     if (!m.awards.has(a.name) || a.price > mc) continue;
     if (a.verdict === 'fund') out.push(`an award the driver says to fund: ${a.name} (FUND: ${a.why}; ${a.price} M€, you hold ${mc}; run awards)`);
+    // The last generation's WAIT is "fund it as the last action only if we lead then" (endgame.js lastGenAward, the
+    // only verdict that carries `last`): a pass is the last action, so it is refused while we lead alone.
+    else if (a.verdict === 'wait' && a.last !== undefined && a.lead > 0) {
+      out.push(`an award to fund as the last action while we lead: ${a.name} (WAIT: ${a.why}; we lead by ${a.lead} and this pass is the last action; ${a.price} M€, you hold ${mc})`);
+    }
     else if (a.verdict === 'wait' && earlier[a.name]) {
       out.push(`an award the driver said to fund earlier this generation: ${a.name} (then FUND: ${earlier[a.name]}; now WAIT: ${a.why}; ${a.price} M€, you hold ${mc}; you still lead it)`);
     }
@@ -99,4 +109,73 @@ function handModel(view, names, V) {
   return {head, lines, nets};
 }
 
-module.exports = {fundUndone, fundRecord, handModel, spPrice, SP_PRODUCTION};
+// ---------- resources a held card needs ----------
+
+// Cards whose need for a standard resource is in hand-written code (bespokeCanPlay), read from the engine source;
+// the rest come from card-effects.json `reserveUnits` (Card.reserveUnits in the engine).
+const BESPOKE = {
+  'Shipment to Earth': {plants: 3, steel: 3}, // promo/ShipmentToEarth.ts: plants >= 3 && steel >= 3
+  'Moss': {plants: 1}, 'Nitrophilic Moss': {plants: 2}, 'Potatoes': {plants: 2}, // without Viral Enhancers or Manutech
+  'Guerilla Ecologists': {plants: 4},
+};
+const UNITS = ['steel', 'titanium', 'plants', 'heat'];
+const PROD = {steel: 'steelProduction', titanium: 'titaniumProduction', plants: 'plantProduction', heat: 'heatProduction'};
+
+/** `{unit: n}`: the steel, titanium, plants and heat card `name` takes from stock when played (empty when none). */
+function stockNeeds(name, effects) {
+  const e = effects && effects[name], out = {};
+  for (const [k, n] of Object.entries({...((e && e.reserveUnits) || {}), ...(BESPOKE[name] || {})})) if (UNITS.includes(k) && n > 0) out[k] = n;
+  return out;
+}
+
+/** What card `name` is short of now: `[{unit, need, have, prod, refills}]`, `refills` when one production phase covers it. */
+function stockGaps(name, effects, player) {
+  return Object.entries(stockNeeds(name, effects)).filter(([k, n]) => (player[k] || 0) < n).map(([unit, need]) => {
+    const have = player[unit] || 0, prod = player[PROD[unit]] || 0;
+    return {unit, need, have, prod, refills: have + prod >= need};
+  });
+}
+const gapText = (g) => `needs ${g.need} ${g.unit} (have ${g.have}, ${g.unit} production ${g.prod})`;
+
+/**
+ * Per unit, the largest need among the cards in hand: `{steel: {need, card}}`. `opts.except` leaves out the card
+ * being paid for; `opts.worth(name)`, when given, keeps only cards it returns true for (a positive model net).
+ */
+function heldNeeds(view, effects, opts = {}) {
+  const out = {};
+  for (const c of view.cardsInHand || []) {
+    if (c.name === opts.except || (opts.worth && !opts.worth(c.name))) continue;
+    for (const [k, n] of Object.entries(stockNeeds(c.name, effects))) if (!out[k] || n > out[k].need) out[k] = {need: n, card: c.name};
+  }
+  return out;
+}
+
+/**
+ * The payment `pay` with steel, titanium or heat moved back to M€ where spending it would leave less than a held
+ * card needs and one production phase would not refill it, when the M€ in hand cover the difference.
+ *
+ * Returns `{pay, kept}`, `kept` one entry per unit kept (`{unit, n, card, need, have, prod}`); `short` lists units it
+ * could not keep for lack of M€. In Residual Optics Current (generation 4) a cathedral was paid with 2 of the 4
+ * steel and Shipment to Earth, in hand for 3 TR, needed 3 with steel production 0: it was never played.
+ */
+function protectPay(player, pay, needs) {
+  const out = {...pay}, kept = [], short = [];
+  const value = {steel: player.steelValue ?? 2, titanium: player.titaniumValue ?? 3, heat: 1};
+  for (const unit of ['steel', 'titanium', 'heat']) {
+    const n = out[unit] || 0, w = needs[unit];
+    if (!n || !w) continue;
+    const have = player[unit] || 0, prod = player[PROD[unit]] || 0, after = have - n;
+    if (after >= w.need || after + prod >= w.need) continue;
+    const back = have >= w.need ? Math.min(n, w.need - after) : n;
+    const extra = back * value[unit];
+    if ((out.megacredits || 0) + extra > (player.megacredits || 0)) { short.push({unit, n: back, card: w.card, need: w.need, have, prod}); continue; }
+    out[unit] = n - back; out.megacredits = (out.megacredits || 0) + extra;
+    kept.push({unit, n: back, card: w.card, need: w.need, have, prod});
+  }
+  return {pay: out, kept, short};
+}
+
+/** One phrase for what `protectPay` kept: `kept 2 steel for Shipment to Earth (needs 3 steel; have 4, steel production 0)`. */
+const keptText = (k) => `${k.n} ${k.unit} for ${k.card} (in hand; needs ${k.need} ${k.unit}, have ${k.have}, ${k.unit} production ${k.prod})`;
+
+module.exports = {fundUndone, fundRecord, handModel, spPrice, SP_PRODUCTION, stockNeeds, stockGaps, gapText, heldNeeds, protectPay, keptText};
