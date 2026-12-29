@@ -354,3 +354,14 @@ describe('BUY ADVICE: a purchase\'s own margin, at the price the view carries (R
     expect(whole - own).toBeGreaterThan(5); // the old "worth" figure was the whole plan
   });
 });
+
+// ---------- item 6: `board` names empty land beside our greeneries ----------
+
+describe('board flags the space beside our greeneries a rival city can take (EFL wish)', () => {
+  it('names 56 with four greeneries at the start of generation 9, and nothing on a board without two together', async () => {
+    const r = await tm([at(fixture('erratic-fusion-link-gen9-start.json'), {}, null)], ['board']);
+    expect(r.out).toMatch(/^EXPOSED \(empty land a city may take, beside our greeneries: a rival city there scores them\): 56 \(4\)/m);
+    const g1 = await tm([at(roc4, {}, null)], ['board']);
+    expect(g1.out).not.toContain('EXPOSED');
+  });
+});

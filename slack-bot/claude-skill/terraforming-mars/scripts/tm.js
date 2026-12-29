@@ -268,6 +268,10 @@
     L.push('CITY (no adjacent city; gap = shares an empty neighbor with our city):');
     cand.filter((c) => !c.city).map((c) => ({...c, g: gap(c)})).sort((a, b) => b.g.length - a.g.length || b.mine - a.mine || b.empty + b.oc - a.empty - a.oc || b.bon - a.bon)
       .slice(0, 8).forEach((c) => L.push('  ' + T.spaceLine(c.s.id) + (c.g.length ? ' | gap to ' + c.g.join(',') : '')));
+    // Empty land a rival may build a city on, beside two or more of our greeneries: a city there scores them for
+    // its owner. Black built at 56 beside four of the seat's greeneries in Erratic Fusion Link (generation 9).
+    const exposed = cand.filter((c) => !c.city).map((c) => ({id: c.s.id, g: N(c.s).filter((o) => isGreen(o) && o.color === me).length})).filter((c) => c.g >= 2).sort((a, b) => b.g - a.g);
+    if (exposed.length) L.push(`EXPOSED (empty land a city may take, beside our greeneries: a rival city there scores them): ${exposed.slice(0, 6).map((c) => `${c.id} (${c.g})`).join(', ')}`);
     const open = sp.filter((s) => s.spaceType === 'ocean' && s.tileType == null);
     L.push('OCEAN slots open: ' + open.map((s) => s.id + (score(s).mine ? '*' : '')).join(' ') + '  (* touches our tiles)');
     return L.join('\n');

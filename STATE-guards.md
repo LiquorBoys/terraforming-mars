@@ -64,4 +64,16 @@ replaced by colours). Scratch scripts (firing counts, fixture builders) in `lab/
 - Recorded ROC gen 6, hand approximated from the transcript: own margin +2.1 against a whole-plan +14.3 (today's
   code; the recorded +45 was on the older forecast).
 
-## 6: pending
+## 6. Smaller wishes
+- Done: `board` prints `EXPOSED` empty land (no adjacent city) beside 2+ of our greeneries (EFL E1 wish).
+- Already done on seat-1228 by others: `player <color>`, `space` inside an or, `pick` at a project-card prompt
+  naming `play`, cathedral RANKED, endgame refusing an action it cannot pay (canact.js).
+- Left (others' areas or not mechanical): autopilot taking a one-space prompt (autopilot prompts); RANKED for a
+  funded award (tile ranking); awards' last-generation bound (award advice); one TAKE line for own net + denial
+  (draft prompt builder); Red Ships priced from the board (valuation); `clock` capacity in every » line (forecast);
+  the opening prompt's card price before the corporation is chosen (prompt builders); a warning when an explicit
+  payment JSON spends reserved steel (mine, not built: the prompt now prints `pay auto`).
+
+## Verification
+- Everything ran as CLI against the stub server or as direct calls on recorded states (snapshots + transcript).
+  Nothing ran against the local game server or a live game.
