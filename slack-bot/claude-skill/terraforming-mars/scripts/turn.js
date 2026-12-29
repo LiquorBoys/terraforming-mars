@@ -138,26 +138,36 @@ function menuExtras(view) {
     milestones: claim ? new Set(claim.options.map(title)) : undefined};
 }
 
+/**
+ * What one trade with colony `name` at track position `pos` is worth to the player of `ctx`, in M€ now, before
+ * the fee: the track's yield plus the bonus each of his `own` colonies there pays him. Card resources count only
+ * with a host for them in play.
+ */
+function tradeWorth(name, pos, own, ctx, U, effects, M = V) {
+  const t = COLONY[name];
+  if (!t) return 0;
+  const hosts = (type) => ctx.tableau.some((n) => effects && effects[n] && effects[n].resourceType === type);
+  const n = t.trade ? t.trade[Math.min(6, pos)] : 0;
+  const unit = (res) => (res === 'megacredits' ? 1 : res === 'card' ? U.card : U[res]);
+  if (t.res) return (n + own * t.bonus) * unit(t.res);
+  if (t.card) return hosts(t.card) ? (n + own * (t.bonusRes || 0)) * (M.WEIGHTS.resourceVp[t.card] ?? 0.25) * U.vp + own * (t.bonusCard || 0) * U.card : own * (t.bonusCard || 0) * U.card;
+  if (t.prod) return U[`${t.prod[Math.min(6, pos)]}Prod`] + own * t.bonusMc;
+  return 0;
+}
+
 /** The best trade on offer: {colony, fee, value, cash, titanium, net}, or undefined. */
 function bestTrade(view, ctx, U, menu, effects, M) {
   const p = view.thisPlayer, me = p.color;
   if (!menu.has || !menu.tradeable || (p.fleetSize || 0) <= (p.tradesThisGeneration || 0)) return undefined;
-  const hosts = (type) => ctx.tableau.some((n) => effects && effects[n] && effects[n].resourceType === type);
   let best;
   for (const c of view.game.colonies || []) {
-    const t = COLONY[c.name];
-    if (!t || !menu.tradeable.has(c.name)) continue;
-    const n = t.trade ? t.trade[Math.min(6, c.trackPosition)] : 0, own = (c.colonies || []).filter((x) => x === me).length;
-    const unit = (res) => (res === 'megacredits' ? 1 : res === 'card' ? U.card : U[res]);
-    let value = 0;
-    if (t.res) value = (n + own * t.bonus) * unit(t.res);
-    else if (t.card) value = hosts(t.card) ? (n + own * (t.bonusRes || 0)) * (M.WEIGHTS.resourceVp[t.card] ?? 0.25) * U.vp + own * (t.bonusCard || 0) * U.card : own * (t.bonusCard || 0) * U.card;
-    else if (t.prod) value = U[`${t.prod[Math.min(6, c.trackPosition)]}Prod`] + own * t.bonusMc;
+    if (!COLONY[c.name] || !menu.tradeable.has(c.name)) continue;
+    const value = tradeWorth(c.name, c.trackPosition, (c.colonies || []).filter((x) => x === me).length, ctx, U, effects, M);
     for (const f of menu.fees || []) {
       const fee = f.res === 'megacredits' ? f.n : f.n * U[f.res];
       if (f.res === 'energy' && p.energy < f.n) continue;
       if (f.res === 'titanium' && p.titanium < f.n) continue;
-      const x = {colony: c.name, fee: f.res, value, cash: f.res === 'megacredits' ? f.n : 0, titanium: f.res === 'titanium' ? f.n : 0, net: value - fee};
+      const x = {colony: c.name, fee: f.res, feeN: f.n, value, cash: f.res === 'megacredits' ? f.n : 0, titanium: f.res === 'titanium' ? f.n : 0, net: value - fee};
       if (!best || x.net > best.net) best = x;
     }
   }
@@ -551,4 +561,4 @@ function turnplan(T, opts = {}) {
   return turnText(T.v, T.db, undefined, opts);
 }
 
-module.exports = {WEIGHTS, turn, turnText, turnplan, worthPlayingNow, candidates};
+module.exports = {WEIGHTS, COLONY, tradeWorth, bestTrade, turn, turnText, turnplan, worthPlayingNow, candidates};
