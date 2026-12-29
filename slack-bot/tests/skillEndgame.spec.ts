@@ -25,6 +25,7 @@ const E = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scri
   stillBuyable: (view: View, db: Db, effects: Effects) => Array<string>;
   sellWarnings: (view: View, names: Array<string>, db: Db, effects: Effects) => Array<string>;
   awardVp: (view: View) => Array<Award>;
+  awardText: (view: View) => string;
   awardPlaces: (scores: Array<{color: string; score: number}>, me: string) => {mine: number; rivals: Record<string, number>};
   stage: (view: View) => {stage: 'last' | 'penultimate' | 'earlier'; left: number};
   loadEffects: () => Effects;
