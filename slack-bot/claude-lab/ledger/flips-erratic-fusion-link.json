@@ -1,0 +1,53 @@
+{
+ "game": "Erratic Fusion Link",
+ "color": "orange",
+ "decisions": 40,
+ "compared": 40,
+ "flips": 1,
+ "list": [
+  {
+   "gen": 4,
+   "kind": "draft",
+   "picked": [
+    "Phobos Space Haven"
+   ],
+   "oldTop": "Phobos Space Haven",
+   "newTop": "Solarnet",
+   "cards": [
+    {
+     "n": "Solarnet",
+     "old": 2.9,
+     "new": 6.3,
+     "real": {
+      "player": "blue",
+      "gen": 11,
+      "vp": 1,
+      "net": 9.3
+     }
+    },
+    {
+     "n": "Titan Shuttles",
+     "old": 2.2,
+     "new": 2.2,
+     "real": {
+      "player": "black",
+      "gen": 5,
+      "vp": 1,
+      "net": -13.6
+     }
+    },
+    {
+     "n": "Phobos Space Haven",
+     "old": 3.5,
+     "new": 3.5,
+     "real": {
+      "player": "orange",
+      "gen": 10,
+      "vp": 3,
+      "net": 12.7
+     }
+    }
+   ]
+  }
+ ]
+}

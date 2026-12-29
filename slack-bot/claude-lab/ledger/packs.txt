@@ -1,0 +1,6 @@
+deck share {'host': 0.066, 'drawAction': 0.02, 'discount': 0.029, 'drawPlay': 0.051}
+cards seen in prompts 856 taken 267
+host seen 42 share 0.049 taken 12 take rate 0.29 vs all cards 0.31
+drawAction seen 16 share 0.019 taken 1 take rate 0.06 vs all cards 0.31
+discount seen 19 share 0.022 taken 7 take rate 0.37 vs all cards 0.31
+drawPlay seen 51 share 0.060 taken 15 take rate 0.29 vs all cards 0.31

@@ -1,0 +1,71 @@
+{
+ "game": "Residual Optics Current",
+ "color": "orange",
+ "decisions": 36,
+ "compared": 36,
+ "flips": 2,
+ "list": [
+  {
+   "gen": 5,
+   "kind": "draft",
+   "picked": [
+    "Great Dam:promo"
+   ],
+   "oldTop": "Great Dam:promo",
+   "newTop": "Sponsored Academies",
+   "cards": [
+    {
+     "n": "Great Dam:promo",
+     "old": 7.1,
+     "new": 7.1,
+     "real": {
+      "player": "orange",
+      "gen": 5,
+      "vp": 1,
+      "net": 8
+     }
+    },
+    {
+     "n": "Sponsored Academies",
+     "old": 2.5,
+     "new": 7.6,
+     "real": {
+      "player": "black",
+      "gen": 6,
+      "vp": 1,
+      "net": 7.6
+     }
+    },
+    {
+     "n": "Self-replicating Robots",
+     "old": -3.2,
+     "new": -3.2,
+     "real": null
+    }
+   ]
+  },
+  {
+   "gen": 7,
+   "kind": "draft",
+   "picked": [
+    "Bio Printing Facility"
+   ],
+   "oldTop": "Bio Printing Facility",
+   "newTop": "Water Splitting Plant",
+   "cards": [
+    {
+     "n": "Bio Printing Facility",
+     "old": -3.7,
+     "new": -3.7,
+     "real": null
+    },
+    {
+     "n": "Water Splitting Plant",
+     "old": -5,
+     "new": -2.8,
+     "real": null
+    }
+   ]
+  }
+ ]
+}
