@@ -203,11 +203,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log('  ' + rows.filter((x) => x.game === g.name).map((x) => `${x.gen}: ${x.median} (${Math.round(100 * x.pLast)}%) | ${x.old} | ${c.byGen[x.gen] ?? '-'}`).join('\n  '));
   }
   if (args.includes('--write')) {
-    const out = {asOf: new Date().toLocaleDateString('sv'), games: games.length, gamesByPlayers: byPlayers, gameIds: games.map((g) => g.id),
+    const out = {asOf: new Date().toLocaleDateString('sv'), games: games.length, gamesByPlayers: byPlayers,
       ...Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'number' && !Number.isInteger(v) ? Number(v.toFixed(4)) : v])),
+      // The games themselves, so that a test can check these numbers are their fit (tests/skillPace.spec.ts).
+      league: games.map((g) => ({id: g.id, name: g.name, players: g.players, generations: g.generations, starts: g.starts, closed: g.closed, wgt: g.wgt, winner: g.winner})),
       validation: {leaveOneOut: Object.fromEntries(Object.entries(table.summary).filter(([k]) => k !== 'capacity')), ...(table.summary.capacity ? {capacity: table.summary.capacity} : {}), brier: Number(cal.brier.toFixed(3)), brierOld: Number(cal.brierOld.toFixed(3))}};
     delete out.alpha;
-    fs.writeFileSync(PRIOR_PATH, JSON.stringify(out, null, 1) + '\n');
+    // One line per game and per array of numbers.
+    const text = JSON.stringify(out, null, 1).replace(/\[\s*(-?[\d.]+(?:,\s*-?[\d.]+)*)\s*\]/g, (_, xs) => `[${xs.split(/,\s*/).join(', ')}]`)
+      .replace(/\{\n\s*"id"[^{}]*\}/g, (x) => x.replace(/\n\s*/g, ' '));
+    fs.writeFileSync(PRIOR_PATH, text + '\n');
     console.log(`\nwrote ${path.relative(process.cwd(), PRIOR_PATH)}`);
   }
 }

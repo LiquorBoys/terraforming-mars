@@ -440,8 +440,9 @@ function makeContext(partial = {}) {
 
 // Production phases still to come and the last generation: {gensLeft, lastGen, source}.
 //
-// From the table's own history (clock.js `tableForecast`, generations left with the current one included), which
-// every module shares. `source` is 'table' when the forecast had the steps left at the start of the generation
+// From the table's own history (clock.js `tableForecast`), which every module shares: `gensLeft` is the number of
+// production phases expected after this generation's (the mean over the forecast's distribution, so fractional),
+// `lastGen` = generation + gensLeft. `source` is 'table' when the forecast had the steps left at the start of the generation
 // (`game.stepsAtGenerationStart`, which the driver records; the server reports nothing of the kind during a
 // game), 'table-now' when it had to use the steps left right now and so reads a little too close to the end.
 // The capacity forecast blended with the prior is used only if clock.js has no `tableForecast`.
@@ -450,7 +451,7 @@ function gensLeftOf(view) {
   if (g.phase === 'end') return {gensLeft: 0, lastGen: g.generation, source: 'end'};
   const clock = require('./clock.js');
   if (typeof clock.tableForecast === 'function') {
-    const f = clock.tableForecast(g);
+    const f = clock.tableForecast(g, view.players);
     return {gensLeft: Math.max(0, f.left - 1), lastGen: g.generation + Math.max(0, f.left - 1), source: f.exact === false ? 'table-now' : 'table'};
   }
   const lastGen = estimateLastGen(view);

@@ -52,8 +52,10 @@ const last = () => view({generation: 9, temperature: 8, oxygenLevel: 14, oceans:
   player('green', {megacredits: 12, heat: 20, plants: 3, vp: 70})]);
 
 /**
- * Generation 5 with 20 steps left at its start: three generations left, so two production phases. A VP is 12 M€
- * and a step of M€ production pays twice. Green has passed, so a third of this generation counts as played.
+ * Generation 5 with 20 steps left at its start, three players: clock.js's pace forecast expects 5.01 generations
+ * with this one (three players close about 0.26 steps each per generation of the game: 3.2 in this one, then 3.9,
+ * 4.7, 5.5, ...), so 4.01 production phases. Green has passed, so a third of this generation counts as played.
+ * (Until 2026-12-28 the steps-only table said three generations here, for any number of players.)
  */
 const middle = () => view({generation: 5, temperature: -10, oxygenLevel: 8, oceans: 4, stepsAtGenerationStart: 20, passedPlayers: ['green'],
   milestones: [{name: 'Mayor', scores: [{color: 'red', score: 0, claimable: false}, {color: 'blue', score: 2, claimable: false}, {color: 'green', score: 1, claimable: false}]},
@@ -98,19 +100,21 @@ describe('table.js forecast', () => {
       'Next place up: blue, 2 ahead. Taking from a rival counts most against blue (61% of our race), green (39% of our race).');
   });
 
-  it('counts the part of the generation already played, and calls nobody out of the race with three generations left', () => {
+  it('counts the part of the generation already played, and calls nobody out of the race with five generations left', () => {
     const f = Tb.forecast(middle());
-    expect(f.gensLeft).toBe(3);
-    // Usual gain 31.7 with three left and 24.2 with two; one of three players has passed: 31.7 - 7.5 / 3.
-    expect(f.usual).toBeCloseTo(29.2, 6);
-    // Money: (40 + 2 x 1.6 + 2.7 + (15 + 27) x 2) / 12, (30 + (5 + 25) x 2) / 12, (10 + (4 + 24) x 2) / 12.
-    expect(by(f.players, 'blue').parts.money).toBeCloseTo(10.825, 3);
-    expect(by(f.players, 'red').parts.money).toBeCloseTo(7.5, 6);
-    expect(by(f.players, 'green').parts.money).toBeCloseTo(5.5, 6);
-    // Birds: this generation's use and two more, at 0.85. Mayor is one city away (5 x 0.25); they lead an unfunded award (5 x 0.35).
-    expect(by(f.players, 'blue').parts.cards).toBeCloseTo(2.55, 6);
+    expect(f.gensLeft).toBeCloseTo(5.0096, 4);
+    // Usual gain at 5.0096 generations: 41.6 + 0.0096 x 4.5 = 41.643, and 36.846 at one fewer; one of three players
+    // has passed: 41.643 - 4.797 / 3 = 40.044.
+    expect(f.usual).toBeCloseTo(40.044, 3);
+    // Money: cash, metal and (M€ production + TR) over 4.01 phases, at value.js's prices for that many (regression pins:
+    // the 12 M€ VP and undiscounted production of the old three-generation position no longer apply).
+    expect(by(f.players, 'blue').parts.money).toBeCloseTo(19.635, 3);
+    expect(by(f.players, 'red').parts.money).toBeCloseTo(13.717, 3);
+    expect(by(f.players, 'green').parts.money).toBeCloseTo(10.816, 3);
+    // Birds: this generation's use and four more. Mayor is one city away (5 x 0.25); they lead an unfunded award (5 x 0.35).
+    expect(by(f.players, 'blue').parts.cards).toBeCloseTo(4.258, 3);
     expect(by(f.players, 'blue').parts.ma).toBeCloseTo(3, 6);
-    // Blue is far ahead, but with three generations left nothing is settled (settledGensLeft is 2).
+    // Blue is far ahead, but with five generations left nothing is settled (settledGensLeft is 2).
     expect(f.race.settled).toBe(false);
     expect(f.race.out).toEqual([]);
     expect(f.race.racing).toEqual(['green']);
@@ -141,19 +145,21 @@ describe('table.js rivalRead', () => {
     const {rivals, lines} = Tb.rivalRead(middle());
     const blue = by(rivals, 'blue');
     expect(blue).toMatchObject({corp: 'Teractor', vp: 46, place: 1, leader: true, sources: {tr: 27, cards: 6, tiles: 3, milestones: 5, awards: 5}});
-    // Birds: 4 animals now and 3 more uses = 7 VP. M€ +15 against a table average of 8: 15 x 2 / 12 = 2.5 VP.
+    // Birds: 4 animals now and 5.01 more uses (the generations expected, this one included) = 9.01 VP. M€ +15 over
+    // 4.01 production phases at value.js's prices: 5.2 VP.
     expect(blue.engine.map((e) => e.what)).toEqual(['Birds[4] 1 VP each (+1/gen)', 'M€ +15', '-6 on earth cards (2 earth tags)']);
-    expect(blue.engine[0]?.size).toBeCloseTo(7, 6);
-    expect(blue.engine[1]?.size).toBeCloseTo(2.5, 6);
+    expect(blue.engine[0]?.size).toBeCloseTo(9.0096, 4);
+    expect(blue.engine[1]?.size).toBeCloseTo(5.203, 3);
     expect(blue.closest).toEqual(['Mayor 2/3', '1st Banker', 'leads Scientist (unfunded)']);
     expect(blue.threat).toEqual({cash: 40, metal: 7, hand: 6, greeneries: 1, greeneryNext: false, tempSteps: 2, passed: false});
-    expect(blue.line).toBe('blue Teractor: LEADER proj 86 (1st, 33 ahead of us) | VP 46: TR 27, cards 6, tiles 3, ms 5, aw 5 | ' +
+    // No LEADER mark five generations from the end: the race is not reliable that far out.
+    expect(blue.line).toBe('blue Teractor: proj 101 (1st, 40 ahead of us) | VP 46: TR 27, cards 6, tiles 3, ms 5, aw 5 | ' +
       'engine: Birds[4] 1 VP each (+1/gen); M€ +15; -6 on earth cards (2 earth tags) | near: Mayor 2/3, 1st Banker, leads Scientist (unfunded) | ' +
       'now: 40 M€ +7 metal, hand 6, 1 greenery ready (plants 9), 2 temp steps ready (heat 17)');
     const green = by(rivals, 'green');
     expect(green.engine).toEqual([]);
     expect(green.threat.passed).toBe(true);
-    expect(green.line).toBe('green green: proj 49 (3rd, 4 behind us) | VP 26: TR 24 | engine: nothing that stands out | PASSED; holds: 10 M€, hand 0');
+    expect(green.line).toBe('green green: proj 57 (3rd, 5 behind us) | VP 26: TR 24 | engine: nothing that stands out | PASSED; holds: 10 M€, hand 0');
     // One line for the race and one per rival: five rivals are six lines.
     expect(lines).toHaveLength(3);
     expect(Tb.briefLines(middle())).toHaveLength(4);
@@ -223,9 +229,9 @@ describe('table.js attackAdvice', () => {
     expect(by(prod.rows, 'blue').loss).toBe(0);
     expect(prod.worth).toBe(false);
     expect(prod.lines[0]).toContain('No target loses anything that scores');
-    // Two production phases left: a step of M€ production is 2 M€ = 1/6 VP, and blue has 15 to lose.
+    // 4.01 production phases left: two steps of M€ production are 0.694 VP at value.js's prices, and blue has 15 to lose.
     const mid = Tb.attackAdvice(middle(), 'Select player to decrease megacredits production by 2 step(s)', ['blue', 'green']) as Attack;
-    expect(by(mid.rows, 'blue').loss).toBeCloseTo(2 * 2 / 12, 6);
+    expect(by(mid.rows, 'blue').loss).toBeCloseTo(0.6938, 4);
     expect(mid.best?.color).toBe('green'); // blue is out of reach; green is the one behind us
     // A steal of 2 titanium at 2.7 M€ each: they lose 0.45 VP and we gain 0.45.
     const steal = Tb.promptLines(last(), {type: 'or', title: 'Select one option', options: [

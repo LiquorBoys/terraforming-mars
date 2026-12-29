@@ -6,24 +6,6 @@
   "4": 4,
   "5": 10
  },
- "gameIds": [
-  "g73740e84b671",
-  "g55519321551",
-  "g290325b2986d",
-  "gd123388316b2",
-  "g9a59a6d805bd",
-  "gb6a1d9a7405b",
-  "g3e541e64f822",
-  "g49878dc34cc0",
-  "g3d690060904d",
-  "g11dbaf8204c4",
-  "g922df0c7a586",
-  "g283b1fdc0309",
-  "g4a795f8530a0",
-  "gebe1c82d671d",
-  "g8a1208d53885",
-  "g524bc05bd741"
- ],
  "growth": 0.2628,
  "opening": 0.9722,
  "overdispersion": 1.5913,
@@ -34,6 +16,24 @@
  "usualPlayers": 5,
  "winnerVpPerGeneration": 10.3369,
  "winnerVpSd": 6.8755,
+ "league": [
+  { "id": "g73740e84b671", "name": "Residual Oxygen Drift", "players": 4, "generations": 8, "starts": [42, 39, 39, 37, 30, 24, 14, 5, 0], "closed": [3, 0, 2, 7, 6, 10, 9, 5], "wgt": false, "winner": 78 },
+  { "id": "g55519321551", "name": "Binary Pressure Unit", "players": 5, "generations": 8, "starts": [42, 39, 39, 33, 27, 24, 12, 6, 0], "closed": [3, 0, 6, 6, 3, 12, 6, 6], "wgt": false, "winner": 85 },
+  { "id": "g290325b2986d", "name": "Binary Hydrogen Stream", "players": 5, "generations": 9, "starts": [42, 30, 28, 27, 27, 25, 20, 13, 4, 0], "closed": [12, 2, 1, 0, 2, 5, 7, 9, 4], "wgt": false, "winner": 108 },
+  { "id": "gd123388316b2", "name": "Rarefied Oxygen Mass", "players": 5, "generations": 9, "starts": [42, 36, 34, 34, 26, 23, 18, 9, 3, 0], "closed": [6, 2, 0, 8, 3, 5, 9, 6, 3], "wgt": false, "winner": 100 },
+  { "id": "g9a59a6d805bd", "name": "Cosmic Neutron Current", "players": 5, "generations": 8, "starts": [42, 35, 31, 27, 23, 14, 9, 3, 0], "closed": [7, 4, 4, 4, 9, 5, 6, 3], "wgt": false, "winner": 77 },
+  { "id": "gb6a1d9a7405b", "name": "Volatile Matter Stream", "players": 4, "generations": 12, "starts": [42, 39, 39, 39, 38, 35, 33, 31, 27, 16, 5, 2, 0], "closed": [3, 0, 0, 1, 3, 2, 2, 4, 11, 11, 3, 2], "wgt": false, "winner": 122 },
+  { "id": "g3e541e64f822", "name": "Rarefied Neutron Signal", "players": 4, "generations": 9, "starts": [42, 37, 36, 33, 31, 25, 20, 10, 6, 0], "closed": [5, 1, 3, 2, 6, 5, 10, 4, 6], "wgt": false, "winner": 82 },
+  { "id": "g49878dc34cc0", "name": "Dense Plasma Source", "players": 4, "generations": 9, "starts": [42, 42, 42, 40, 36, 35, 32, 29, 16, 0], "closed": [0, 0, 2, 4, 1, 3, 3, 13, 16], "wgt": false, "winner": 85 },
+  { "id": "g3d690060904d", "name": "Massive Stellar Cloud", "players": 5, "generations": 9, "starts": [51, 50, 48, 45, 42, 36, 25, 18, 6, 0], "closed": [1, 2, 3, 3, 6, 11, 7, 12, 6], "wgt": false, "winner": 87 },
+  { "id": "g11dbaf8204c4", "name": "Active Carbon Cloud", "players": 5, "generations": 7, "starts": [42, 35, 32, 26, 23, 11, 2, 0], "closed": [7, 3, 6, 3, 12, 9, 2], "wgt": false, "winner": 76 },
+  { "id": "g922df0c7a586", "name": "Cosmic Inertia Fragment", "players": 5, "generations": 8, "starts": [42, 39, 39, 35, 27, 23, 15, 4, 0], "closed": [3, 0, 4, 8, 4, 8, 11, 4], "wgt": false, "winner": 79 },
+  { "id": "g283b1fdc0309", "name": "Silent Quartz Unit", "players": 5, "generations": 10, "starts": [42, 41, 40, 37, 37, 35, 32, 29, 12, 8, 0], "closed": [1, 1, 3, 0, 2, 3, 3, 17, 4, 8], "wgt": false, "winner": 103 },
+  { "id": "g4a795f8530a0", "name": "Erratic Vacuum Charge", "players": 5, "generations": 8, "starts": [42, 36, 36, 32, 28, 22, 16, 9, 0], "closed": [6, 0, 4, 4, 6, 6, 7, 9], "wgt": false, "winner": 79 },
+  { "id": "gebe1c82d671d", "name": "Orbital Magnet Field", "players": 5, "generations": 8, "starts": [42, 38, 31, 27, 24, 20, 11, 7, 0], "closed": [4, 7, 4, 3, 4, 9, 4, 7], "wgt": false, "winner": 90 },
+  { "id": "g8a1208d53885", "name": "Residual Optics Current", "players": 3, "generations": 10, "starts": [42, 34, 34, 31, 29, 27, 23, 16, 13, 4, 0], "closed": [8, 0, 3, 2, 2, 4, 7, 3, 9, 4], "wgt": false, "winner": 105 },
+  { "id": "g524bc05bd741", "name": "Erratic Fusion Link", "players": 3, "generations": 11, "starts": [42, 41, 39, 37, 37, 32, 32, 26, 20, 14, 8, 0], "closed": [1, 2, 2, 0, 5, 0, 6, 6, 6, 6, 8], "wgt": false, "winner": 121 }
+ ],
  "validation": {
   "leaveOneOut": {
    "3": {

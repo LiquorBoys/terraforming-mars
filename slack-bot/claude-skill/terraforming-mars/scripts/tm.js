@@ -391,7 +391,7 @@
         if (T.v && isNode) {
           try {
             const P = require('./place.js');
-            const gensLeft = require('./clock.js').tableForecast(T.v.game).left;
+            const gensLeft = require('./clock.js').tableForecast(T.v.game, T.v.players).left; // expected generations left, this one included
             const advice = P.placeText(T.v, wf.spaces, P.kindFromTitle(T.msg(wf.title)), {gensLeft});
             if (advice) L.push(`${pad}  RANKED (M€-equivalent, best first):`, ...advice.split('\n').map((l) => `${pad}    ${l}`));
           } catch (e) { L.push(`${pad}  (no ranking: ${e.message})`); }
@@ -779,8 +779,8 @@ Follow-ups (pending input is itself the prompt):
     } catch { /* a read-only cache must not break the command */ }
   };
   // Steps left when each generation started, recorded the first time this seat sees the generation (normally in
-  // the draft, when nothing has moved yet). The server only reports it after the game, and the table-history
-  // forecast is keyed on it.
+  // the draft, when nothing has moved yet). The server only reports it after the game; the forecast (clock.js
+  // tableForecast) starts from this generation's and reads this game's pace from the whole record.
   T.trackGen = () => {
     try {
       const g = T.v?.game; if (!g || !T.pid) return;
@@ -791,6 +791,7 @@ Follow-ups (pending input is itself the prompt):
         fs.writeFileSync(file, JSON.stringify(rec));
       }
       g.stepsAtGenerationStart = rec[g.generation];
+      g.stepsByGenerationStart = rec;
     } catch { /* a read-only cache must not break the command */ }
   };
   T.heldNote = (name) => {

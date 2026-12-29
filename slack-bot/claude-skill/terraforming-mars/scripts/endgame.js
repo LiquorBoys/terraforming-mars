@@ -13,7 +13,7 @@
 //   stage(view)                       last generation, the one before, or earlier, from this table's history
 // Rules are from the engine source (src/server): costs, track bonuses, award ties, placement.
 
-const {tableForecast, stepsLeft, maxima} = require('./clock.js');
+const {tableForecast, stepsLeft, maxima, PACE} = require('./clock.js');
 
 const SP_COST = {'Asteroid:SP': 14, 'Aquifer': 18, 'Greenery': 23, 'City': 25, 'Air Scrapping': 15, 'Build Colony': 17};
 const AWARD_COSTS = [8, 14, 20];
@@ -131,14 +131,18 @@ const tagCount = (tags, t) => (Array.isArray(tags) ? (tags.find((x) => x.tag ===
 /**
  * Where the game is, by how this table's games have ended (`tableForecast` in clock.js).
  *
- * `last` when the history gives under 1.5 generations left, or when 4 steps or fewer remain right now;
- * `penultimate` up to 2.6; `earlier` beyond. `left` counts the current generation.
+ * `last` when the forecast gives this generation at least an even chance of being the last, or when no more steps
+ * remain right now than the league always closed in one generation (clock.js PACE.certainAt, 4); `penultimate`
+ * when the next one has at least an even chance of being the last or ending it sooner; `earlier` beyond. `left` is
+ * the generations expected to remain with this one included, `pLast` the chance this one is the last (1 on the
+ * steps-now rule).
  */
 function stage(view) {
-  const f = tableForecast(view.game), now = stepsLeft(view.game);
-  const left = now <= 4 ? 1 : f.left;
-  return {stage: left < 1.5 ? 'last' : left < 2.6 ? 'penultimate' : 'earlier', left, stepsNow: now,
-    text: now <= 4 && f.left >= 1.5 ? `${now} steps left now: this generation ends the game` : f.text};
+  const f = tableForecast(view.game, view.players), now = stepsLeft(view.game);
+  const byNow = now <= PACE.certainAt;
+  const pLast = byNow ? 1 : f.pLast, pByNext = byNow ? 1 : f.cdf[1] ?? 1;
+  return {stage: pLast >= 0.5 ? 'last' : pByNext >= 0.5 ? 'penultimate' : 'earlier', left: byNow ? 1 : f.left, pLast, stepsNow: now,
+    text: byNow && f.pLast < 0.5 ? `${now} steps left now: this generation ends the game` : `${f.text}; chance this generation is the last ${Math.round(100 * pLast)}%`};
 }
 
 /**

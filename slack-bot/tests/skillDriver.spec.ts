@@ -28,9 +28,13 @@ type Maxima = {temperature: number; oxygen: number; oceans: number; venus: numbe
 const C = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/clock.js') as {
   maxima: (game?: Game) => Maxima;
   stepsLeft: (s: Game, max?: Maxima) => number;
-  tableForecast: (game: Game) => {stepsAtStart: number; exact: boolean; left: number; lastGen: number};
+  tableForecast: (game: Game, players?: number | Array<unknown>) => Forecast;
+  paceForecast: (s: {players: number; generation: number; stepsAtStart: number; starts?: Record<number, number>; wgt?: boolean}) => Forecast;
   clock: (T: {v: unknown}) => string;
+  PACE: Record<string, number>;
 };
+type Forecast = {stepsAtStart: number; exact: boolean; left: number; lastGen: number; expectedLastGen: number; pLast: number; low: number; high: number;
+  dist: Array<number>; cdf: Array<number>; phasesLeft: number; pace: number; paceGens: number; players: number; playersAssumed: boolean; text: string};
 const E = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/endgame.js') as {stage: (view: unknown) => {stage: string; stepsNow: number; left: number}};
 const V = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/value.js') as {contextFor: (view: unknown) => {stepsLeft: Record<string, number>}};
 const MA = createRequire(import.meta.url)('../claude-skill/terraforming-mars/references/ma-effects.json') as {milestones: Defs};
@@ -229,20 +233,25 @@ describe('track maxima by board (skill scripts clock.js, endgame.js, report.js, 
   });
 
   it('forecasts from those steps', () => {
-    // 9 steps left: the history row for 9 to 12 (1.9 generations left); 0 steps: the row for 0 to 4 (1 left).
-    expect(C.tableForecast(view('Amazonis Planitia').game)).toMatchObject({stepsAtStart: 9, left: 1.9});
-    expect(C.tableForecast(view('Tharsis').game)).toMatchObject({stepsAtStart: 0, left: 1});
+    const two = view('Tharsis').players;
+    // 9 steps left in generation 9 with two players (0.53 steps a generation of the game: 4.2 now, 4.7 next):
+    // 5% that this one is the last, 54% by the end of the next. 0 steps: this generation is the last.
+    expect(C.tableForecast(view('Amazonis Planitia').game, two)).toMatchObject({stepsAtStart: 9, exact: false, lastGen: 10, pLast: expect.closeTo(0.054, 3)});
+    expect(C.tableForecast(view('Tharsis').game, two)).toMatchObject({stepsAtStart: 0, left: 1, pLast: 1});
     // The same from the server's record of the generation before, read against the board.
     const per = [{}, {temperature: 8, oxygen: 14, oceans: 9}];
-    expect(C.tableForecast(view('Amazonis Planitia', {generation: 3, globalsPerGeneration: per}).game)).toMatchObject({stepsAtStart: 9, exact: true});
-    // Generation 1: 51 steps, not 42. Fitted line: 3.57 + 0.116 * 51 - 0.382 = 9.10 generations, so the last is 9; from 42 it is 8.06 and 8.
-    expect(C.tableForecast(view('Amazonis Planitia', {generation: 1, ...START}).game)).toMatchObject({stepsAtStart: 51, exact: true, lastGen: 9});
-    expect(C.tableForecast(view('Tharsis', {generation: 1, ...START}).game)).toMatchObject({stepsAtStart: 42, exact: true, lastGen: 8});
+    expect(C.tableForecast(view('Amazonis Planitia', {generation: 3, globalsPerGeneration: per}).game, two)).toMatchObject({stepsAtStart: 9, exact: true});
+    // Generation 1: 51 steps, not 42, and so later (two players: an extrapolation, no league game had two).
+    expect(C.tableForecast(view('Amazonis Planitia', {generation: 1, ...START}).game, two)).toMatchObject({stepsAtStart: 51, exact: true, lastGen: 15});
+    expect(C.tableForecast(view('Tharsis', {generation: 1, ...START}).game, two)).toMatchObject({stepsAtStart: 42, exact: true, lastGen: 13});
+    // Without the players the league's usual five are assumed, and said.
+    expect(C.tableForecast(view('Tharsis', {generation: 1, ...START}).game)).toMatchObject({players: 5, playersAssumed: true, lastGen: 8});
+    expect(C.tableForecast(view('Tharsis', {generation: 1, ...START}).game).text).toContain('5 players (assumed)');
   });
 
   it('does not call the last generation on Amazonis Planitia where a standard board would be finished', () => {
     expect(E.stage(view('Tharsis'))).toMatchObject({stage: 'last', stepsNow: 0});
-    expect(E.stage(view('Amazonis Planitia'))).toMatchObject({stage: 'penultimate', stepsNow: 9, left: 1.9});
+    expect(E.stage(view('Amazonis Planitia'))).toMatchObject({stage: 'penultimate', stepsNow: 9, left: expect.closeTo(2.6, 1)});
   });
 
   it('prints them in the clock and keeps the sinks open in stocks', () => {
