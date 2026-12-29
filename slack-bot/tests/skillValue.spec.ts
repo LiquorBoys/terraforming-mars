@@ -118,11 +118,19 @@ describe('value', () => {
     // track is open; the track is expected to run out when 10% of the game remains, so steps expected at i=0 are
     // 19 x ((1/9 - 0.1) / 0.9) = 0.2346, chance 0.2346 / 1.5 = 0.1564; from i=1 (2.58 steps) the chance is 1.
     // Heat x m(i) = 0.10625 x (12 + M(i)) x chance: 0.1994, 1.3813, 1.4875, 1.5938, 1.7159, 1.8565, 2.0180, 2.2039
-    // = 12.4560; / m(8) = 5.385. Energy is next generation's heat plus 0.6 a generation:
-    // (10.2523 + 0.6 x 10.7537) / 2.313061 = 7.222.
+    // = 12.4560; / m(8) = 5.385. Energy is next generation's heat plus a premium a generation: 0.6, or 1.05 while
+    // energy production is short of one trade fee a fleet (here 1 of 3, colonies in the game; measured 2026-12-28,
+    // references/TRADES.md): (10.2523 + 1.05 x 10.7537) / 2.313061 = 9.314; at 3 production (10.2523 + 0.6 x
+    // 10.7537) / 2.313061 = 7.222, and with colonies out of the game 0.3: (10.2523 + 0.3 x 10.7537) / 2.313061 = 5.827.
     const u = V.unitValues(early(), 8);
     expect(u.heatProd).toBeCloseTo(5.385, 2);
-    expect(u.energyProd).toBeCloseTo(7.222, 2);
+    expect(u.energyProd).toBeCloseTo(9.314, 2);
+    const at = (production: Record<string, number>, extra: Record<string, unknown> = {}) =>
+      V.unitValues(V.makeContext({generation: 2, gensLeft: 8, players: 4, production, ...extra}), 8).energyProd;
+    expect(at({steel: 1, titanium: 1, energy: 3})).toBeCloseTo(7.222, 2);
+    // Two fleets need 6: 3 is still short. Without colonies there is no fee to pay.
+    expect(at({steel: 1, titanium: 1, energy: 3}, {fleets: 2})).toBeCloseTo(9.314, 2);
+    expect(at({steel: 1, titanium: 1, energy: 1}, {colonies: false})).toBeCloseTo(5.827, 2);
     // A plant: greenery (VP 5.1879 + TR 9.8370 + 2.1 bonus) / 8 x 0.9.
     expect(u.plants).toBeCloseTo(1.9266, 3);
   });
@@ -162,9 +170,9 @@ describe('value', () => {
     // +7 heat production, space tag. 7 x 5.385 + 0.5; late heat production 2.2627 (chance 0.6914 then 1):
     // 15.839 + 0.375.
     {card: 'Soletta', early: 38.20, late: 16.21, cost: 38},
-    // City 15.651, -1 energy (7.222) +3 M€ production (13.947), 3 plants (5.780), 1 VP, city and building tags.
-    // Late: oxygen 11 is past its maximum of 7, so it can never be played.
-    {card: 'Domed Crater', early: 34.34, late: 0, cost: 27},
+    // City 15.651, -1 energy (9.314: production 1, short of a trade fee) +3 M€ production (13.947), 3 plants
+    // (5.780), 1 VP, city and building tags. Late: oxygen 11 is past its maximum of 7, so it can never be played.
+    {card: 'Domed Crater', early: 32.25, late: 0, cost: 27},
     // Look at 4, keep 2: 2 x (5.2 + 0.75 x 2 / 2). An event's tags do not stay.
     {card: 'Business Contacts', early: 11.9, late: 11.9, cost: 10},
     // +3 M€ production, 2 VP, Jovian and space tags. 13.947 + 10.376 + 2; 6 + 24 + 1.5.
@@ -340,8 +348,8 @@ describe('value', () => {
     near(V.valueCard('Mars University', early()).value, 19.5);
     // Between the rated points the rating is interpolated: 6.5 phases left is halfway from 18 to 17.
     near(V.valueCard('Mars University', early(), {gensLeft: 6.5}).parts.find((p) => p.what === 'rated')!.value, 17.5);
-    // Effect plus extra: city 15.651, -1 energy 7.222, -1 M€ production 4.649, extra 18, city and building tags 1.
-    near(V.valueCard('Immigrant City', early()).value, 22.78);
+    // Effect plus extra: city 15.651, -1 energy 9.314, -1 M€ production 4.649, extra 18, city and building tags 1.
+    near(V.valueCard('Immigrant City', early()).value, 20.69);
     // A rating may give `v0`, the worth when played in the last generation; below 2 phases it is used instead of
     // continuing the line from 5 through 2. A rating of 12 at 2 and 4 at 0 gives 8 with one phase left; without v0
     // the line gives 12 - 3.5 x 1/3 = 10.83. (Red Ships, which carried this rating, is now valued from the board.)
@@ -479,17 +487,17 @@ describe('value', () => {
 
   it('credits a card that completes a milestone or passes an award leader', () => {
     // V. Electrician needs 4 power tags; the player has 3 and one of three milestones is unclaimed. Power Plant
-    // (power and building tags, +1 energy production): 7.222 + tags 1 + (5 VP x 5.1879 - 8 M€) x 0.6 = 18.99.
+    // (power and building tags, +1 energy production): 9.314 + tags 1 + (5 VP x 5.1879 - 8 M€) x 0.6 = 21.08.
     const ma = {milestonesLeft: 1, awardsLeft: 3, awards: [], milestones: [{name: 'V. Electrician', score: 3, threshold: 4, need: 1, claimable: false}]};
     const v = V.valueCard('Power Plant', {...early(), ma});
-    near(v.value, 18.99);
+    near(v.value, 21.08);
     expect(v.reasons).toEqual(['completes V. Electrician 4/4']);
-    // Two short: one tag leaves it one short, a quarter of the prize (2.69).
+    // Two short: one tag leaves it one short, a quarter of the prize (2.69); the card alone is 9.314 + 1 = 10.31.
     const short = V.valueCard('Power Plant', {...early(), ma: {...ma, milestones: [{...ma.milestones[0], score: 2, need: 2}]}});
-    near(short.value, 8.22 + 2.69);
+    near(short.value, 10.31 + 2.69);
     expect(short.reasons).toEqual(['one short of V. Electrician 3/4']);
     // All three claimed: nothing.
-    near(V.valueCard('Power Plant', {...early(), ma: {...ma, milestonesLeft: 0}}).value, 8.22);
+    near(V.valueCard('Power Plant', {...early(), ma: {...ma, milestonesLeft: 0}}).value, 10.31);
     // A funded Scientist award, level with the leader at 2: Research's two science tags take the lead,
     // 3 VP x 5.1879 x 0.7 = 10.89.
     const award = {milestonesLeft: 0, awardsLeft: 2, milestones: [], awards: [{name: 'Scientist', score: 2, lead: 2, rank: 1, funded: true, tags: ['science']}]};

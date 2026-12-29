@@ -85,6 +85,17 @@ const WEIGHTS = {
   // trade worth 9 M€ per 3 when colonies are in.
   energyPremium: 0.6,
   energyPremiumNoColonies: 0.3,
+  // The same premium for a step of energy production that brings the player's production toward one trade fee a
+  // fleet (3 energy each, less any trade discount), when colonies are in the game. MEASURED 2026-12-28 (slack-bot/
+  // tools/trade-gap.mjs and trade-games.mjs; references/TRADES.md): humans traded in 22 of 25 generations they
+  // began with an energy fee in stock or in production, and in 2 of 17 without one (Residual Optics Current and
+  // Erratic Fusion Link, 2026-12-27, n 42 human-generations); 244 of the 311 human trades in the 16 league games
+  // were paid in energy, 3 of the seat's 15. At the seat's own prices those trades were worth 9.7 M€ (n 22), so
+  // 3 steps of production fund 0.76 more trades a generation, 8.9 M€, 3.0 a step against heat 1.2 + premium 0.6:
+  // a premium of 1.8. Moved from the old guess (0.6) by the file's rule, w = n / (n + k) with an sd of 1.5 M€ a
+  // step-generation, k = (1.5 / 0.18)^2 = 69, w = 0.38: 1.05. Applies to every step while production is short of
+  // the fee, so a card bringing 2 steps when 1 is missing is overpriced by one step's difference (0.45 a phase).
+  energyPremiumTradeFee: 1.05,
   // A track is treated as certainly open for a later conversion when at least this many steps are expected to
   // remain at that time; the chance falls linearly below it. Default 1.5: the last step is usually contested.
   openSteps: 1.5,
@@ -187,8 +198,11 @@ const WEIGHTS = {
   tradesPerGen: 0.52,
   tradeNet: 4,
   // A colony: one-off placement bonus in M€, and M€ per generation from colony bonuses when anyone trades there.
+  // colonyPerGen MEASURED 2026-12-28 (slack-bot/tools/trade-gap.mjs, references/TRADES.md): 1.68 M€-eq a
+  // colony-generation over 468 colony-generations of 16 league games (1.03 from rivals' trades, 0.65 from the
+  // owner's own; card 5.2, card resource 2.5, steel 2, titanium 3); was 1.2, w = 0.95 by the file's rule (sd 1.8).
   colonyBase: 5,
-  colonyPerGen: 1.2,
+  colonyPerGen: 1.65,
 
   // --- tags ---------------------------------------------------------------------------------------------------
   // Baseline M€ per tag for what the data cannot see (milestones, awards, future requirements and payoffs), at
@@ -413,6 +427,9 @@ function unitValues(ctx, j) {
   const plantAt = (i) => greeneryAt(i) / 8 * W.plantUse;
   const premium = ctx.colonies === false ? W.energyPremiumNoColonies : W.energyPremium;
   const energyAt = (i) => (i >= 1 ? heatAt(i - 1) * m(i - 1) / m(i) : 0) + premium;
+  // Production short of one trade fee a fleet: the step's energy pays a fee that is otherwise 9 M€ (or skipped).
+  const feeShort = ctx.colonies !== false && (ctx.production?.energy ?? 0) < Math.max(1, ctx.fleets ?? 1) * Math.max(0, 3 - (ctx.tradeDiscount ?? 0));
+  const energyProdAt = feeShort ? (i) => energyAt(i) - premium + W.energyPremiumTradeFee : energyAt;
   const flow = (unitAt) => sumPhases(j, (i) => unitAt(i) * m(i)) / m(j);
   const steel = (ctx.steelValue ?? 2) * W.steelUse;
   const titanium = (ctx.titaniumValue ?? 3) * W.titaniumUse;
@@ -432,7 +449,7 @@ function unitValues(ctx, j) {
     heat: heatAt(j),
     heatProd: flow(heatAt),
     energy: energyAt(j),
-    energyProd: flow(energyAt),
+    energyProd: flow(energyProdAt),
     card: cardAt(j),
     greenery: greeneryAt(j),
     ocean: trAt(j) * (stepsAt(ctx, 'oceans', j) >= 1 ? 1 : clamp(stepsAt(ctx, 'oceans', j), 0, 1)) + W.oceanBonus,

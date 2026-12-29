@@ -201,7 +201,7 @@ describe('a discard over cards in hand prints each card\'s model line (ROC E2)',
       expect(i, n).toBeGreaterThan(0);
       expect(lines[i + 1], n).toMatch(/^ {6}» worth ~-?\d+ .* vs cost \d+: [+-]\d+ \| conf /);
     }
-    expect(r.out).toMatch(/MODEL \(M€ net of play cost, an estimate: a prior to argue with\): lowest for us Minority Refuge -\d+; highest .* \(discard the lowest unless a plan needs it\)/);
+    expect(r.out).toMatch(/MODEL \(M€ net of play cost, an estimate: a prior to argue with\): lowest for us Minority Refuge [+-]\d+; highest .* \(discard the lowest unless a plan needs it\)/);
   });
 
   it('says that the Power Plant standard project buys Domed Crater\'s energy production, with the price', async () => {

@@ -174,6 +174,23 @@ function bestTrade(view, ctx, U, menu, effects, M) {
   return best;
 }
 
+/**
+ * One line when colonies are in the game and the player's energy production is short of a trade fee a fleet:
+ * what the missing steps are worth at the model's prices, and what the humans did with and without the fee.
+ * The seat ended its ten league games with 0.5 energy production against 4.3 for the humans and paid 3 of its 15
+ * trades in energy against 244 of their 311 (references/TRADES.md, 2026-12-28).
+ */
+function tradeFeeLine(view, ctx, U, M = V) {
+  const p = view.thisPlayer, cols = (view.game.colonies || []).filter((c) => c.isActive !== false);
+  if (!cols.length || ctx.colonies === false || !(U && U.energyProd)) return undefined;
+  const fleets = Math.max(1, p.fleetSize || 1), need = 3 * fleets - (p.energyProduction || 0);
+  if (need <= 0 || ctx.gensLeft < 1.5) return undefined;
+  const own = cols.reduce((s, c) => s + (c.colonies || []).filter((x) => x === p.color).length, 0);
+  return `TRADE FEE: energy production ${p.energyProduction || 0} of the ${3 * fleets} that pay a trade a generation; ${need} more step(s) are worth ` +
+    `${Math.round(need * U.energyProd)} M€ now (${round1(U.energyProd)} a step; power plant SP 11 M€). Humans with the fee in energy traded 22 of 25 generations, without it 2 of 17` +
+    `${own < 1 ? `; a colony now ${Math.round(U.colony)} M€ + its build bonus` : ''}`;
+}
+
 /** Everything that could be done this generation, as items the search can price. */
 function candidates(view, db, effects, ctx, W, M = V) {
   const g = ctx.gensLeft, g1 = Math.max(0, g - 1), game = view.game, p = view.thisPlayer, me = p.color;
@@ -236,7 +253,7 @@ function candidates(view, db, effects, ctx, W, M = V) {
   // A trade: one per fleet, gone if not made. Only the best colony is offered.
   const tr = bestTrade(view, ctx, U, menu, effects, M);
   if (tr && tr.net > 0) {
-    add({id: `trade:${tr.colony}:${tr.fee}`, kind: 'trade', what: `trade with ${tr.colony} (${tr.fee === 'megacredits' ? `${tr.cash} M€` : `3 ${tr.fee}`})`, cash: tr.cash, free: tr.cash === 0 && !tr.titanium,
+    add({id: `trade:${tr.colony}:${tr.fee}`, kind: 'trade', what: `trade with ${tr.colony} (${tr.fee === 'megacredits' ? `${tr.cash} M€` : `${tr.feeN} ${tr.fee}`})`, cash: tr.cash, free: tr.cash === 0 && !tr.titanium,
       fixed: {megacredits: tr.cash, steel: 0, titanium: tr.titanium}, now: () => ({value: tr.value, net: tr.net}), later: () => 0});
   }
 
@@ -393,6 +410,7 @@ function turn(view, db, effects, opts = {}) {
       cash: {megacredits: r.left.megacredits, steel: r.left.steel, titanium: r.left.titanium}, cashFor: 'nothing: the game ends'};
   }
   const C = candidates(view, db, effects, ctx0, W, M), p = view.thisPlayer;
+  const feeLine = tradeFeeLine(view, ctx0, C.U, M);
   const income = (p.megacreditProduction || 0) + (p.terraformRating || 0);
 
   // What costs nothing is done; the rest is searched.
@@ -512,7 +530,7 @@ function turn(view, db, effects, opts = {}) {
     ...held.map((h) => ({id: h.id, decision: h.planned ? 'next' : 'held', netNow: h.netNow, netLater: h.netLater}))];
   // The city on a space a rival can take, positive at the model's prices and left out of the plan: its own line.
   const cityItem = C.items.find((i) => i.cityLine), cityLine = cityItem && !plays.some((x) => x.id === cityItem.id) ? cityItem.cityLine : undefined;
-  return {last: false, stage, gensLeft: C.g, plays, cityLine, worth: round1(plays.reduce((t, x) => t + x.net, 0)), later: round1(best.next.value), held, cash, cashFor,
+  return {last: false, stage, gensLeft: C.g, plays, cityLine, feeLine, worth: round1(plays.reduce((t, x) => t + x.net, 0)), later: round1(best.next.value), held, cash, cashFor,
     cut, notes: C.notes, ledger, generation: view.game.generation, greedy: {ids: greedy.ids, total: round1(greedy.score)}, gain: round1(best.score - greedy.score)};
 }
 
@@ -533,6 +551,7 @@ function turnText(view, db, effects, opts = {}) {
   if (r.plays.length > room) L.push(`${room + 1}+. then: ${r.plays.slice(room).map((x) => `${x.what} ${signed(x.net)}`).join('; ')}`);
   if (r.cityLine) L.push(`${r.cityLine}; not in the plan above`);
   if (r.held.length) L.push(`HELD: ${r.held.slice(0, 3).map((h) => `${h.name}: ${h.why}`).join(' | ')}${r.held.length > 3 ? ` | and ${r.held.length - 3} more` : ''}`);
+  if (r.feeLine) L.push(r.feeLine);
   const rest = [r.cash.steel ? `${r.cash.steel} steel` : '', r.cash.titanium ? `${r.cash.titanium} titanium` : ''].filter(Boolean);
   L.push(`cash left: ${r.cash.megacredits} M€${rest.length ? ', ' + rest.join(', ') : ''}; ${r.cashFor}`);
   L.push('order: each line is one action, two per turn; lines marked FIRST can be taken by a rival between turns');
@@ -561,4 +580,4 @@ function turnplan(T, opts = {}) {
   return turnText(T.v, T.db, undefined, opts);
 }
 
-module.exports = {WEIGHTS, COLONY, tradeWorth, bestTrade, turn, turnText, turnplan, worthPlayingNow, candidates};
+module.exports = {WEIGHTS, COLONY, tradeWorth, bestTrade, tradeFeeLine, turn, turnText, turnplan, worthPlayingNow, candidates};
