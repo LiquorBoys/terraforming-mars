@@ -103,6 +103,35 @@
         "of": 5,
         "winnerVp": 90
       }
+    },
+    {
+      "key": "2026-12-27 Erratic Fusion Link",
+      "name": "Erratic Fusion Link",
+      "date": "2026-12-27",
+      "decisions": 16,
+      "counted": 14,
+      "untagged": 2,
+      "result": {
+        "claudeVp": 89,
+        "rank": 3,
+        "of": 3,
+        "winnerVp": 121
+      }
+    },
+    {
+      "key": "2026-12-27 Residual Optics Current",
+      "name": "Residual Optics Current",
+      "date": "2026-12-27",
+      "decisions": 12,
+      "counted": 12,
+      "untagged": 0,
+      "result": {
+        "claudeVp": 91,
+        "rank": 3,
+        "of": 3,
+        "winnerVp": 105,
+        "note": "tied 91 with black; black ranked 2nd on the M€ tiebreak (54 to 52)"
+      }
     }
   ],
   "principles": [
@@ -295,15 +324,24 @@
           "what": "Kept Atmoscoop (needs 3 science tags, had none; not bought) and passed Neutralizer Factory (a Venus step for 7 M€).",
           "followed": false,
           "vp": 0.5
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 4,
+          "ref": "E5",
+          "what": "Drafted Towing A Comet (model net +6) over Beam From A Thorium Asteroid (+8; +9.5 against +3.3 when re-priced at the true length); no reason was written and Beam was discarded.",
+          "followed": false,
+          "vp": 0.5
         }
       ],
       "ledger": {
-        "applied": 9,
+        "applied": 10,
         "followed": 0,
         "vpFollowed": 0,
-        "vpNotFollowed": -14.5,
-        "value": 14.5,
-        "games": 5,
+        "vpNotFollowed": -15,
+        "value": 15,
+        "games": 6,
         "unpriced": 0,
         "relative": 3
       },
@@ -383,16 +421,44 @@
           "what": "Passed Penguins (gen 3) and Ants (gen 5) to black, which held the resources they score on; black scored 9 VP from the two.",
           "followed": false,
           "vp": 2
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 10,
+          "ref": "E6",
+          "what": "Took Orbital Cleanup (own net +10, denial 8) over Earth Catapult (own +18, denial 5) from a pack going to blue, then did not buy it; blue played Earth Catapult for 2 VP.",
+          "followed": false,
+          "vp": 0.4
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 9,
+          "ref": "N3",
+          "what": "From a pack going to black (Saturn Systems, racing Claude), took Jovian Embassy (own +11, denial 13) over Noctis Farming (own +12, denial 9), as the DENIAL line priced it.",
+          "followed": true,
+          "vp": null
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": 8,
+          "ref": "N3",
+          "what": "Took Interstellar Colony Ship (blue +26 on the » line, blue had 12 science tags) over Rover Construction; Rover came back as the pack's last card and was bought.",
+          "followed": true,
+          "vp": null,
+          "vpBasis": "relative"
         }
       ],
       "ledger": {
-        "applied": 6,
-        "followed": 1,
+        "applied": 9,
+        "followed": 3,
         "vpFollowed": 0,
-        "vpNotFollowed": -17,
-        "value": 17,
-        "games": 4,
-        "unpriced": 1,
+        "vpNotFollowed": -17.4,
+        "value": 17.4,
+        "games": 6,
+        "unpriced": 3,
         "relative": 13
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
@@ -486,16 +552,43 @@
           "what": "About 21 M€ of purchases returned nothing: four cards bought and never played (12 M€) and Greenhouses for 3 plants that were never converted.",
           "followed": false,
           "vp": 2
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": "2-11",
+          "ref": "N8",
+          "what": "Purchases matched BUY ADVICE in 9 of 11 research phases; the two departures (Acquired Company for Lunar Beam in gen 3, skipping Small Asteroid in gen 5) were between nets of -0.1 to +0.3 M€.",
+          "followed": true,
+          "vp": null
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": "1-2",
+          "ref": "E5",
+          "what": "Bought Black Polar Dust in gen 2 on BUY ADVICE ('worth +34.9 M€') while the plan held M€ production at 10 for Specialist, then discarded it to Pluto the same generation; bought Artificial Lake at the start (temperature -6 reached only in gen 8) and sold it in gen 9 for 1 M€. 10 M€ of purchases returned 1.",
+          "followed": true,
+          "vp": -0.8
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": "2-9",
+          "ref": "N6",
+          "what": "Spent the income every generation: M€ left at the pass was 2, 5, 1, 8, 4, 1, 5, 2, 5 in gens 1-9.",
+          "followed": true,
+          "vp": null
         }
       ],
       "ledger": {
-        "applied": 7,
-        "followed": 0,
-        "vpFollowed": 0,
+        "applied": 10,
+        "followed": 3,
+        "vpFollowed": -0.8,
         "vpNotFollowed": -12,
-        "value": 12,
-        "games": 5,
-        "unpriced": 0,
+        "value": 11.2,
+        "games": 7,
+        "unpriced": 2,
         "relative": 0
       },
       "statusNote": "promoted when Silent Quartz Unit (2026-12-13) was applied: applied in 3 games with a value of 7.5 VP (needs 2 games and 3)"
@@ -540,15 +633,24 @@
           "what": "On a clock reading of 7 (the game ran 8) the plan stopped buying production from gen 4 and discarded Immigration Shuttles.",
           "followed": true,
           "vp": -1
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 10,
+          "ref": "E2",
+          "what": "Held Kelp Farming (playable, bought in gen 8) unplayed after endgame ranked it at 17 M€/VP on its printed VP alone; its +3 plant production over the two remaining production phases would have made one more greenery in gen 11 (15 plants instead of 9).",
+          "followed": true,
+          "vp": -1.5
         }
       ],
       "ledger": {
-        "applied": 1,
-        "followed": 1,
-        "vpFollowed": -1,
+        "applied": 2,
+        "followed": 2,
+        "vpFollowed": -2.5,
         "vpNotFollowed": 0,
-        "value": -1,
-        "games": 1,
+        "value": -2.5,
+        "games": 2,
         "unpriced": 0,
         "relative": 0
       }
@@ -672,16 +774,25 @@
           "what": "Underground Detonations bought and played (9 M€) after the milestone it was for had gone; its action was never used, no tree held a rule for it, and all eight passes were forced.",
           "followed": false,
           "vp": 2
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": "1-10",
+          "ref": "N4",
+          "what": "Main Belt Asteroids used all 10 generations (5 VP), Titan Shuttles from gen 4 (9 titanium converted), Security Fleet from gen 7 (4 VP), three cathedrals.",
+          "followed": true,
+          "vp": null
         }
       ],
       "ledger": {
-        "applied": 6,
-        "followed": 1,
+        "applied": 7,
+        "followed": 2,
         "vpFollowed": 0,
         "vpNotFollowed": -7,
         "value": 7,
-        "games": 4,
-        "unpriced": 1,
+        "games": 5,
+        "unpriced": 2,
         "relative": 0
       },
       "statusNote": "promoted when Rarefied Neutron Signal (2026-12-06) was applied: applied in 2 games with a value of 5 VP (needs 2 games and 3)"
@@ -776,15 +887,24 @@
           "what": "No trade in eight generations (rivals 3 to 9) while adding a second fleet; in gen 4 the Io trade (8 heat, a temperature step, for 9 M€) went to blue one turn later.",
           "followed": false,
           "vp": 1.5
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 4,
+          "ref": "E8",
+          "what": "Traded Luna (17 M€ for the 9 M€ fee, +8) where TURNPLAN priced Callisto (13 energy, becoming heat for a temperature step) at +13; the fleet then idled in generations 6 to 10.",
+          "followed": false,
+          "vp": 0.5
         }
       ],
       "ledger": {
-        "applied": 6,
+        "applied": 7,
         "followed": 1,
         "vpFollowed": 0,
-        "vpNotFollowed": -9,
-        "value": 9,
-        "games": 5,
+        "vpNotFollowed": -9.5,
+        "value": 9.5,
+        "games": 6,
         "unpriced": 1,
         "relative": 0
       },
@@ -793,7 +913,7 @@
     {
       "id": "accumulator-early",
       "moment": "action",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "a card that scores VP per resource and adds one with its own action is in hand and playable",
       "do": "Play it in the first generation it can be played, ahead of production and draw cards, and use its action every generation",
@@ -824,18 +944,28 @@
           "what": "Livestock, playable since gen 10, stayed in hand in gen 11 while 13 M€ went on another card; it scored 1 animal instead of 2.",
           "followed": false,
           "vp": 1
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 5,
+          "ref": "N2",
+          "what": "Played Cloud Tourism as the first play of the generation it was bought and used its action every generation after; it ended with 9 floaters for 3 VP.",
+          "followed": true,
+          "vp": 0.3
         }
       ],
       "ledger": {
-        "applied": 2,
-        "followed": 0,
-        "vpFollowed": 0,
+        "applied": 3,
+        "followed": 1,
+        "vpFollowed": 0.3,
         "vpNotFollowed": -4,
-        "value": 4,
-        "games": 1,
+        "value": 4.3,
+        "games": 2,
         "unpriced": 0,
         "relative": 0
-      }
+      },
+      "statusNote": "promoted when Erratic Fusion Link (2026-12-27) was applied: applied in 2 games with a value of 4.3 VP (needs 2 games and 3)"
     },
     {
       "id": "rival-reactive-cards",
@@ -923,7 +1053,7 @@
     {
       "id": "city-early",
       "moment": "action",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "we have no city on Mars and `clock` shows {cityVpGens} or more generations left",
       "do": "Place the first city (a card, or the 25 M€ standard project) on the top `RANKED` space and put our greeneries beside it from then on",
@@ -972,18 +1102,37 @@
           "what": "First city, by standard project, in gen 3 of 8 at space 44, chosen for room; all six neighbours ended as our own greeneries.",
           "followed": true,
           "vp": null
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": "2-9",
+          "ref": "E1",
+          "what": "No city on Mars until a standard-project city in generation 11 (2 VP). Space 56 touched four of Claude's greeneries (61, 62, 55, 57) and stayed empty until black built a city there in generation 9 and scored those 4 VP.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": 4,
+          "ref": "E2",
+          "what": "At the Pluto colony bonus (an UNKNOWN PROMPT with no » lines) the seat discarded the just-drawn Domed Crater (city, +3 M€ production, 1 VP) 'because it needs energy production we don't have', keeping Minority Refuge and Artificial Lake, neither of which was ever played. Great Dam gave +2 energy production the next generation and that energy sat unused to the end; the first city came only in gen 8 by a 25 M€ standard project.",
+          "followed": false,
+          "vp": 2
         }
       ],
       "ledger": {
-        "applied": 2,
+        "applied": 4,
         "followed": 2,
         "vpFollowed": 0,
-        "vpNotFollowed": 0,
-        "value": 0,
-        "games": 2,
+        "vpNotFollowed": -4,
+        "value": 4,
+        "games": 4,
         "unpriced": 2,
         "relative": 0
-      }
+      },
+      "statusNote": "promoted when Erratic Fusion Link (2026-12-27) was applied: applied in 4 games with a value of 4 VP (needs 2 games and 3)"
     },
     {
       "id": "read-then-act",
@@ -1116,15 +1265,33 @@
           "what": "Bought three drafted cards and ended gen 2 at 6 floaters, one short of Hoverlord, with the card that closed it unplayed in hand; blue claimed it on its next turn.",
           "followed": false,
           "vp": 3
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 1,
+          "ref": "N1",
+          "what": "Claimed Ecologist (5 VP for 8 M€) as the first action of generation 1, counting the Applied Science wild tag; blue filled the other two milestone slots in generation 3.",
+          "followed": true,
+          "vp": 4
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": 3,
+          "ref": "N1",
+          "what": "Built the Luna colony (M€ production 8 to 10) and claimed Specialist in the same turn, planned a generation ahead; blue had 4 of 10.",
+          "followed": true,
+          "vp": 4
         }
       ],
       "ledger": {
-        "applied": 3,
-        "followed": 0,
-        "vpFollowed": 0,
+        "applied": 5,
+        "followed": 2,
+        "vpFollowed": 8,
         "vpNotFollowed": -11,
-        "value": 11,
-        "games": 3,
+        "value": 19,
+        "games": 5,
         "unpriced": 0,
         "relative": 0
       },
@@ -1188,15 +1355,33 @@
           "what": "Funded Benefactor from 3 TR behind, as the second award that locked Gambler; it paid green 5 and blue 2.",
           "followed": false,
           "vp": 0
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 11,
+          "ref": "N5",
+          "what": "Funded Tourist for 14 M€ as awards advised; the place was lost to black, but second place still paid 2 VP, and with 21 M€ in hand the alternative (Io Sulphur Research, 2 VP for 17 M€) would have ruled out Corroder Suits (+1 TR).",
+          "followed": true,
+          "vp": 1
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": 4,
+          "ref": "E1",
+          "what": "In gen 4 `awards` printed 'FUND Miner: lead of 8 over black holds' and TURNPLAN listed 'fund Miner [8 M€]' twice; the seat planned to fund it in the last generation instead and passed gen 4 with 8 M€ unspent. Blue took the lead by gen 6, blue then funded the 2nd and 3rd slots; orange ended with 6 metal to blue's 3 and Miner unfunded.",
+          "followed": false,
+          "vp": 3
         }
       ],
       "ledger": {
-        "applied": 3,
-        "followed": 1,
-        "vpFollowed": 0,
-        "vpNotFollowed": -3,
-        "value": 3,
-        "games": 3,
+        "applied": 5,
+        "followed": 2,
+        "vpFollowed": 1,
+        "vpNotFollowed": -6,
+        "value": 7,
+        "games": 5,
         "unpriced": 0,
         "relative": 0
       },
@@ -1246,15 +1431,33 @@
           "what": "Funded Excentric at 10 to 6 and then spent nothing on holding it; lost it 37 to 39 with Jet Stream Microscrappers unplayed in hand since gen 4.",
           "followed": false,
           "vp": 3
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 11,
+          "ref": "E3",
+          "what": "Placed the final greenery at 24 (RANKED 5th) to retake Tourist from black on a count read 7 minutes earlier; black had placed three tiles since and stood at 13 against Claude's 10 either way, and 42 (RANKED 1st) was beside Claude's city.",
+          "followed": false,
+          "vp": 1
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": "8-10",
+          "ref": "N2",
+          "what": "Funded Collector in gen 8 at a 2-point lead when `awards` said FUND, then kept one of each resource type (heat unconverted at maximum temperature, cathedral paid in M€, one floater kept) and won it 10 to 9 over blue.",
+          "followed": true,
+          "vp": 3
         }
       ],
       "ledger": {
-        "applied": 3,
-        "followed": 0,
-        "vpFollowed": 0,
-        "vpNotFollowed": -8,
-        "value": 8,
-        "games": 3,
+        "applied": 5,
+        "followed": 1,
+        "vpFollowed": 3,
+        "vpNotFollowed": -9,
+        "value": 12,
+        "games": 5,
         "unpriced": 0,
         "relative": 0
       },
@@ -1331,16 +1534,34 @@
           "what": "Passed the last generation with 14 floaters unconverted, 16 Psyche (2 VP) in hand, 3 plants and 7 heat, two behind on an award it had funded.",
           "followed": false,
           "vp": 2
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 11,
+          "ref": "N6",
+          "what": "Ran endgame before the first action and followed it, except that it skipped the solver's infeasible Venus Magnetizer (+1 TR claimed with energy production 0) and played Corroder Suits to put a floater on Extractor Balloons for one more Venus step (+1 TR), which the solver had listed as no VP.",
+          "followed": true,
+          "vp": 1
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": "9-10",
+          "ref": "N5",
+          "what": "Ran `endgame` in gens 8, 9 and 10 and played its order (greeneries beside the gen 8 city, Jovian Embassy, Mangrove, SP greenery at the top RANKED space), then added the cathedral, Luna trade, Small Animals and Rego Plastics; 4 M€ left at the end.",
+          "followed": true,
+          "vp": null
         }
       ],
       "ledger": {
-        "applied": 6,
-        "followed": 1,
-        "vpFollowed": 0,
+        "applied": 8,
+        "followed": 3,
+        "vpFollowed": 1,
         "vpNotFollowed": -8,
-        "value": 8,
-        "games": 5,
-        "unpriced": 1,
+        "value": 9,
+        "games": 7,
+        "unpriced": 2,
         "relative": 0
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 4 VP (needs 2 games and 3)"
@@ -1393,16 +1614,43 @@
           "what": "Replaced its own forecast of 9 generations with the clock tool's 11; the tool read 10 to 13 all game and the game ended in 9.",
           "followed": false,
           "vp": null
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 10,
+          "ref": "N7",
+          "what": "Took generation 10 as not the last from the driver's ONE MORE GENERATION line, as the game bore out, and kept playable cards in hand.",
+          "followed": true,
+          "vp": null
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": "1-8",
+          "ref": "E4",
+          "what": "The driver's history forecast, fitted on 4- and 5-player games, said last gen 8 through gen 5 and 9 in gen 6 and 8; the capacity forecast said 10 (gen 2) and 11 (gen 6). Following 'plan for the earlier', the seat wrote 'Plan for 8' and an engine cutoff at gen 5; the game ran 10. Every » price and BUY ADVICE schedule used 1.6 to 2.2 too few production phases in gens 2-5: Lava Tube Settlement and Freyja Biodomes were refused as 'not played by gen 8', Titanium Mine at -10.5.",
+          "followed": true,
+          "vp": -1.5
+        },
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": 9,
+          "ref": "E6",
+          "what": "With '!! ONE MORE GENERATION after this' printed, sold Artificial Lake (1 VP, playable with oceans full) with two other cards for 3 M€ instead of holding it to the last generation.",
+          "followed": false,
+          "vp": 0
         }
       ],
       "ledger": {
-        "applied": 2,
-        "followed": 0,
-        "vpFollowed": 0,
+        "applied": 5,
+        "followed": 2,
+        "vpFollowed": -1.5,
         "vpNotFollowed": -3,
-        "value": 3,
-        "games": 2,
-        "unpriced": 1,
+        "value": 1.5,
+        "games": 4,
+        "unpriced": 2,
         "relative": 0
       },
       "statusNote": "promoted when Dense Plasma Source (2026-12-13) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
@@ -1410,7 +1658,7 @@
     {
       "id": "contested-first",
       "moment": "action",
-      "status": "trial",
+      "status": "active",
       "basis": "evidence",
       "when": "a play this turn needs a global step, a board space or a colony slot of which {fewLeft} or fewer remain",
       "do": "Make it the first action of the turn, ahead of production cards and anything else a rival cannot take away",
@@ -1437,6 +1685,50 @@
           "gen": 6,
           "ref": "E4",
           "what": "As first player with oceans at 6 of 9 the tree played two production cards before Permafrost Extraction; rivals placed the last three oceans and the card was discarded.",
+          "followed": false,
+          "vp": 2
+        },
+        {
+          "game": "Erratic Fusion Link",
+          "date": "2026-12-27",
+          "gen": 10,
+          "ref": "N4",
+          "what": "With oceans at 7 of 9, played Subterranean Reservoir in its turn and placed the eighth ocean; black placed the ninth later that generation.",
+          "followed": true,
+          "vp": 1
+        }
+      ],
+      "ledger": {
+        "applied": 2,
+        "followed": 1,
+        "vpFollowed": 1,
+        "vpNotFollowed": -2,
+        "value": 3,
+        "games": 2,
+        "unpriced": 0,
+        "relative": 0
+      },
+      "statusNote": "promoted when Erratic Fusion Link (2026-12-27) was applied: applied in 2 games with a value of 3 VP (needs 2 games and 3)"
+    },
+    {
+      "id": "reserve-held-cost",
+      "moment": "action",
+      "status": "trial",
+      "basis": "evidence",
+      "when": "paying with steel, titanium, plants or heat while a card in hand or in the turn plan needs that resource as part of its cost or requirement",
+      "do": "Pay in M€ instead, unless the held card's use of it is worth less than the M€ saved",
+      "why": "Shipment to Earth (3 TR, about 2 VP net) died for 2 steel that saved 4 M€ on a cathedral",
+      "numbers": [],
+      "enforcedBy": "nothing: the payment prompt shows only which resources are allowed",
+      "proposedBy": "2026-12-27 Residual Optics Current",
+      "trialFromGame": 7,
+      "evidence": [
+        {
+          "game": "Residual Optics Current",
+          "date": "2026-12-27",
+          "gen": 4,
+          "ref": "E3",
+          "what": "In gen 4 the seat paid the St. Joseph cathedral action with 2 steel + 1 M€, leaving 2 steel; its next tree rule played Shipment to Earth (lose 3 plants and 3 steel, +3 TR), which the server then refused. Steel production was 0 and Shipment was never played; it was discarded to Pluto in gen 8.",
           "followed": false,
           "vp": 2
         }
