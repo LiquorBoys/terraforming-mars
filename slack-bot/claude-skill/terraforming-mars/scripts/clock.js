@@ -217,6 +217,15 @@ function clock(T) {
     ` (${h.low === h.high ? 'no other' : `${h.low} to ${h.high} 8 times in 10`}); chance this generation is the last: ${pct(h.pLast)}.`);
   L.push(`WINNING SCORE for that length: about ${Math.round(w.expected)} VP (the league's winners scored ${w.perGeneration.toFixed(1)} VP a generation of the game, give or take ${Math.round(w.sd)}` +
     `${h.low === h.high ? '' : `; ${Math.round(w.perGeneration * h.low)} if it ends in ${h.low}, ${Math.round(w.perGeneration * h.high)} in ${h.high}`}).`);
+  // Production phases expected after generation h, for this generation and the next ones: E[max(0, last - h)].
+  const after = (x) => h.dist.reduce((t, p, k) => t + p * Math.max(0, g.generation + k - x), 0);
+  const flat = require('./value.js').WEIGHTS.flatGens;
+  let cutoff;
+  for (let x = g.generation; after(x) > flat; x++) cutoff = x;
+  const shown = [...new Set([g.generation, cutoff, cutoff + 1].filter((x) => x >= g.generation))];
+  L.push(`ENGINE CUTOFF: ${cutoff === undefined ? 'none left' : `generation ${cutoff}, the last with more than ${flat} production phases expected after it`}` +
+    ` (production phases expected ${shown.map((x) => `after ${x}: ${after(x).toFixed(1)}`).join(', ')}).` +
+    (cutoff === undefined ? ' Production and engine buys no longer pay back.' : ' Production and engine buys after it do not pay back.'));
   if (max.temperature !== maxima().temperature) L.push(`  This board's tracks are longer (${max.temperature}C, ${max.oxygen}%, ${max.oceans} oceans): ${stepsLeft({temperature: -30, oxygenLevel: 0, oceans: 0}, max)} steps from the opening, all counted above.`);
   const val = PACE.validation, cap = val.capacity;
   L.push(`  Plan on the history line, not the capacity one: left out of the fit, the history's last generation was off by ${val.leaveOneOut.all.maeNew.toFixed(2)} on average over ${val.leaveOneOut.all.starts} generation starts` +

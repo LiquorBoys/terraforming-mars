@@ -23,7 +23,7 @@ and whole, with the arithmetic, as the `table` command.
                        + the table's usual gain with this many generations left
                        + (this player's position worth - the average position worth at this table)
 
-- **Generations left** is `clock.js` `tableForecast` (the table's own history), the current one included.
+- **Generations left** is `clock.js` `tableForecast` (the table's pace): the generations expected, the current one included.
 - **Usual gain** is the mean over the 66 player-records of the 14 league games: 14.3, 24.2, 31.7, 36.8, 41.6,
   46.1 VP with one to six generations left; less the part of the current generation already played (the share
   of players who have passed). It is the same for everyone, so it sets the level and never the order.

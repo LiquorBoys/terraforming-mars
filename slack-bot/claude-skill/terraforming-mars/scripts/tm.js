@@ -715,8 +715,8 @@ State:
   board [id ...]                map + our/rival tiles + ranked greenery/city spots + open oceans; ids: adjacency lines
   log [n]                       last n game log lines
   cards "Name" ["Name"...]      full card details
-  clock                         game-end forecast from each player's capacity (heat, plants, cash->SPs, global actions,
-                                hand, WGT): earliest / likely / slowest last gen
+  clock                         game-end forecast from this table's pace (chance of each last generation, the winning
+                                score for that length, the engine cutoff), with each player's capacity as a check
   synergy ["Card"...]           no args: payoffs for our tags, tag-req unlocks, resource links, steel/Ti sinks, hunt.md
                                 status. With cards: what in the remaining pool links to them (draft/hunt checks).
   seats                         list seats (when available)

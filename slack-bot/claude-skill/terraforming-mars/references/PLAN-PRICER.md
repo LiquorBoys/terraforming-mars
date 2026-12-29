@@ -74,7 +74,7 @@ pays).
 - **Rivals are not simulated.** No card of theirs, no attack, no race for a milestone, a tile or an award. An
   award funded in the plan scores on the standings shown now. A milestone is claimed if its threshold is met
   at that point of the plan and nobody is assumed to take it first.
-- **The last generation** is `clock.js` `tableForecast` (this table's history), or `last:` / `--last`.
+- **The last generation** is `clock.js` `tableForecast` (this table's pace: its median last generation), or `last:` / `--last`.
 - **The tracks** move at the table's recorded pace plus the plan's own steps. Pace: of the steps open at the
   start of a generation, the whole table closes 100% in the last generation, 56% in the one before, then 41%,
   20%, 14%, 10%, and 7% further out (pooled over the 14 recorded games, n = 14 a row). Venus rises

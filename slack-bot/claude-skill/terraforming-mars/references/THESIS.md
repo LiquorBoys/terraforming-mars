@@ -133,7 +133,7 @@ if that nets above zero.
 | share of cash and income free for the line | 50% | assumed. The largest unmeasured input when the budget binds |
 | income growth | a typical player's | assumed (`neutralContext`) |
 | every card shown is taken and played | 1.0 | assumed: it is what "pursued" means. On the two lines the seat did pursue the forecast ran +1.1 and -0.2 tags against the outcome |
-| generations left | `clock.js` `tableForecast` | measured table history; +-1 generation |
+| generations left | `clock.js` `tableForecast` | the table's measured pace (references/pace-prior.json); last generation off by 0.6 on average, left out of the fit |
 | starting cash before a corporation is chosen | mean of the corporations on offer | assumed, said in the output |
 | milestone slot still free in generation g | from 14 games | measured; the same whether none or two are already claimed (not conditioned) |
 | no reshuffle of the discards | | assumed; the output says so when the draw pile is too short for the drafts left |

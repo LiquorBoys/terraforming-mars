@@ -119,9 +119,10 @@ goal's status, rivals' log since the tree started), not the full log; fix the la
 1. Session model is Sonnet (tell the user once if not); one game per session.
 2. Read `references/playbook.md` (under 70 lines; each line is a principle with the driver command that checks it and its record over the audited games); write the plan file with "Playbook applied".
 3. `races`, `ma`, `clock`: note every opponent's corp + forced first action, who can reach each milestone first and how soon.
-   `clock` ends with THIS TABLE'S HISTORY: how many generations remained in the 14 recorded games from the same number of
-   steps left. These players close fast (7 to 12 generations, usually 8 or 9, with 9 or more steps often closed in the last
-   generation). Plan on the earlier of the two forecasts; production bought with two generations to go does not pay back.
+   `clock` ends with THIS TABLE'S HISTORY: the last generation from the pace of the recorded games (steps closed per
+   player, growing each generation) and of this one, with the chance of each. Fewer players finish later: about 8 or
+   9 generations with five, 10 or 11 with three. Plan on that line, not the capacity one, which runs late; production
+   bought after its ENGINE CUTOFF does not pay back.
 4. Loop from here: write `tree.json` (stocks !! flag = first rule; contested plays next; trades priced net of fee) and run `autopilot`; on each wake: `races` if a race is live, `brief` before any placement/SP not already in the tree, act or fix the tree, narrate. Research phase: budget cards + plays + one trade per fleet. Last 2 gens: count rivals' hands/cash as last-gen VP and plan for the whole hand to be played.
 5. Opponent hand size + cash is the hidden-VP/award-flip risk: re-check before funding any award or relying on a lead.
 
@@ -185,16 +186,16 @@ At the initial-cards step (phase `research`, pending `initialCards`), before cho
    a real tiebreaker between corps).
 3. Write `cache/plans/<spectatorId>-<color>.md` (`plan` prints the exact path) with:
    - game facts: players, expansions, board, draft/undo, colonies in play;
-   - **game-length forecast**: "expected last gen = N (range N-1..N+1)", from player count (strategy.md §-1.10), WGT,
-     prelude, corps/preludes that terraform fast, then from measured steps per gen. It sets the **engine cutoff gen**
-     (last gen where production/engine buys still pay back, roughly last gen minus 3-4 for pure production) and the
-     pivot gen to TR/VP. Every production, engine or long-horizon buy is checked against the cutoff. Update the
+   - **game-length forecast**: "expected last gen = N (range L..H)", copied from `clock`'s THIS TABLE'S HISTORY line
+     (it counts the players, WGT and this game's measured steps per gen). The **engine cutoff gen** is `clock`'s ENGINE
+     CUTOFF line (the last gen with production phases enough after it to pay back) and sets the pivot gen to TR/VP. Every production, engine or long-horizon buy is checked against the cutoff. Update the
      forecast at each generation start and keep the old ones, with their generation: they go in `report.md`;
    - milestone targets (ordered, with the tag/resource counts needed and a target generation), and ones to deny;
    - award candidates to fund later and what to accumulate for them. Rank by STRUCTURAL lead (an engine only we
      have feeds the metric) over current count; generic metrics everyone grows are contested in 4-5P;
    - engine plan (production/tag focus), key cards to look for in drafts, city/greenery areas on the map;
-   - **Long-horizon arc**: target final VP (5P ~80-85, 3P ~70), VP budget by source (TR share, card VP, board, awards,
+   - **Long-horizon arc**: target final VP from `clock`'s WINNING SCORE line (what the league's winners scored at
+     the forecast length), VP budget by source (TR share, card VP, board, awards,
      milestones) with the gen each must start scoring, and the gen the engine stops growing. Re-check at every gen
      start: projected VP vs the best rival (their cards, hand, awards), and where the gap closes. Income with no
      VP outlet by its gen is wasted: plan outlets (VP cards, accumulators, awards, board) 2-3 gens ahead;
@@ -278,7 +279,7 @@ hand cards held two or more generations. `endgame` (most VP buyable now, in orde
 `stocks` (every stockpile + its VP sink, NO SINK / 8+ plants flags), `races` (all corps with forced first actions,
 open milestones as distance-to-threshold, awards with our rank/margin and the next funding price), `rivals` (per rival: VP mix,
 engines in play, top tags, the cards we passed them that are likely in hand), `ma` (milestones/awards with
-descriptions + scores), `clock` (capacity-based game-end forecast: earliest/likely/slowest last gen, per-player capacity), `synergy` (payoffs for our tags, tag-req unlocks, resource links, steel/Ti sinks)
+descriptions + scores), `clock` (game-end forecast from the table's pace: the chance of each last generation, the winning score for that length, the engine cutoff; per-player capacity as a check), `synergy` (payoffs for our tags, tag-req unlocks, resource links, steel/Ti sinks)
 and `synergy "A" "B" …` (what in the remaining pool links to those cards: one call per draft pack), `plan` (game plan file path/contents), `seats`, `wait [sec]`, `use <url>`, `refreshdb`
 (re-download card + milestone/award data after the server is redeployed)
 `--compact` (any command: ~25% shorter brief, card text cut to 90 chars, opp tableaus as counts, one-line colonies;
@@ -343,8 +344,8 @@ moment of choosing. Use it first; overrule it when you can name what it cannot s
 - **The hand** in `brief` carries the same `»` line per card, plus `IN HAND SINCE GEN n` for cards held two
   generations or more.
 - **Tile prompts** open with `RANKED`: the legal spaces scored, best first.
-- **`clock`** ends with THIS TABLE'S HISTORY. These players finish in 7 to 12 generations, usually 8 or 9, and close
-  nine or more steps in the last one. When the driver prints `!! LAST GENERATION` or `!! ONE MORE GENERATION`, run
+- **`clock`** ends with THIS TABLE'S HISTORY, the WINNING SCORE for that length and the ENGINE CUTOFF. These players
+  finish in 7 to 12 generations (8 or 9 with five players, 10 or 11 with three). When the driver prints `!! LAST GENERATION` or `!! ONE MORE GENERATION`, run
   `endgame`: it lists, in order, the most VP that what we hold can buy now, and in the generation before last it
   compares spending with banking. Nothing that only raises production is worth buying from there.
 - **`awards`** gives fund, wait or never per award with what it pays us and each rival; `races` says when a
