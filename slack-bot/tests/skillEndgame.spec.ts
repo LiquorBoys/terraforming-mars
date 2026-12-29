@@ -25,6 +25,7 @@ const E = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scri
   stillBuyable: (view: View, db: Db, effects: Effects) => Array<string>;
   sellWarnings: (view: View, names: Array<string>, db: Db, effects: Effects) => Array<string>;
   awardVp: (view: View) => Array<Award>;
+  awardText: (view: View) => string;
   awardPlaces: (scores: Array<{color: string; score: number}>, me: string) => {mine: number; rivals: Record<string, number>};
   stage: (view: View) => {stage: 'last' | 'penultimate' | 'earlier'; left: number};
   loadEffects: () => Effects;
@@ -215,6 +216,71 @@ describe('the end-game conversion solver (skill script endgame.js)', () => {
     }
   });
 
+  /**
+   * An action is usable only with what it consumes (src/server/behavior/Executor.ts canExecute): Erratic Fusion
+   * Link, generation 11, the seat's own printed state when `endgame` planned "play Venus Magnetizer, action Venus
+   * Magnetizer: +1 TR" with 0 energy production (transcript run-001, the call after "greenery 33").
+   */
+  describe('card actions and what they consume', () => {
+    const fx = E.loadEffects() as Record<string, Record<string, unknown>>;
+    const real = (...names: Array<string>): Db => new Map(names.map((n) => [n, {name: n, type: fx[n]!.type as string, cost: fx[n]!.cost as number,
+      tags: fx[n]!.tags as Array<string>, requirements: fx[n]!.requirements as Array<Record<string, unknown>>, victoryPoints: fx[n]!.victoryPoints, hasAction: true} as Card]));
+    const erratic = (energyProduction: number) => view({game: {generation: 11, temperature: 4, oxygenLevel: 11, venusScaleLevel: 26},
+      me: {megacredits: 45, steel: 3, titanium: 1, plants: 1, heat: 2, energyProduction, terraformRating: 48, tags: {venus: 3, earth: 2, space: 4, jovian: 4},
+        tableau: [{name: 'GHG Producing Bacteria', resources: 0}, {name: 'Red Ships'}], actionsThisGeneration: ['GHG Producing Bacteria']},
+      hand: [['Venus Magnetizer', 7], ['Corroder Suits', 8], ['Project Inspection', 0]]});
+    const cards = real('Venus Magnetizer', 'Corroder Suits', 'Project Inspection', 'GHG Producing Bacteria', 'Red Ships', 'Equatorial Magnetizer', 'Refugee Camps');
+
+    it('does not plan Venus Magnetizer\'s action with 0 energy production (the recorded position)', () => {
+      const r = E.solve(erratic(0), cards, fx, {last: true});
+      expect(ids(r)).not.toContain('act:Venus Magnetizer');
+      expect(ids(r)).not.toContain('card:Venus Magnetizer'); // +0 VP without its action
+      // 45 M€ and a patent sold: two greenery projects, 2 VP + 2 TR (oxygen 11 to 13).
+      expect(ids(r).filter((id) => id === 'sp:greenery')).toHaveLength(2);
+      expect(r.vp).toBe(4);
+    });
+
+    it('plans it with 1 energy production: 7 M€ for the card, +1 TR from one Venus step (26 to 28)', () => {
+      // 7 + asteroid 14 + greenery 23 = 44 of 45 M€ for 1 + 1 + 2 VP, against two greeneries for the same 4 and no M€ left.
+      const r = E.solve(erratic(1), cards, fx, {last: true});
+      expect([...ids(r)].sort()).toEqual(['act:Venus Magnetizer', 'card:Venus Magnetizer', 'sp:asteroid', 'sp:greenery']);
+      expect(r.plan.find((s) => s.id === 'act:Venus Magnetizer')).toMatchObject({tr: 1});
+      expect(r).toMatchObject({vp: 4});
+      expect(r.left.megacredits).toBe(1);
+    });
+
+    it('lets two actions share one step of energy production only once', () => {
+      // Equatorial Magnetizer: -1 energy production for +1 TR. Venus Magnetizer: -1 energy production for a Venus step.
+      const v = view({game: {venusScaleLevel: 26}, me: {energyProduction: 1, tableau: [{name: 'Venus Magnetizer'}, {name: 'Equatorial Magnetizer'}]}});
+      const r = E.solve(v, cards, fx, {last: true});
+      expect(r.plan.filter((s) => s.id.startsWith('act:'))).toHaveLength(1);
+      expect(r.vp).toBe(1);
+    });
+
+    it('lets M€ production go to -5 and no lower, as the engine does', () => {
+      // Refugee Camps: -1 M€ production for a camp, 1 VP per camp (src/server/player/StockBase.ts: minMegacredits -5).
+      const at = (megacreditProduction: number) => E.solve(view({me: {megacreditProduction, tableau: [{name: 'Refugee Camps', resources: 0}]}}), cards, fx, {last: true});
+      expect(ids(at(-4))).toEqual(['act:Refugee Camps']);
+      expect(at(-4).vp).toBe(1);
+      expect(ids(at(-5))).toEqual([]);
+    });
+
+    it('names what an option lacks, and which cards the data cannot decide (canact.js)', () => {
+      const C = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/canact.js') as {
+        blockers: (o: unknown, have: unknown) => Array<string>; undecided: (e: unknown) => string};
+      const have = {stock: {megacredits: 5, steel: 1, titanium: 0, plants: 0, energy: 2, heat: 0}, production: {megacredits: 0, energy: 0}, steelValue: 2, here: 1, ownResources: {Floater: 1}, anyResources: {Animal: 0}};
+      expect(C.blockers({spend: {megacredits: 8, canUseSteel: true}, oceans: 1}, have)).toEqual(['needs 8 M€ (has 7)']); // Aquifer Pumping: 5 + 1 steel at 2
+      expect(C.blockers({spend: {energy: 3}, global: {oxygen: 1}}, have)).toEqual(['needs 3 energy (has 2)']);
+      expect(C.blockers({production: {energy: -1}, global: {venus: 1}}, have)).toEqual(['needs 1 energy production (has 0)']);
+      expect(C.blockers({spend: {resourcesHere: 2}, global: {venus: 1}}, have)).toEqual(['needs 2 resource(s) here (has 1)']);
+      expect(C.blockers({removeResources: {type: 'Animal', count: 1, source: 'all'}}, have)).toEqual(['needs 1 Animal to remove']); // Predators
+      expect(C.blockers({removeResources: {type: 'Floater', count: 1, source: 'self'}}, have)).toEqual([]); // Floater-Urbanism
+      expect(C.undecided(fx['Venus Magnetizer'])).toBe('');
+      expect(C.undecided(fx['Red Ships'])).toBe('action written by hand');
+      expect(C.undecided(fx['Water Splitting Plant'])).toBe('legality check written by hand');
+    });
+  });
+
   describe('milestones and awards', () => {
     const award = (orange: number, red: number, blue: number) => ({name: 'Banker', scores: [{color: 'orange', score: orange}, {color: 'red', score: red}, {color: 'blue', score: blue}]});
     const funded = {name: 'Miner', color: 'red', playerName: 'red', scores: []};
@@ -275,12 +341,85 @@ describe('the end-game conversion solver (skill script endgame.js)', () => {
       });
     }
 
+    /**
+     * Erratic Fusion Link, generation 11 (tests/fixtures/endgame/erratic-fusion-link-tourist.json, sources inside):
+     * `awards` said "FUND Tourist: lead of 1 over blue holds (1 needed)" at us 8, blue 7, black 3. Black had not
+     * passed; it placed four more tiles and finished 13 against our 10.
+     */
+    describe('awards in the last generation (Erratic Fusion Link, Tourist)', () => {
+      const F = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'fixtures/endgame/erratic-fusion-link-tourist.json'), 'utf8'));
+      const tourist = (v: View) => E.awardVp(v).find((a) => a.name === 'Tourist') as Award & {now: number; last: number; rivalVp: number; bound: string; safe: boolean};
+
+      it('does not fund at the recorded funding: waits for the last action', () => {
+        // By hand with the adjacency prior (P(d >= k): k=1 0.46, 2 0.29, 5 0.15, 6 0.15), neither rival bounded:
+        // us first or tied (1-0.29)(1-0.15) = 0.6035, alone (1-0.46)(1-0.15) = 0.459, second 0.29x0.85 + 0.15x0.71 = 0.353;
+        // us 5x0.6035 + 2x0.353 = 3.72, best rival 5x(0.3965 + 0.1445) + 2x0.459 = 3.62; 14 M€ at 11.5 M€/VP = 1.22 VP.
+        const a = tourist(F.funding);
+        expect(a).toMatchObject({verdict: 'wait', mine: 3.7, rivalVp: 3.6, now: -1.1, last: 0.3, safe: false});
+        expect(a.bound).toMatch(/^we lead black by 5, blue by 1; black can add at most 77 \(11 tile\(s\) x 6, each also 1 off ours/);
+        expect(E.solve(F.funding, new Map(), E.loadEffects()).plan.map((s) => s.id)).not.toContain('aw:Tourist');
+      });
+
+      it('at the seat\'s last action black leads 9 to 8: funding loses', () => {
+        const a = tourist(F.pass);
+        expect(a.now).toBeLessThan(-3);
+        expect(a.why).toMatch(/only if we lead then \(now behind black\)/);
+        expect(E.awardText(F.pass)).toMatch(/we trail black by 1/);
+      });
+
+      it('funds now when no rival can reach us', () => {
+        // Both rivals passed with no plants: neither can add to Tourist, so the lead of 1 is final.
+        const v = JSON.parse(JSON.stringify(F.funding));
+        v.game.passedPlayers = ['black', 'blue'];
+        for (const p of v.players) if (p.color !== 'orange') p.plants = 0;
+        const a = tourist(v);
+        expect(a).toMatchObject({verdict: 'fund', mine: 5, rivalVp: 2, safe: true});
+        expect(a.now).toBeCloseTo(3 - 14 / 11.5, 1);
+      });
+
+      it('a passed rival keeps only its final greeneries: 7 plants and 6 production make one, 6 at most on Tourist', () => {
+        const v = JSON.parse(JSON.stringify(F.funding));
+        v.game.passedPlayers = ['black'];
+        const black = v.players.find((p: {color: string}) => p.color === 'black');
+        black.plants = 7; black.plantProduction = 6;
+        expect(tourist(v).bound).toMatch(/black can add at most 7 \(1 tile\(s\) x 6, each also 1 off ours: 1 from plants, passed\)/);
+      });
+
+      it('reads stock awards as they will stand after the final production', () => {
+        // Thermalist counts heat; production turns energy into heat and adds heat production.
+        const v = view({game: {awards: [{name: 'Thermalist', scores: [{color: 'orange', score: 9}, {color: 'red', score: 4}, {color: 'blue', score: 0}]}], passedPlayers: ['red', 'blue']},
+          me: {megacredits: 30, heat: 9}, red: {heat: 4, energy: 3, heatProduction: 4}});
+        const a = E.awardVp(v)[0]!;
+        expect(a).toMatchObject({score: 9, lead: -2, verdict: 'never'}); // red: 4 + 3 + 4 = 11 against our 9
+        // Residual Optics Current, generation 10: Miner shown tied 5-5 ("NEVER: tied with blue"); orange held 2 steel
+        // and 3 titanium with +2 titanium production. With blue at 5 and no metal production: 7 against 5 after production.
+        const miner = view({game: {awards: [{name: 'Miner', scores: [{color: 'orange', score: 5}, {color: 'red', score: 5}, {color: 'blue', score: 0}]}], passedPlayers: ['red', 'blue']},
+          me: {megacredits: 30, steel: 2, titanium: 3, titaniumProduction: 2}, red: {titanium: 5}});
+        expect(E.awardVp(miner)[0]).toMatchObject({score: 7, lead: 2, mine: 5, rivalVp: 2, verdict: 'fund', safe: true});
+      });
+    });
+
     it('gives no second place in a two-player game', () => {
       expect(E.awardPlaces([{color: 'orange', score: 4}, {color: 'red', score: 9}], 'orange')).toEqual({mine: 0, rivals: {red: 5}});
     });
   });
 
   describe('the generation before last', () => {
+    it('counts the plants production makes by the end (Erratic Fusion Link, Kelp Farming in generation 10)', () => {
+      // The seat held Kelp Farming (17 M€, 1 VP, +3 plant production) through generation 10 of 11; endgame ranked it
+      // on its printed VP. 8 plants and 5 production (the snapshot at the start of generation 10): convert 8 now, then
+      // 2 productions of 5 make 10 plants, one greenery; with Kelp's +3 they make 16, two.
+      const fx = E.loadEffects();
+      const kelp = db({name: 'Kelp Farming', cost: 17, tags: ['plant'], requirements: [{oceans: 6}], victoryPoints: 1});
+      const v = view({game: {generation: 10, temperature: -4, oxygenLevel: 9, oceans: 6}, me: {megacredits: 17, plants: 8, plantProduction: 5, terraformRating: 44},
+        red: {plants: 0}, hand: [['Kelp Farming', 17]]});
+      expect(E.stage(v).stage).toBe('penultimate');
+      const r = E.solve(v, kelp, fx);
+      expect(ids(r)).toEqual(['conv:plants', 'card:Kelp Farming', 'final:greenery']);
+      expect(r.plan[2]!.what).toBe('by the end, from plants and heat with 2 productions: 2 greenery, 0 temperature step(s)');
+      expect(r.vp).toBe(7); // greenery now 1 VP + 1 TR, Kelp 1 VP, two greeneries later 2 VP + 2 TR (oxygen 10 to 12)
+    });
+
     it('says a production card does not pay back with one generation to go', () => {
       const effects = {'P Mine': plain('P Mine', 10, {production: {megacredits: 3}})};
       const r = E.lookahead(view({me: {megacredits: 10}, hand: [['P Mine', 10]]}), db({name: 'P Mine', cost: 10}), effects);

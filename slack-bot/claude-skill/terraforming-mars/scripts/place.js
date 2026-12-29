@@ -50,6 +50,8 @@ const isCity = (s) => CITY_TILES.has(s.tileType);
 const isOcean = (s) => OCEAN_TILES.has(s.tileType);
 const isGreenery = (s) => GREENERY_TILES.has(s.tileType);
 const isSpecial = (s) => s.tileType != null && !NOT_SPECIAL.has(s.tileType);
+// A drawn card in M€ (value.js WEIGHTS.card).
+const CARD_WORTH = 3.5;
 const onMars = (s) => s.spaceType !== 'colony' && !/^[cm]/.test(String(s.id));
 const LAND = new Set(['land', 'cove', 'deflection']);
 
@@ -460,6 +462,13 @@ function scoreSpaces(view, spaceIds, kind, opts = {}) {
     if (!s) return {id, score: 0, parts: [], note: 'unknown space', index};
     const adj = ctx.nbrs(s);
     const p = {kind, s, ctx, adj, mars: ctx.xy.has(s.id), y: ctx.xy.get(s.id)?.y ?? -1};
+    // A cathedral (St. Joseph of Cupertino Mission) is not a tile: no placement bonus, no ocean rebate, no award
+    // count. It is 1 VP wherever it goes; the city's owner may then pay 2 M€ to draw a card (StJosephOfCupertinoMission.ts).
+    if (kind === 'cathedral') {
+      const owner = s.color, option = Math.max(0, CARD_WORTH - 2);
+      const parts = owner === ctx.me ? [{what: 'our city: we may buy a card for 2 M€', value: option}] : owner ? [{what: `${owner}'s city: they may buy a card for 2 M€`, value: -option}] : [];
+      return {id, score: round(parts.reduce((t, x) => t + x.value, 0)), parts: parts.map((x) => ({what: x.what, value: round(x.value)})), note: `city of ${owner ?? 'nobody'}`, index};
+    }
     const parts = [
       ...(kind === 'city' ? cityParts(ctx, s, adj) : kind === 'greenery' ? greeneryParts(ctx, s, adj) :
         kind === 'ocean' ? oceanParts(ctx, s, adj) : otherParts(ctx, s, adj)),
@@ -511,6 +520,7 @@ function placeText(view, spaceIds, kind, opts = {}) {
 /** The tile kind a `space` prompt asks for, from its title. */
 function kindFromTitle(title) {
   const t = String(title ?? '').toLowerCase();
+  if (/st\. joseph|cathedral/.test(t)) return 'cathedral'; // "Select new space for St. Joseph of Cupertino Mission"
   if (/greenery/.test(t)) return 'greenery'; // also "space reserved for ocean to place greenery tile"
   if (/ocean/.test(t)) return 'ocean';
   if (/city|capital/.test(t)) return 'city';

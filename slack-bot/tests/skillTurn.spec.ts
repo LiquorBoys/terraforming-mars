@@ -295,6 +295,18 @@ describe('the plays of a generation (skill script turn.js)', () => {
       expect(T.worthPlayingNow(v, cards, undefined)).toEqual([]);
     });
 
+    it('offers a card action only with the production it gives up (Venus Magnetizer)', () => {
+      const db = new Map([['Venus Magnetizer', {name: 'Venus Magnetizer', type: 'active', cost: 7, tags: ['venus'], hasAction: true}]]);
+      const at = (energyProduction: number) => {
+        const v = view({megacredits: 0, hand: [], menu: false});
+        v.thisPlayer = {...v.thisPlayer, energyProduction, tableau: [{name: 'Venus Magnetizer'}]};
+        v.players[0] = v.thisPlayer;
+        return T.turn(v, db, undefined).plays.map((x) => x.id);
+      };
+      expect(at(0)).not.toContain('act:Venus Magnetizer');
+      expect(at(1)).toContain('act:Venus Magnetizer');
+    });
+
     it('plans a recorded position that is not the last generation, from cards in hand only', () => {
       const v = read('dense-plasma-source.json');
       const r = T.turn(v, cards, undefined);

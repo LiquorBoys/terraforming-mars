@@ -249,6 +249,50 @@ describe('value', () => {
     expect(V.valueAction('Sponsors', early())).toMatchObject({net: 0, note: 'no action', usable: false});
   });
 
+  it('calls an action usable only with the production it gives up (Erratic Fusion Link, Venus Magnetizer)', () => {
+    // Venus Magnetizer: -1 energy production for a Venus step. In the last generation the seat held it with 0
+    // energy production; the engine's canExecute refuses it (production may not go below 0).
+    const last = (energy: number) => ({...V.neutralContext({gensLeft: 0}), production: {megacredits: 15, steel: 0, titanium: 1, plants: 5, energy, heat: 2}});
+    expect(V.valueAction('Venus Magnetizer', last(0))).toMatchObject({usable: false, worth: false, note: 'cannot pay for it now'});
+    expect(V.valueAction('Venus Magnetizer', last(1))).toMatchObject({usable: true, worth: true});
+    // Refugee Camps: -1 M€ production for a camp; M€ production may go to -5 (StockBase.minMegacredits).
+    const camps = (megacredits: number) => V.valueAction('Refugee Camps', {...V.neutralContext({gensLeft: 0}), production: {megacredits, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0}});
+    expect(camps(-4).usable).toBe(true);
+    expect(camps(-5).usable).toBe(false);
+    // Hospitals spends a disease from any own card; Development Center 1 energy; Electro Catapult a plant or a steel.
+    const bare = {...V.neutralContext({gensLeft: 0}), stock: {megacredits: 0, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0}, cardResources: {}};
+    expect(V.valueAction('Development Center', bare).usable).toBe(false);
+    expect(V.valueAction('Development Center', {...bare, stock: {...bare.stock, energy: 1}}).usable).toBe(true);
+    expect(V.valueAction('Electro Catapult', bare).usable).toBe(false);
+    expect(V.valueAction('Electro Catapult', {...bare, stock: {...bare.stock, steel: 1}}).usable).toBe(true);
+  });
+
+  it('values Red Ships from the board: Erratic Fusion Link paid 0, 0, 0 and 1 M€ in generations 8 to 11', () => {
+    // 1 M€ per city or special tile next to an ocean (RedShips.ts). The boards at the start of generations 8-11
+    // (spectator snapshots) hold 0, 0, 0 and 1 such tiles; the rating used before expected 3.8 to 4 a use.
+    const boards = require_('./fixtures/endgame/erratic-fusion-link-boards.json') as Record<string, unknown>;
+    const at = (g: number) => V.valueAction('Red Ships', V.contextFromView(boards[`gen${g}`]));
+    expect([8, 9, 10, 11].map((g) => at(g).value)).toEqual([0, 0, 0, 1]);
+    expect(at(11)).toMatchObject({confidence: 'high', note: 'cities and special tiles next to an ocean: 1 now'});
+  });
+
+  it('values Red Ships without a board from the league average count', () => {
+    // tools/measure-lastgen.cjs: 3.69 with no generation after, 2.06 with two; a later use adds the growth of the
+    // average to the count now. Card with 2 phases left: 0.95 x 2.06 + 0.92 x (2.81 + 3.69) = 7.94.
+    near(V.valueAction('Red Ships', V.neutralContext({gensLeft: 0})).value, 3.7);
+    near(V.valueAction('Red Ships', V.neutralContext({gensLeft: 2})).value, 2.1);
+    near(V.valueCard('Red Ships', V.neutralContext({gensLeft: 2}), {buy: false}).value, 7.9);
+    // With the board showing 1 such tile and 2 generations to go: 0.95 x 1 + 0.92 x (1 + 0.75) + 0.92 x (1 + 1.63) = 4.98.
+    near(V.valueCard('Red Ships', {...V.neutralContext({gensLeft: 2}), board: {redShips: 1}}, {buy: false}).value, 4.98);
+  });
+
+  it('values Power Infrastructure by the energy held, and not at all without any', () => {
+    const last = {...V.neutralContext({gensLeft: 0}), stock: {megacredits: 0, steel: 0, titanium: 0, plants: 0, energy: 5, heat: 0}};
+    expect(V.valueAction('Power Infrastructure', last)).toMatchObject({usable: true, confidence: 'high'});
+    near(V.valueAction('Power Infrastructure', last).value, 5 * (1 - (V.unitValues(last, 0).energy as number)));
+    expect(V.valueAction('Power Infrastructure', {...last, stock: {...last.stock, energy: 0}}).usable).toBe(false);
+  });
+
   it('prices a two-step action by its cycle', () => {
     // Icy Impactors: 10 M€ for 2 asteroids, or 1 asteroid for an ocean (TR 9.837 + 4.5 bonus = 14.337 early).
     // An asteroid is worth (14.337 + 10) / (1 + 2) = 8.112, so either option nets 2 x 8.112 - 10 = 6.22 a use.
@@ -298,15 +342,15 @@ describe('value', () => {
     // Effect plus extra: city 15.651, -1 energy 7.222, -1 M€ production 4.649, extra 18, city and building tags 1.
     near(V.valueCard('Immigrant City', early()).value, 22.78);
     // A rating may give `v0`, the worth when played in the last generation; below 2 phases it is used instead of
-    // continuing the line from 5 through 2. Red Ships as re-rated: 12 at 2, 4 at 0, so 8 with one phase left;
-    // without v0 the line gives 12 - 3.5 x 1/3 = 10.83.
+    // continuing the line from 5 through 2. A rating of 12 at 2 and 4 at 0 gives 8 with one phase left; without v0
+    // the line gives 12 - 3.5 x 1/3 = 10.83. (Red Ships, which carried this rating, is now valued from the board.)
     const ships = {v8: 12, v5: 15.5, v2: 12, v0: 4, reason: 'pays per use'};
-    V.setOverrides({'Red Ships': ships});
-    const rated = (gensLeft: number) => V.valueCard('Red Ships', early(), {gensLeft, ignoreRequirements: true}).parts.find((p) => p.what === 'rated')!.value;
+    V.setOverrides({'Mars University': ships});
+    const rated = (gensLeft: number) => V.valueCard('Mars University', early(), {gensLeft, ignoreRequirements: true}).parts.find((p) => p.what === 'rated')!.value;
     near(rated(1), 8);
     near(rated(0), 4);
     near(rated(3.5), 13.75);
-    V.setOverrides({'Red Ships': {...ships, v0: undefined}});
+    V.setOverrides({'Mars University': {...ships, v0: undefined}});
     near(rated(1), 10.83);
     // A custom card with no entry is valued on what the data shows and marked low confidence.
     V.setOverrides({});
