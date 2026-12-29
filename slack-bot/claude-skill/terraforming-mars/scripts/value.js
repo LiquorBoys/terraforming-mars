@@ -1018,7 +1018,10 @@ function bestActionUse(card, ctx, j, flags, affordableOnly) {
     const parts = effectParts(rest, card, ctx, j, flags, self);
     const gain = parts.reduce((s, x) => s + x.value, 0);
     const cost = spend ? spendCost(spend, card, ctx, V, self) : 0;
-    if (!best || gain - cost > best.net) best = {parts, gain, cost, net: gain - cost, title, spend, production: rest.production};
+    if (!best || gain - cost > best.net) {
+      const selfAdd = (rest.addResources || []).filter((x) => x.to === 'self').reduce((s, x) => s + count(x.count, card, ctx, true), 0);
+      best = {parts, gain, cost, net: gain - cost, title, spend, production: rest.production, selfAdd, selfSpend: spend?.resourcesHere || 0};
+    }
   }
   return best;
 }
@@ -1421,6 +1424,47 @@ function expectedVp(card, ctx, j, flags) {
   return each * n / per;
 }
 
+/**
+ * VP the card itself is expected to hold at the end of the game, played by `ctx`'s player with `ctx.gensLeft`
+ * production phases left (or `opts.gensLeft`): {vp, basis, resources}.
+ *
+ * `basis` says where the figure comes from: 'printed' (a fixed number); 'count' (scored on tags, cities, colonies
+ * or adjacent tiles, estimated); 'resources' (1 VP per so many resources on the card: those it starts with, those
+ * its own action adds at the measured use rates, and the measured inflow from other cards and colonies, less the
+ * expected loss to rounding down; `resources` is that count); 'rated' (resources arrive by a hand-described
+ * trigger, so the model holds an M€ rating and no count: `vp` is undefined); 'special' (not modelled: undefined);
+ * 'none'. VP from tiles the card places and from TR are not the card's own and are not counted.
+ */
+function expectedPoints(name, ctx, opts = {}) {
+  const card = cardOf(name);
+  if (!card) return {vp: undefined, basis: 'special'};
+  if (opts.gensLeft !== undefined) ctx = {...ctx, gensLeft: opts.gensLeft};
+  const W = WEIGHTS, j = Math.max(0, ctx.gensLeft), vp = card.victoryPoints;
+  if (vp === null || vp === undefined) return {vp: 0, basis: 'none'};
+  if (typeof vp === 'number') return {vp, basis: 'printed'};
+  const rate = vpPerResource(card);
+  if (rate === undefined) {
+    const flags = {};
+    const n = expectedVp(card, ctx, j, flags);
+    return flags.unmodelled ? {vp: undefined, basis: 'special'} : {vp: round1(n), basis: 'count'};
+  }
+  let n = (card.onPlay?.addResources || []).filter((x) => x.to === 'self' || hostsOwn(card, x)).reduce((s, x) => s + count(x.count, card, ctx, false), 0);
+  if (!card.action) return {vp: undefined, basis: 'rated', resources: round1(n)};
+  const flags = {played: true}, full = Math.floor(j + 1 + 1e-9), paid = actionCostsResource(card) ? 'paid' : 'free';
+  for (let i = 0; i <= full; i++) {
+    const weight = i < full ? 1 : j + 1 - full;
+    if (weight <= 1e-9) continue;
+    const use = bestActionUse(card, ctx, i, flags);
+    if (!use || use.net <= 0) continue;
+    const happens = i >= j - 1e-9 ? W.actionUseFirstGen[paid] : W.actionUseLater[actionKind(card)][paid];
+    n += weight * happens * sustainable(use.spend, ctx, j, i) * (use.selfAdd - use.selfSpend);
+  }
+  const inflow = W.hostInflowPerGen[card.resourceType];
+  if (inflow) n += (inflow.feeders + (ctx.colonies === false ? 0 : inflow.colonies)) * (j + W.currentGenShare);
+  const per = vp.per ?? 1, each = vp.each ?? 1;
+  return {vp: round1(Math.max(0, each * (n / per - (per - 1) / (2 * per)))), basis: 'resources', resources: round1(n)};
+}
+
 // How long until the card's requirements hold: {delay (generations), prob, closed (reason), notes}.
 function requirementStatus(card, ctx) {
   const W = WEIGHTS;
@@ -1781,5 +1825,5 @@ function handLines(view, opts = {}) {
   });
 }
 
-module.exports = {WEIGHTS, MA_RULES, draftLines, handLines, playGaps: (name, ctx) => playGaps(cardOf(name), ctx), valueCard, valueAction, valueLine, contextFromView, neutralContext, makeContext, unitValues,
+module.exports = {WEIGHTS, MA_RULES, draftLines, handLines, playGaps: (name, ctx) => playGaps(cardOf(name), ctx), valueCard, valueAction, valueLine, expectedPoints, contextFromView, neutralContext, makeContext, unitValues,
   contextFor, gensLeftOf, estimateLastGen, setOverrides, FRIENDS_MODULES};

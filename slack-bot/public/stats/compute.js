@@ -104,6 +104,47 @@ export function disagreements(leagueCards, modelCards, minPlays = THIN_PLAYS) {
   };
 }
 
+/**
+ * Cards by the points they held at the end of the league's games, from the model file's league half (one entry
+ * per card with `league: {plays, vp, vpMax, gen, modelVp}`). Only cards played at least `minPlays` times count.
+ * `most` lists the cards that scored anything, most points a play first. `over` and `under` list the cards whose
+ * points differ from what the model expects for a neutral player at the same timings (`gap` = league minus
+ * model), widest first; cards with a fixed printed score never differ and are left out. `compared` is how many
+ * cards had both figures.
+ */
+export function cardPoints(modelCards, minPlays = 3) {
+  const rows = (modelCards ?? []).filter((c) => c.league && c.league.plays >= minPlays).map((c) => ({
+    name: c.name, plays: c.league.plays, vp: c.league.vp, best: c.league.vpMax, gen: c.league.gen, modelVp: c.league.modelVp ?? null,
+    gap: c.league.modelVp === null || c.league.modelVp === undefined || c.vpBasis === 'printed' || c.vpBasis === 'none' ? null : Math.round((c.league.vp - c.league.modelVp) * 10) / 10,
+  }));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const compared = rows.filter((r) => r.gap !== null);
+  return {
+    compared: compared.length,
+    most: rows.filter((r) => r.vp > 0).sort((a, b) => b.vp - a.vp || byName(a, b)),
+    over: compared.filter((r) => r.gap > 0).sort((a, b) => b.gap - a.gap || byName(a, b)),
+    under: compared.filter((r) => r.gap < 0).sort((a, b) => a.gap - b.gap || byName(a, b)),
+  };
+}
+
+/**
+ * Cards by what they returned in the league's games against what the model predicted at the moment each was
+ * played, in M€ (`league: {plays, real, pred, lowerBound}`), for cards played at least `minPlays` times. `gap` is
+ * realized minus predicted. `more` lists the cards that returned more, widest first; `less` the ones that
+ * returned less, leaving out cards whose realized figure is only a lower bound (hand-rated cards: the log
+ * cannot show everything they did).
+ */
+export function cardReturns(modelCards, minPlays = 3) {
+  const rows = (modelCards ?? []).filter((c) => c.league && c.league.plays >= minPlays && typeof c.league.real === 'number' && typeof c.league.pred === 'number')
+    .map((c) => ({name: c.name, plays: c.league.plays, real: c.league.real, pred: c.league.pred, lowerBound: !!c.league.lowerBound, gap: Math.round((c.league.real - c.league.pred) * 10) / 10}));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  return {
+    compared: rows.length,
+    more: rows.filter((r) => r.gap > 0).sort((a, b) => b.gap - a.gap || byName(a, b)),
+    less: rows.filter((r) => r.gap < 0 && !r.lowerBound).sort((a, b) => a.gap - b.gap || byName(a, b)),
+  };
+}
+
 export function computeLeague(games) {
   const sorted = [...games].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   const players = new Map();

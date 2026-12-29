@@ -73,6 +73,8 @@ slack-bot/
 ├── claude-skill/                # The Claude Code skill that plays the game
 ├── public/index.html            # Landing page at the root URL (also satisfies Vercel's default outputDirectory)
 ├── public/stats/                # League stats page: compute.js (every statistic), stats.js (drawing); reads games.json from the league data repository
+│                                #   card-values.json (the Cards tab) is generated: `node tools/export-card-values.cjs --ledger <ledger.jsonl>`;
+│                                #   tests/cardValues.spec.ts fails when it no longer matches the valuation model
 ├── src/
 │   ├── app.ts                   # Bolt App + Vercel receiver (lazy init)
 │   ├── claude.ts                # "Claude plays" seat: env config, marker line, command

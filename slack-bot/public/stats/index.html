@@ -81,6 +81,27 @@
   .tabs button { font: inherit; color: var(--text-secondary); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; margin-bottom: -1px; cursor: pointer; }
   .tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--series-1); font-weight: 600; }
   .tabs button:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
+  .seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; }
+  .seg button { font: inherit; color: var(--text-secondary); background: none; border: 0; padding: 6px 12px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--axis); }
+  .seg button[aria-pressed="true"] { color: var(--text-primary); background: var(--track); font-weight: 600; }
+  .seg button:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
+  button.link { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  button.link:hover { text-decoration: underline; }
+  button.link:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  button.link[aria-expanded="true"] { font-weight: 600; }
+  tr.detail > td { background: var(--page); padding: 4px 14px 14px; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px 28px; color: var(--text-primary); }
+  .detail-grid > div { min-width: 0; }
+  /* The table may be wider than the screen; an opened card stays as wide as what is visible and does not scroll away. */
+  .cards-scroll { container-type: inline-size; }
+  .cards-scroll .detail-grid { position: sticky; left: 0; width: calc(100cqw - 28px); box-sizing: border-box; }
+  .detail-grid h3 { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin: 12px 0 6px; }
+  .detail-grid p { margin: 0 0 6px; }
+  .detail-grid table { width: 100%; }
+  .detail-grid td, .detail-grid th { padding: 3px 0 3px 12px; font-size: 12.5px; }
+  .detail-grid td:first-child, .detail-grid th:first-child { padding-left: 0; white-space: normal; }
+  .detail-grid tr.sum td { font-weight: 600; border-top: 1px solid var(--axis); }
 </style>
 </head>
 <body class="viz-root">

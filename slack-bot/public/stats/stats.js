@@ -1,7 +1,7 @@
 // Draws the league page. All numbers come from compute.js; this file only lays them out.
 // Names and game titles are other people's text, so they only ever reach the page through
 // textContent, never as HTML.
-import {computeLeague, disagreements, START_RATING} from './compute.js';
+import {cardPoints, cardReturns, computeLeague, disagreements, START_RATING} from './compute.js';
 
 const DATA_URL = 'https://raw.githubusercontent.com/LiquorBoys/tm-league/main/games.json';
 // ?data=some-file.json loads a file that sits next to this page instead (for previews).
@@ -171,9 +171,28 @@ function corporationsCard(league) {
       el('tbody', {}, rows))));
 }
 
+// What each part of a card's worth stands for (the valuation model's own part names).
+const PART_LABEL = {
+  'prod': 'production', 'VP': 'points', 'TR': 'terraform rating', 'res': 'resources', 'M€': 'M€', 'cards': 'cards drawn', 'tiles': 'tiles placed',
+  'tags': 'tags (milestones, awards, requirements, triggers)', 'action': 'its action, used every generation', 'discount': 'discounts on later cards',
+  'rated': 'hand rating (effects the model cannot compute)', 'inflow': 'resources other cards and colonies send it', 'attack': 'taken from rivals',
+  'colony': 'colonies', 'metal': 'steel or titanium made worth more', 'pay': 'paid partly in steel or titanium', 'spend': 'what it spends',
+  'cost deferred': 'wait for its requirement', 'M&A': 'milestones and awards',
+};
+const POINTS_BASIS = {
+  printed: 'a fixed score printed on the card',
+  count: 'counted on the tags, cities, colonies or tiles a player with nothing special in play is expected to end with',
+  resources: 'the resources the card starts with, those its own action adds at the rate this league uses such actions, and what other cards and colonies usually send it',
+  rated: 'the model holds a hand rating in M€ for this card, not a count of points',
+  special: 'not modelled',
+};
+const CARD_VIEWS = {worth: 'Worth', points: 'Points', games: 'In our games'};
+
 /**
- * The cards tab: what a valuation model thinks each card is worth, beside what this league's own games say.
- * The model's file is optional (card-values.json next to this page); without it only the league columns show.
+ * The cards tab: what a valuation model thinks each card is worth and will score, beside what this league's own
+ * games say. Three views of one table (worth, points, what happened in our games); a row opens to everything
+ * held about that card. The model's file is optional (card-values.json next to this page); without it only the
+ * league columns show.
  */
 function cardsView(league, model) {
   const played = new Map(league.cards.map((c) => [c.name, c]));
@@ -181,62 +200,158 @@ function cardsView(league, model) {
   const modelOf = new Map((model?.cards ?? []).map((c) => [c.name, c]));
   const rows = [...names].map((name) => ({name, m: modelOf.get(name), l: played.get(name)}));
   const stages = model ? Object.keys(model.contexts ?? {}) : [];
-  const cols = [
-    {key: 'name', label: 'Card', get: (r) => r.name, text: (r) => r.name},
-    ...(model ? [{key: 'cost', label: 'Cost', num: true, get: (r) => r.m?.cost ?? -1, text: (r) => (r.m?.cost ?? '')}] : []),
-    ...stages.map((s) => ({key: s, label: `Net, ${s}`, num: true, get: (r) => r.m?.[s]?.net ?? -999, text: (r) => (r.m?.[s] ? signed(Math.round(r.m[s].net)) : '')})),
-    ...(model ? [{key: 'conf', label: 'Confidence', get: (r) => r.m?.confidence ?? '', text: (r) => r.m?.confidence ?? ''}] : []),
-    {key: 'plays', label: 'Plays', num: true, get: (r) => r.l?.plays ?? 0, text: (r) => (r.l ? r.l.plays : '')},
-    {key: 'wins', label: 'Wins', num: true, get: (r) => r.l?.wins ?? 0, text: (r) => (r.l ? r.l.wins : '')},
-    {key: 'score', label: 'Against expectation', num: true, get: (r) => r.l?.score ?? -9, text: (r) => (r.l ? signed(r.l.score, 2) : '')},
-  ];
-  let sortKey = 'plays', dir = -1, query = '';
-  const tbody = el('tbody'), count = el('span', {class: 'muted'});
+  const short = {early: 'early', middle: 'mid', late: 'late'};
+  const has = (x) => x !== null && x !== undefined;
+  // Rounded before the sign is chosen, so a gap of -0.3 reads "±0" and not "−0".
+  const plusMinus = (x, digits = 0) => signed(Number(x.toFixed(digits)), digits);
+  const num = (get, digits = 0, sign = false) => ({num: true, get: (r) => get(r) ?? -9999, text: (r) => (has(get(r)) ? (sign ? plusMinus(get(r), digits) : fmt(get(r), digits)) : '')});
+  const name = {key: 'name', label: 'Card', get: (r) => r.name};
+  const plays = {key: 'plays', label: 'Plays', title: 'Times the card was in a tableau at the end of a recorded game', ...num((r) => r.l?.plays)};
+  const columns = {
+    worth: [name,
+      ...(model ? [{key: 'cost', label: 'Cost', ...num((r) => r.m?.cost)}] : []),
+      ...stages.map((s) => ({key: s, label: `Net, ${short[s] ?? s}`, title: `Worth minus the cost to buy and play it, ${model.contexts[s]}`, ...num((r) => r.m?.[s]?.net, 0, true)})),
+      ...(model ? [{key: 'conf', label: 'Confidence', get: (r) => r.m?.confidence ?? '', text: (r) => r.m?.confidence ?? ''}] : []),
+      plays],
+    points: [name,
+      {key: 'form', label: 'Scores', get: (r) => r.m?.vpForm ?? '', text: (r) => r.m?.vpForm ?? ''},
+      ...stages.map((s) => ({key: 'vp' + s, label: `Model, ${short[s] ?? s}`, title: `Points the model expects the card to hold at the end, played ${model.contexts[s]}`, ...num((r) => r.m?.[s]?.vp, 1)})),
+      {key: 'lvp', label: 'Ours, per play', title: 'Points the card held at the end of our games, on average', ...num((r) => r.m?.league?.vp, 1)},
+      {key: 'lmax', label: 'Best', ...num((r) => r.m?.league?.vpMax)},
+      {key: 'lmodel', label: 'Model, same timing', title: 'Points the model expects for a player with nothing special in play, at the generations we played it', ...num((r) => r.m?.league?.modelVp, 1)},
+      {key: 'lgen', label: 'Played in gen', title: 'Average generation in which we played it', ...num((r) => r.m?.league?.gen, 1)},
+      {key: 'ln', label: 'Plays', title: 'Plays in the games the points were read from', ...num((r) => r.m?.league?.plays)}],
+    games: [name, plays,
+      {key: 'wins', label: 'Wins', ...num((r) => r.l?.wins)},
+      {key: 'score', label: 'Against expectation', title: 'How much better than their rating predicted the people who had the card in play finished', ...num((r) => r.l?.score, 2, true)},
+      {key: 'paid', label: 'Paid', title: 'M€ paid to play it, steel at 2 and titanium at 3, on average', ...num((r) => r.m?.league?.paid)},
+      {key: 'pred', label: 'Predicted', title: 'M€ the model said it was worth at the moment each was played', ...num((r) => r.m?.league?.pred)},
+      {key: 'real', label: 'Returned', title: 'M€ it turned out to be worth by the end of the game, at the same prices', ...num((r) => r.m?.league?.real)},
+      {key: 'gap', label: 'Gap', title: 'Returned minus predicted', ...num((r) => (has(r.m?.league?.real) && has(r.m?.league?.pred) ? r.m.league.real - r.m.league.pred : null), 0, true)},
+      {key: 'used', label: 'Action used', title: 'Share of the later generations in which its action was used', num: true, get: (r) => r.m?.league?.used ?? -1, text: (r) => (has(r.m?.league?.used) ? `${Math.round(r.m.league.used * 100)}%` : '')}],
+  };
+  const firstSort = {worth: 'plays', points: 'lvp', games: 'plays'};
+  const fromHash = () => (location.hash === '#cards-points' ? 'points' : location.hash === '#cards-games' ? 'games' : 'worth');
+  let view = model ? fromHash() : 'games', sortKey = firstSort[view], dir = -1, query = '';
+  const open = new Set();
+  const thead = el('thead'), tbody = el('tbody'), count = el('span', {class: 'muted'}), lists = el('div'), about = el('p', {class: 'sub'});
+
+  /** Everything held about one card, as the cell that opens under its row. */
+  const detail = (r, span) => {
+    const m = r.m, lg = m?.league, blocks = [];
+    if (m) {
+      const facts = [m.type, `cost ${m.cost}`, ...(m.tags?.length ? [m.tags.join(', ')] : []), ...(m.vpForm ? [`scores ${m.vpForm}`] : [])].join(' · ');
+      blocks.push(el('div', {}, el('h3', {text: 'The card'}), el('p', {class: 'muted', text: facts}),
+        ...String(m.text || '').split(' | ').filter(Boolean).map((t) => el('p', {text: t})),
+        ...(m.note ? [el('p', {class: 'muted', text: `Model's note: ${m.note}`})] : [])));
+      const keys = [...new Set(stages.flatMap((s) => Object.keys(m[s]?.parts ?? {})))]
+        .sort((a, b) => Math.max(...stages.map((s) => Math.abs(m[s].parts[b] ?? 0))) - Math.max(...stages.map((s) => Math.abs(m[s].parts[a] ?? 0))));
+      const line = (label, get, cls) => el('tr', {class: cls}, el('td', {text: label}), ...stages.map((s) => el('td', {class: 'num', text: get(s)})));
+      const pts = stages.some((s) => has(m[s].vp));
+      blocks.push(el('div', {}, el('h3', {text: 'What the model counts, in M€'}),
+        el('p', {class: 'muted', text: stages.map((s) => `${short[s] ?? s}: ${model.contexts[s]}`).join('; ') + '.'}),
+        el('table', {},
+          el('thead', {}, el('tr', {}, el('th', {text: ''}), ...stages.map((s) => el('th', {class: 'num', text: short[s] ?? s, title: model.contexts[s]})))),
+          el('tbody', {},
+            ...keys.map((k) => line(PART_LABEL[k] ?? k, (s) => (has(m[s].parts[k]) ? plusMinus(m[s].parts[k], 1) : ''))),
+            line('worth', (s) => fmt(m[s].value, 1), 'sum'),
+            line('cost to buy and play', (s) => fmt(m[s].value - m[s].net, 1)),
+            line('net', (s) => plusMinus(m[s].net, 1), 'sum'),
+            ...(pts ? [line('points it expects', (s) => (has(m[s].vp) ? fmt(m[s].vp, 1) : ''))] : []))),
+        ...(m.vpBasis && POINTS_BASIS[m.vpBasis] && m.vpForm ? [el('p', {class: 'muted', text: `Points: ${POINTS_BASIS[m.vpBasis]}.`})] : [])));
+    }
+    const ours = [];
+    if (r.l) ours.push(`In a tableau at the end of ${r.l.plays} recorded ${r.l.plays === 1 ? 'game' : 'games'}, held by ${r.l.people} ${r.l.people === 1 ? 'person' : 'people'}; ${r.l.wins} ${r.l.wins === 1 ? 'win' : 'wins'}, average finish ${fmt(r.l.avgRank, 1)}, ${signed(r.l.score, 2)} against expectation.`);
+    if (lg) {
+      ours.push(`Played in generation ${fmt(lg.gen, 1)} on average${has(lg.paid) ? `, for ${fmt(lg.paid)} M€` : ''}.`);
+      if (m.vpForm) ours.push(`Held ${fmt(lg.vp, 1)} points at the end on average, ${lg.vpMax} at best${has(lg.modelVp) && m.vpBasis !== 'printed' ? `; the model expects ${fmt(lg.modelVp, 1)} at those timings for a player with nothing special in play` : ''}.`);
+      if (has(lg.real) && has(lg.pred)) ours.push(`Returned ${fmt(lg.real)} M€ against ${fmt(lg.pred)} predicted when it was played${lg.lowerBound ? ' (a lower bound: the game log cannot show everything this card did)' : ''}.`);
+      if (has(lg.used)) ours.push(`Its action was used in ${Math.round(lg.used * 100)}% of the later generations.`);
+    }
+    blocks.push(el('div', {}, el('h3', {text: 'In our games'}), ...(ours.length ? ours.map((t) => el('p', {text: t})) : [el('p', {class: 'muted', text: 'Not played in a recorded game yet.'})])));
+    return el('tr', {class: 'detail'}, el('td', {colspan: span}, el('div', {class: 'detail-grid'}, ...blocks)));
+  };
+
   const draw = () => {
-    const col = cols.find((c) => c.key === sortKey);
+    const cols = columns[view], col = cols.find((c) => c.key === sortKey) ?? cols[0];
     const q = query.trim().toLowerCase();
     const shown = rows.filter((r) => !q || r.name.toLowerCase().includes(q))
       .sort((a, b) => { const x = col.get(a), y = col.get(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir || a.name.localeCompare(b.name); });
     count.textContent = `${shown.length} of ${rows.length} cards`;
-    tbody.replaceChildren(...shown.slice(0, 400).map((r) => {
-      const tr = el('tr', {class: r.l?.thin || !r.l ? 'thin' : undefined}, ...cols.map((c) => el('td', {class: c.num ? 'num' : undefined, text: c.text(r)})));
-      if (r.m?.note || r.l) {
-        withTip(tr.firstChild, r.name, [
-          ...(r.m ? stages.map((s) => ({value: `${Math.round(r.m[s].value)} M€`, label: `worth, ${s}`})) : []),
-          ...(r.m?.note ? [{value: '', label: r.m.note}] : []),
-          ...(r.l ? [{value: `${r.l.plays}`, label: `${r.l.plays === 1 ? 'play' : 'plays'} by ${r.l.people} ${r.l.people === 1 ? 'person' : 'people'}, average finish ${fmt(r.l.avgRank, 1)}`}] : []),
-        ]);
-      }
-      return tr;
+    thead.replaceChildren(el('tr', {}, ...cols.map((c) => {
+      const th = el('th', {class: c.num ? 'num' : undefined, text: c.label + (c.key === col.key ? (dir < 0 ? ' ↓' : ' ↑') : ''), title: c.title, tabindex: 0, style: 'cursor:pointer'});
+      const pick = () => { if (sortKey === c.key) dir = -dir; else { sortKey = c.key; dir = c.key === 'name' || c.key === 'form' ? 1 : -1; } draw(); };
+      th.addEventListener('click', pick); th.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(); });
+      return th;
+    })));
+    tbody.replaceChildren(...shown.flatMap((r) => {
+      const toggle = el('button', {type: 'button', class: 'link', 'aria-expanded': String(open.has(r.name)), text: r.name});
+      toggle.addEventListener('click', () => { if (open.has(r.name)) open.delete(r.name); else open.add(r.name); draw(); });
+      const tr = el('tr', {class: r.l?.thin || !r.l ? 'thin' : undefined}, el('td', {}, toggle), ...cols.slice(1).map((c) => el('td', {class: c.num ? 'num' : undefined, text: c.text(r)})));
+      return open.has(r.name) ? [tr, detail(r, cols.length)] : [tr];
     }));
   };
-  const head = el('tr', {}, ...cols.map((c) => {
-    const th = el('th', {class: c.num ? 'num' : undefined, text: c.label, tabindex: 0, style: 'cursor:pointer'});
-    const pick = () => { if (sortKey === c.key) dir = -dir; else { sortKey = c.key; dir = c.key === 'name' ? 1 : -1; } draw(); };
-    th.addEventListener('click', pick); th.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(); });
-    return th;
-  }));
+
+  const item = (r, figure, detailRows) => ({name: r.name, value: Math.abs(r.value), figure, detail: detailRows});
+  const drawLists = () => {
+    if (!model) { lists.replaceChildren(); return; }
+    if (view === 'points') {
+      const p = cardPoints(model.cards);
+      const row = (r, value) => item({name: r.name, value}, has(r.modelVp) ? `${fmt(r.vp, 1)} · ${fmt(r.modelVp, 1)}` : fmt(r.vp, 1),
+        [{value: fmt(r.vp, 1), label: `points a play in our games (best ${r.best})`}, ...(has(r.modelVp) ? [{value: fmt(r.modelVp, 1), label: 'the model, at the same timings'}] : []), {value: `${r.plays}`, label: `plays, in generation ${fmt(r.gen, 1)} on average`}]);
+      const sub = `Of the ${p.compared} cards with a score that varies, played at least three times. Figures: our points a play, then the model's at the same timings.`;
+      lists.replaceChildren(el('div', {class: 'lists'},
+        rankedList('Most points a play', 'Points the card itself held at the end of our games, on average, for cards played at least three times.', p.most.map((r) => row(r, r.vp))),
+        rankedList('Scored more than the model expects', sub, p.over.map((r) => row(r, r.gap))),
+        rankedList('Scored less than the model expects', sub, p.under.map((r) => row(r, r.gap)))));
+    } else if (view === 'games') {
+      const g = cardReturns(model.cards);
+      const row = (r) => item({name: r.name, value: r.gap}, `${fmt(r.real)} · ${fmt(r.pred)}`,
+        [{value: `${fmt(r.real)} M€`, label: r.lowerBound ? 'returned, at least' : 'returned'}, {value: `${fmt(r.pred)} M€`, label: 'predicted when played'}, {value: `${r.plays}`, label: 'plays'}]);
+      const sub = `Of the ${g.compared} cards played at least three times. Figures: M€ returned, then M€ predicted at the moment of play.`;
+      lists.replaceChildren(el('div', {class: 'lists'},
+        rankedList('Returned more than the model predicted', sub, g.more.map(row)),
+        rankedList('Returned less than the model predicted', sub + ' Hand-rated cards are left out here: the log cannot show everything they did.', g.less.map(row))));
+    } else {
+      // Where the model and the table part company: each is a lesson for one of them.
+      const d = disagreements(league.cards, model.cards);
+      const row = (r) => ({name: r.name, value: Math.abs(r.gap), figure: `${signed(Math.round(r.net))} M€ · ${signed(r.score, 2)}`,
+        detail: [{value: `${signed(Math.round(r.net))} M€`, label: 'model, mid-game net'}, {value: signed(r.score, 2), label: 'league, against expectation'}, {value: `${r.plays}`, label: 'plays'}]});
+      const sub = `Of the ${d.compared} cards played at least five times. Figures: the model's mid-game net, then the league's against-expectation score.`;
+      lists.replaceChildren(el('div', {class: 'lists'},
+        rankedList('The model rates these higher than the table plays them', sub, d.modelHigher.map(row)),
+        rankedList('The table does better with these than the model expects', sub, d.leagueHigher.map(row))));
+    }
+  };
+  const ledger = model?.league ? `${model.league.games} games through ${day(model.league.lastGame)}` : 'no games yet';
+  const texts = {
+    worth: () => `Net is what a card is worth in M€ minus what it costs to buy and play, for a player with nothing special in play, at three points in a game. It is a model's estimate (${model.generated ? 'generated ' + day(model.generated) : 'undated'}), not a ranking anyone agreed on. Select a card for the parts the figure is made of.`,
+    points: () => `Points the card itself holds at the end: what the model expects at three points in a game, and what the card held in our games (${ledger}). Points from tiles a card places and from terraform rating are not the card's own and are not counted. The model's figure is for a player with nothing else in play, so a table that feeds its animal and floater cards will beat it.`,
+    games: () => (model ?
+      `What happened when we played each card (${ledger}): what was paid, what the model said the card was worth at that moment, and what it returned by the end at the same prices. "Against expectation" is how much better than their rating predicted the people who had the card in play finished; with this few games it mostly says who likes which card.` :
+      'The model\'s valuations are not published yet. Plays, wins and "against expectation" are from this league\'s games: how much better than their rating predicted the people who had the card in play finished. With this few games it mostly says who likes which card.'),
+  };
+  const seg = el('div', {class: 'seg', role: 'group', 'aria-label': 'What to show for each card'});
+  const pick = (v) => {
+    view = v; sortKey = firstSort[v]; dir = -1;
+    for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.view === v));
+    about.textContent = texts[v]();
+    drawLists(); draw();
+  };
+  for (const [key, label] of Object.entries(CARD_VIEWS)) {
+    if (!model && key !== 'games') continue;
+    const b = el('button', {type: 'button', text: label, 'data-view': key});
+    b.addEventListener('click', () => { history.replaceState(null, '', key === 'worth' ? '#cards' : `#cards-${key}`); pick(key); });
+    seg.append(b);
+  }
   const search = el('input', {type: 'search', placeholder: 'Find a card', 'aria-label': 'Find a card', style: 'font:inherit;padding:6px 10px;border:1px solid var(--axis);border-radius:8px;background:var(--surface-1);color:inherit;min-width:220px'});
   search.addEventListener('input', () => { query = search.value; draw(); });
-  draw();
-  const about = model ?
-    `Net is what a card is worth in M€ minus what it costs to buy and play, for a player with nothing special in play, at three points in a game. It is a model's estimate (${model.generated ? 'generated ' + day(model.generated) : 'undated'}), not a ranking anyone agreed on. Plays, wins and "against expectation" are from this league's games: how much better than their rating predicted the people who had the card in play finished.` :
-    'The model\'s valuations are not published yet. Plays, wins and "against expectation" are from this league\'s games: how much better than their rating predicted the people who had the card in play finished. With this few games it mostly says who likes which card.';
+  pick(view);
   const table = el('section', {class: 'card'},
-    el('h2', {text: 'Cards'}), el('p', {class: 'sub', text: about}),
-    el('div', {style: 'display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap'}, search, count),
-    el('div', {class: 'scroll'}, el('table', {}, el('thead', {}, head), tbody)));
-  if (!model) return el('div', {}, table);
-  // Where the model and the table part company: each is a lesson for one of them.
-  const d = disagreements(league.cards, model.cards);
-  const item = (r) => ({name: r.name, value: Math.abs(r.gap), figure: `${signed(Math.round(r.net))} M€ · ${signed(r.score, 2)}`,
-    detail: [{value: `${signed(Math.round(r.net))} M€`, label: 'model, mid-game net'}, {value: signed(r.score, 2), label: 'league, against expectation'}, {value: `${r.plays}`, label: 'plays'}]});
-  const sub = `Of the ${d.compared} cards played at least five times. Figures: the model's mid-game net, then the league's against-expectation score.`;
-  return el('div', {},
-    el('div', {class: 'lists'},
-      rankedList('The model rates these higher than the table plays them', sub, d.modelHigher.map(item)),
-      rankedList('The table does better with these than the model expects', sub, d.leagueHigher.map(item))),
-    table);
+    el('h2', {text: 'Cards'}), about,
+    el('div', {style: 'display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap'}, seg, search, count),
+    el('div', {class: 'scroll cards-scroll'}, el('table', {class: 'cards'}, thead, tbody)));
+  return el('div', {}, lists, table);
 }
 
 /** A ranked list: a name, a bar and a figure per row, bars on one baseline, one hue. */
@@ -350,6 +465,6 @@ async function main() {
     bar.append(b);
   }
   app.replaceChildren(bar, leagueView, cardView);
-  show(location.hash === '#cards' ? 'cards' : 'league');
+  show(location.hash.startsWith('#cards') ? 'cards' : 'league');
 }
 main();

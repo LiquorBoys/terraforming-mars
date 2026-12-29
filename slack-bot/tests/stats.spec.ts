@@ -17,6 +17,9 @@ const load = async () => {
     disagreements: (league: Array<{name: string; plays: number; score: number}>, model: Array<{name: string; middle?: {net: number}}>, minPlays?: number) =>
       {compared: number; modelHigher: Array<{name: string; gap: number}>; leagueHigher: Array<{name: string; gap: number}>};
     rateGame: (players: Array<Player>, ratingOf: (key: string) => number) => Array<{key: string; delta: number; surprise: number}>;
+    cardPoints: (model: Array<Record<string, unknown>>, minPlays?: number) => {compared: number; most: Array<{name: string; vp: number}>;
+      over: Array<{name: string; gap: number}>; under: Array<{name: string; gap: number}>};
+    cardReturns: (model: Array<Record<string, unknown>>, minPlays?: number) => {compared: number; more: Array<{name: string; gap: number}>; less: Array<{name: string; gap: number}>};
   };
 };
 
@@ -115,6 +118,43 @@ describe('model against league', () => {
     expect(d.compared).toBe(3);
     expect(d.modelHigher).toMatchObject([{name: 'A', gap: 1}]);
     expect(d.leagueHigher).toMatchObject([{name: 'C', gap: -1}]);
+  });
+});
+
+describe('points and returns in our games', () => {
+  const card = (name: string, vpBasis: string, league: Record<string, unknown>) => ({name, vpBasis, league: {plays: 4, vpMax: 9, gen: 5, ...league}});
+
+  it('lists the cards that scored most, and where the score parts from the model, leaving fixed scores out', async () => {
+    const {cardPoints} = await load();
+    const d = cardPoints([
+      card('Host', 'resources', {vp: 6.2, modelVp: 4}),
+      card('Tags', 'count', {vp: 2.5, modelVp: 3.1}),
+      card('Printed', 'printed', {vp: 2, modelVp: 2}),
+      card('Rated', 'rated', {vp: 8, modelVp: null}),
+      card('No points', 'none', {vp: 0, modelVp: 0}),
+      card('Thin', 'resources', {vp: 20, modelVp: 1, plays: 2}),
+      {name: 'Never played', vpBasis: 'resources'},
+    ]);
+    // Rated has no count to compare and Printed cannot differ: only Host and Tags are compared.
+    expect(d.compared).toBe(2);
+    expect(d.most.map((r) => r.name)).toEqual(['Rated', 'Host', 'Tags', 'Printed']);
+    expect(d.over).toMatchObject([{name: 'Host', gap: 2.2}]);
+    expect(d.under).toMatchObject([{name: 'Tags', gap: -0.6}]);
+  });
+
+  it('lists what returned more and less than predicted, and never calls a lower bound a shortfall', async () => {
+    const {cardReturns} = await load();
+    const d = cardReturns([
+      card('Engine', 'none', {real: 44.8, pred: 23.3}),
+      card('Dud', 'none', {real: 8.8, pred: 26.4}),
+      card('Bounded', 'none', {real: 5, pred: 18, lowerBound: true}),
+      card('Bounded and over', 'none', {real: 30, pred: 18, lowerBound: true}),
+      card('No figures', 'none', {real: null, pred: null}),
+      card('Thin', 'none', {real: 90, pred: 1, plays: 1}),
+    ]);
+    expect(d.compared).toBe(4);
+    expect(d.more).toMatchObject([{name: 'Engine', gap: 21.5}, {name: 'Bounded and over', gap: 12}]);
+    expect(d.less).toMatchObject([{name: 'Dud', gap: -17.6}]);
   });
 });
 
