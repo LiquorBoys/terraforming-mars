@@ -7,7 +7,8 @@ import {describe, expect, it} from 'vitest';
 // from the valuation model (scripts/value.js) and the realized-value ledger of the league's games.
 type Points = {vp: number | undefined; basis: string; resources?: number};
 type LedgerRow = Record<string, unknown>;
-type Out = {cards: Array<Record<string, any>>; league?: {games: number; plays: number}};
+type Unit = {group: string; key: string; label: string; sp?: {name: string; price: number}; early: number; middle: number; late: number; end: number};
+type Out = {cards: Array<Record<string, any>>; league?: {games: number; plays: number}; units?: {stages: Record<string, string>; rows: Array<Unit>; assumptions: Array<string>}};
 const require = createRequire(import.meta.url);
 const V = require('../claude-skill/terraforming-mars/scripts/value.js') as {
   expectedPoints: (name: string, ctx: unknown, opts?: {gensLeft?: number}) => Points; neutralContext: (x: Record<string, number>) => unknown; WEIGHTS: Record<string, any>};
@@ -79,11 +80,33 @@ describe('card values for the stats page (value.js expectedPoints, tools/export-
     expect(league['Mars University']).toMatchObject({plays: 1, vp: 1, paid: 8, real: 15, pred: 18, lowerBound: true, used: null});
   });
 
+  it('publishes what the model pays for things that are not cards, a point first', () => {
+    const units = X.build().units!;
+    const row = (key: string) => units.rows.find((r) => r.key === key)!;
+    expect(Object.keys(units.stages)).toEqual(['early', 'middle', 'late', 'end']);
+    // A point is 12 M€ in the last two generations and discounted 15% a generation before that: 12 / 1.15^5.5
+    // with 7.5 phases left, 12 / 1.15^2.5 with 4.5.
+    expect(row('vp')).toMatchObject({group: 'Points and the board', early: 5.6, middle: 8.5, late: 12, end: 12});
+    expect(units.rows.map((r) => r.key).indexOf('vp')).toBe(0);
+    // A rating step is a point and 1 M€ a generation: nothing but the point once no production phase is left.
+    expect(row('tr')).toMatchObject({end: 12, sp: {name: 'asteroid', price: 14}});
+    expect(row('megacreditsProd')).toMatchObject({late: 2, end: 0});
+    // Steel and titanium in hand at 80% and 90% of face value, whenever.
+    expect(row('steel')).toMatchObject({early: 1.6, end: 1.6});
+    expect(row('titanium')).toMatchObject({early: 2.7, end: 2.7});
+    // Energy production is worth more while it is short of a trade fee, and the same once the game is nearly over.
+    expect(row('energyProd').early).toBeGreaterThan(row('energyProdPlain').early);
+    expect(row('energyProd').late).toBe(row('energyProdPlain').late);
+    expect(units.rows.filter((r) => r.sp).map((r) => `${r.key} ${r.sp!.price}`)).toEqual(['tr 14', 'greenery 23', 'ocean 18', 'city 25', 'colony 17', 'energyProd 11']);
+    expect(units.assumptions.join(' ')).toContain('priced at 12 M€ at the end');
+  });
+
   it('is published with the numbers the model gives now (run node tools/export-card-values.cjs if this fails)', () => {
     const published = JSON.parse(fs.readFileSync(X.FILE, 'utf8')) as Out;
     const fresh = X.build(undefined, published);
     expect(fresh.cards.length).toBeGreaterThan(400);
     expect(X.modelHalf(published)).toBe(X.modelHalf(fresh));
+    expect(published.units?.rows.length).toBe(fresh.units?.rows.length);
     // Regenerating without a ledger keeps the league half that is there.
     expect(fresh.league).toEqual(published.league);
     expect(fresh.cards.filter((c) => c.league).length).toBe(published.cards.filter((c) => c.league).length);

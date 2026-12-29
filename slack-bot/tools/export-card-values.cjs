@@ -26,9 +26,52 @@ const STAGES = {
   middle: {label: 'generation 5', ctx: () => V.neutralContext({generation: 5})},
   late: {label: 'two generations from the end', ctx: () => V.neutralContext({gensLeft: 2})},
 };
+// What the model pays for things that are not cards, at the same three stages and in the last generation.
+const UNIT_STAGES = {...STAGES, end: {label: 'the last generation', ctx: () => V.neutralContext({gensLeft: 0})}};
+// `sp`: the standard project that buys the same thing, and its price, to set beside the model's figure.
+const UNIT_ROWS = [
+  {group: 'Points and the board', key: 'vp', label: 'a point'},
+  {group: 'Points and the board', key: 'tr', label: 'a terraform rating step', sp: {name: 'asteroid', price: 14}},
+  {group: 'Points and the board', key: 'greenery', label: 'a greenery', sp: {name: 'greenery', price: 23}},
+  {group: 'Points and the board', key: 'ocean', label: 'an ocean', sp: {name: 'aquifer', price: 18}},
+  {group: 'Points and the board', key: 'city', label: 'a city', sp: {name: 'city', price: 25}},
+  {group: 'Points and the board', key: 'colony', label: 'a colony', sp: {name: 'colony', price: 17}},
+  {group: 'One step of production', key: 'megacreditsProd', label: 'M€'},
+  {group: 'One step of production', key: 'steelProd', label: 'steel'},
+  {group: 'One step of production', key: 'titaniumProd', label: 'titanium'},
+  {group: 'One step of production', key: 'plantsProd', label: 'plants'},
+  {group: 'One step of production', key: 'energyProd', label: 'energy, toward a trade fee', sp: {name: 'power plant', price: 11}},
+  {group: 'One step of production', key: 'energyProdPlain', label: 'energy, beyond the fee'},
+  {group: 'One step of production', key: 'heatProd', label: 'heat'},
+  {group: 'One in hand', key: 'steel', label: 'a steel'},
+  {group: 'One in hand', key: 'titanium', label: 'a titanium'},
+  {group: 'One in hand', key: 'plants', label: 'a plant'},
+  {group: 'One in hand', key: 'energy', label: 'an energy'},
+  {group: 'One in hand', key: 'heat', label: 'a heat'},
+  {group: 'One in hand', key: 'card', label: 'a card drawn'},
+];
 const round = (n) => Math.round(n * 10) / 10;
 const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
 const isProject = (c) => V.FRIENDS_MODULES.includes(c.module) && ['automated', 'active', 'event'].includes(c.type);
+
+/** The model's prices for things that are not cards: {stages, rows: [{group, key, label, sp, early, ...}], assumptions}. */
+function unitsOf() {
+  const W = V.WEIGHTS, pace = require(path.join(SKILL, 'references', 'pace-prior.json'));
+  const at = Object.fromEntries(Object.entries(UNIT_STAGES).map(([k, s]) => { const ctx = s.ctx(); return [k, V.unitValues(ctx, ctx.gensLeft)]; }));
+  const rows = UNIT_ROWS.map((r) => ({...r, ...Object.fromEntries(Object.keys(UNIT_STAGES).map((k) => [k, round(at[k][r.key])]))}));
+  const ctx = STAGES.early.ctx(), pct = (x) => Math.round(x * 100);
+  const prod = Object.entries(ctx.production).map(([r, n]) => `${n} ${r === 'megacredits' ? 'M€' : r}`).join(', ');
+  return {
+    stages: Object.fromEntries(Object.entries(UNIT_STAGES).map(([k, s]) => [k, s.label])),
+    rows,
+    assumptions: [
+      `A point is priced at ${W.vpEnd} M€ at the end of the game, about what the standard projects charge for one. Earlier it is worth less, because money spent on the engine instead is assumed to grow ${pct(W.reinvestRate)}% a generation until the last ${W.flatGens}.`,
+      `Priced for a player in a ${ctx.players}-player game with colonies, one trade fleet and a production of ${prod}; energy production is worth more until it reaches the 3 that pay for a trade every generation.`,
+      `Steel in hand counts at ${pct(W.steelUse)}% of its face value and titanium at ${pct(W.titaniumUse)}%, since the last of it is often stranded.`,
+      `Expected length of a game: ${[3, 4, 5].map((n) => `${W.lastGenPrior[n]} generations with ${n} players`).join(', ')}. The league's winners have scored ${round(pace.winnerVpPerGeneration)} points for each generation the game lasted.`,
+    ],
+  };
+}
 
 /** How the card scores, in words: "2", "1 per 2 animals", "1 per jovian tag", "special", or '' for none. */
 function vpForm(c) {
@@ -108,14 +151,14 @@ function build(ledger, previous) {
   }
   for (const c of cards) if (per[c.name]) c.league = per[c.name];
   const contexts = Object.fromEntries(Object.entries(STAGES).map(([k, s]) => [k, s.label]));
-  const out = {contexts, ...(league ? {league} : {}), cards};
+  const out = {contexts, units: unitsOf(), ...(league ? {league} : {}), cards};
   // The date says when the numbers last changed, so a run that changes nothing leaves the file as it was.
   const {generated, ...before} = previous || {};
   return {generated: generated && JSON.stringify(before) === JSON.stringify(out) ? generated : new Date().toISOString(), ...out};
 }
 
 /** The model half alone, for comparing a file with what the scripts give now. */
-const modelHalf = (file) => JSON.stringify((file.cards || []).map(({league, ...model}) => model));
+const modelHalf = (file) => JSON.stringify({contexts: file.contexts, units: file.units, cards: (file.cards || []).map(({league, ...model}) => model)});
 
 function readLedger(file) {
   const rows = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));

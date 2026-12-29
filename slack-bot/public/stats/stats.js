@@ -189,6 +189,32 @@ const POINTS_BASIS = {
 const CARD_VIEWS = {worth: 'Worth', points: 'Points', games: 'In our games'};
 
 /**
+ * What the model pays for things that are not cards: the M€ a point is worth through the game, leading, then
+ * every other unit price it uses, in small tables by kind, and the assumptions behind them.
+ */
+function unitsPanel(model) {
+  const u = model?.units;
+  if (!u) return null;
+  const stages = Object.keys(u.stages), short = {early: 'early', middle: 'mid', late: 'late', end: 'last gen'};
+  const point = u.rows.find((r) => r.key === 'vp');
+  const groups = [...new Set(u.rows.map((r) => r.group))];
+  const table = (group) => {
+    const rows = u.rows.filter((r) => r.group === group), sp = rows.some((r) => r.sp);
+    return el('div', {}, el('h3', {text: group}), el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {text: ''}), ...stages.map((s) => el('th', {class: 'num', text: short[s] ?? s, title: u.stages[s]})),
+        sp ? el('th', {class: 'num', text: 'to buy', title: 'The standard project that buys the same thing, and its price in M€'}) : null)),
+      el('tbody', {}, ...rows.map((r) => el('tr', {}, el('td', {text: r.label}), ...stages.map((s) => el('td', {class: 'num', text: fmt(r[s], 1)})),
+        sp ? el('td', {class: 'num muted', text: r.sp ? `${r.sp.price}` : '', title: r.sp ? `${r.sp.name} standard project` : undefined}) : null)))));
+  };
+  return el('section', {class: 'card'},
+    el('h2', {text: 'What the model pays, in M€'}),
+    el('p', {class: 'sub', text: `The exchange rates every card's worth is built from. ${stages.map((s) => `${short[s] ?? s}: ${u.stages[s]}`).join('; ')}.`}),
+    point ? el('div', {class: 'tiles rates', style: 'margin-top:0'}, ...stages.map((s) => tile(`M€ for a point, ${u.stages[s]}`, fmt(point[s], 1)))) : null,
+    el('div', {class: 'units'}, ...groups.map(table)),
+    el('details', {}, el('summary', {text: 'What these rest on'}), ...u.assumptions.map((t) => el('p', {text: t}))));
+}
+
+/**
  * The cards tab: what a valuation model thinks each card is worth and will score, beside what this league's own
  * games say. Three views of one table (worth, points, what happened in our games); a row opens to everything
  * held about that card. The model's file is optional (card-values.json next to this page); without it only the
@@ -349,9 +375,10 @@ function cardsView(league, model) {
   pick(view);
   const table = el('section', {class: 'card'},
     el('h2', {text: 'Cards'}), about,
-    el('div', {style: 'display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap'}, seg, search, count),
+    el('div', {style: 'display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap'}, search, count),
     el('div', {class: 'scroll cards-scroll'}, el('table', {class: 'cards'}, thead, tbody)));
-  return el('div', {}, lists, table);
+  // The switch sits above everything it changes: the ranked lists and the table.
+  return el('div', {}, unitsPanel(model), el('div', {style: 'margin-top:16px'}, seg), lists, table);
 }
 
 /** A ranked list: a name, a bar and a figure per row, bars on one baseline, one hue. */
