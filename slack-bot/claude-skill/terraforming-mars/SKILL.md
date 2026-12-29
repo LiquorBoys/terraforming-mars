@@ -94,7 +94,8 @@ goal's status, rivals' log since the tree started), not the full log; fix the la
   temp o2 oceans venus tr mc st ti pl en he mcp hand played tags grn cities pending steps vp acts done(id)
   maxOpp(key) opp.<color>.{mc,vp,tr,pl,plp,he,mcp,hand,grn,cities,cards,tags}.
 - Exits (the only wake-ups): `GOAL AT RISK`, `ASSUMPTION BROKEN`, `EVENT` (rival funded/claimed/played a watched
-  card), `NEEDS DECISION` (no rule/draft/buy answer), `NEW GEN` (past `until`), `FOLLOW-UP`/`UNKNOWN PROMPT`,
+  card), `NEEDS DECISION` (no rule/draft/buy/discard answer; a tree's `"discard": [names, most willing first]` answers
+  the off-turn Pluto colony-bonus discard), `NEW GEN` (past `until`), `FOLLOW-UP`/`UNKNOWN PROMPT`,
   `BATCH STOPPED`, `STOPPED`. A tree whose goal is already false refuses to start: re-plan first.
   On a wake: read only the exit summary (+ `turn --compact` if needed), fix or extend the tree, restart autopilot.
 - **Stopping one**: `tm.sh <pid> autopilot-stop`. The running autopilot exits with `STOPPED` at its next poll (a
@@ -304,9 +305,13 @@ Main menu:
 | `menu <titleRegex> ['<innerJson>']` | Any other menu option (Turmoil delegate, CEO action…) |
 
 Follow-ups (pending input is itself the prompt): `space <id>`, `pick "A" "B"` (card choice, draft, research buy,
-prelude to play — `pick` with no names = select none), `amount <n>`, `player <color>`, `option`, `or <i> ['<inner>']`,
-`colony "Name"`, `party "Name"`, `delegate <color|NEUTRAL>`, `pay <mc|json>` (only for a `<payment>` prompt),
-`initial '{"corp":"X","preludes":["A","B"],"projects":["C"]}'`, `send '<raw InputResponse json>'` (see api.md §4).
+prelude to play — `pick` with no names = select none), `amount <n>`, `player <color>`, `resource <name>`, `option`,
+`or <i> ['<inner>']`, `colony "Name"`, `party "Name"`, `delegate <color|NEUTRAL>`, `pay <mc|json>` (only for a `<payment>`
+prompt), `initial '{"corp":"X","preludes":["A","B"],"projects":["C"]}'`, `send '<raw InputResponse json>'` (see api.md §4).
+Every prompt's first line ends `— answer: <command>`. Given an `or` that is not the action menu (the final greenery,
+a card's either/or), `space`, `pick`, `player`, `resource`, `amount`, `colony` and `pay` go into its one option of that
+type. In a batch or tree, follow-up steps find their prompts in either order (St. Joseph asks for payment only when
+steel could pay), and a follow-up step whose prompt never came stops the batch instead of reaching the action menu.
 
 Reading the render: `[i]` = index in an `or`, `&i` = part of an `and`, `DISABLED` = can't be chosen now.
 Legal spaces come annotated: `24(4,3) ocean bonus:heat+heat | adj ocean×1(+2mc), MYcity×1, emptyLand×4` — the server
