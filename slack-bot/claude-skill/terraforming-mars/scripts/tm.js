@@ -822,6 +822,18 @@ Follow-ups (pending input is itself the prompt):
     } catch { return []; }
   };
   T.thesis = (context) => { try { let passed; try { passed = fs.readFileSync(path.join(CACHE, 'live', `${T.v.game.spectatorId}-${T.v.thisPlayer.color}`, 'passed.md'), 'utf8'); } catch { /* nothing passed yet */ } const TH = require('./thesis.js'), r = TH.thesisReport(T.v, {...context, passed}), file = path.join(CACHE, 'forecasts.jsonl'); let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch { /* first forecast */ } const fresh = TH.newRecords(old, r.records); if (fresh.length) fs.appendFileSync(file, fresh.map((x) => JSON.stringify(x)).join('\n') + '\n'); return r.lines; } catch { return []; } };
+  // The award verdicts (endgame.js awardVp, what `awards` prints), with each FUND seen this generation kept per seat
+  // for the pass guard (guards.js fundUndone): the advice can change under the seat during its own generation.
+  const fundFile = () => path.join(CACHE, `fund-${T.pid}.json`);
+  T.fundRec = () => { try { return JSON.parse(fs.readFileSync(fundFile(), 'utf8')); } catch { return undefined; } };
+  T.awardVerdicts = () => {
+    const list = require('./endgame.js').awardVp(T.v);
+    try {
+      const old = T.fundRec(), rec = require('./guards.js').fundRecord(old, T.v.game.generation, list);
+      if (JSON.stringify(rec) !== JSON.stringify(old)) fs.writeFileSync(fundFile(), JSON.stringify(rec));
+    } catch { /* a read-only cache must not break the command */ }
+    return list;
+  };
   const stopFile = () => path.join(CACHE, `autopilot-stop-${T.pid}.json`);
   const writeAtomic = (f, data) => {
     const tmp = `${f}.${process.pid}.tmp`;
@@ -1234,8 +1246,8 @@ ${fs.readFileSync(f, 'utf8')}` :
       case 'greenery': out = await T.greenery(a[0]); break;
       case 'trade': out = await T.trade(a[0], a[1]); break;
       case 'endgame': out = require('./endgame.js').endgame(T, {force: a.includes('--force')}); break; // best VP for what we hold, this generation
-      case 'turnplan': out = require('./turn.js').turnplan(T); break; // this generation's plays in order, what to hold, what the cash is for
-      case 'awards': out = require('./endgame.js').awardText(T.v); break; // fund, wait or never, per award
+      case 'turnplan': try { T.awardVerdicts(); } catch { /* the plan prints without the record */ } out = require('./turn.js').turnplan(T); break; // this generation's plays in order, what to hold, what the cash is for
+      case 'awards': try { T.awardVerdicts(); } catch { /* the verdicts print without the record */ } out = require('./endgame.js').awardText(T.v); break; // fund, wait or never, per award
       case 'sell': {
         // Selling a card that could be played right now for points is refused once (Research Colony and Physics
         // Complex were sold a generation before the end, 2026-12-06). --force only as a command of its own.
@@ -1270,6 +1282,9 @@ ${fs.readFileSync(f, 'utf8')}` :
               if (buy.length) undone.push(`LAST GENERATION, VP you can still buy with what you hold: ${buy.join(' | ')} (run endgame for the best order)`);
             }
           } catch { /* the guard must never break a pass */ }
+          // An award the driver's own advice says to fund, with the fee in hand (guards.js fundUndone). In Residual
+          // Optics Current (2026-12-27) `awards` printed FUND Miner and the seat passed with exactly the 8 M€.
+          try { undone.push(...require('./guards.js').fundUndone(T.v, T.awardVerdicts(), T.fundRec())); } catch { /* the guard must never break a pass */ }
           // Before the last generation: a play the model nets clearly above its cost, with the money in hand. Cards
           // sat in the seat's hand for four and six generations in two audited games.
           try {
@@ -1405,6 +1420,7 @@ ${fs.readFileSync(f, 'utf8')}` :
           // seat never ran `turnplan` by itself. The last generation has `endgame` instead.
           if (st.stage !== 'last') {
             try {
+              try { T.awardVerdicts(); } catch { /* the plan prints without the record */ }
               const tp = require('./turn.js').turnplan(T).split('\n').filter(Boolean);
               const plays = tp.filter((l) => /^\d+\. /.test(l));
               if (plays.length) {
