@@ -5,7 +5,7 @@ import {describe, expect, it} from 'vitest';
 type Part = {what: string; value: number};
 type Entry = {id: string; score: number; parts: Array<Part>; note: string};
 type Opts = {gensLeft?: number; ownGreeneries?: number; weights?: Record<string, unknown>; color?: string};
-type Kind = 'city' | 'greenery' | 'ocean' | 'other';
+type Kind = 'city' | 'greenery' | 'ocean' | 'other' | 'cathedral';
 type Space = {id: string; spaceType: string; bonus: Array<number>; tileType?: number; color?: string; highlight?: string; cube?: number; x?: number; y?: number};
 type View = {thisPlayer: Record<string, unknown>; players: Array<Record<string, unknown>>; game: Record<string, unknown> & {spaces: Array<Space>}};
 const place = createRequire(import.meta.url)('../claude-skill/terraforming-mars/scripts/place.js') as {
@@ -323,6 +323,24 @@ describe('skill place.js', () => {
       ['33', 16, 'our greenery 2, open land 4'], ['c01', 0, 'off-Mars space'], ['zz', 0, 'unknown space']]);
   });
 
+  it('prices a cathedral by whose city it is, never by bonuses or oceans (Residual Optics Current)', () => {
+    // StJosephOfCupertinoMission.ts: 1 VP wherever it goes; the city's owner may pay 2 M€ to draw a card. A city
+    // on a steel bonus beside two oceans earns the cathedral nothing.
+    const v = view({ocean: ['03', '04'], bonus: {'09': [1, 1]}, tiles: [['03', OCEAN], ['04', OCEAN], ['09', CITY, 'orange'], ['20', CITY, 'red']]},
+      [{color: 'orange'}, {color: 'red'}]);
+    const r = place.scoreSpaces(v, ['20', '09'], 'cathedral');
+    expect(r.map((e) => [e.id, e.score])).toEqual([['09', 1.5], ['20', -1.5]]);
+    expect(r[0]!.parts).toEqual([{what: 'our city: we may buy a card for 2 M€', value: 1.5}]);
+  });
+
+  it('keeps pricing a funded award while a tile can still change who wins it (Tourist)', () => {
+    // Tourist funded, us 3 against red 3: a greenery at 33 beside our city at 32 opens empties for us.
+    const tourist = {name: 'Tourist', color: 'orange', playerName: 'Claude', scores: [{color: 'orange', score: 3}, {color: 'red', score: 3}]};
+    const v = view({tiles: [['32', CITY, 'orange'], ['60', CITY, 'red']]}, [{color: 'orange'}, {color: 'red'}], {awards: [tourist]});
+    const e = byId(place.scoreSpaces(v, ['33'], 'greenery', {gensLeft: 0}), '33');
+    expect(part(e, /^Tourist award \+\d/)).toBeDefined();
+  });
+
   for (const run of [
     {title: 'Select space for greenery tile', expected: 'greenery'},
     {title: 'Select space reserved for ocean to place greenery tile', expected: 'greenery'},
@@ -331,6 +349,7 @@ describe('skill place.js', () => {
     {title: 'Select space for city tile', expected: 'city'},
     {title: 'Select place next to no other tile for city', expected: 'city'},
     {title: 'Select space for Mining Area tile', expected: 'other'},
+    {title: 'Select new space for St. Joseph of Cupertino Mission', expected: 'cathedral'},
   ] as const) {
     it(`reads the tile kind from the prompt title: ${run.title}`, () => {
       expect(place.kindFromTitle(run.title)).toBe(run.expected);

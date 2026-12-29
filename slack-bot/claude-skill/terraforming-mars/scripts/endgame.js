@@ -499,6 +499,8 @@ function build(view, db, effects, opts = {}) {
   };
   P.stage = opts.stage || stage(view);
   P.last = opts.last ?? P.stage.stage === 'last';
+  // Production phases whose plants (and heat) the plan counts at its end: see finalGreenery.
+  P.phases = opts.phases ?? (P.last ? 1 : P.stage.stage === 'penultimate' ? 2 : 0);
   // Cards are sold to fund a purchase only when nothing comes after this generation.
   P.sell = opts.sell ?? P.last;
   // Cards that hold resources, and what the resources are worth.
@@ -928,19 +930,33 @@ function preview(P, o) {
   return r ? {vp: r.vp, tr: r.tr} : {vp: 0, tr: 0};
 }
 
-/** VP from the greeneries placed after the final production, when this is the last generation. */
+/**
+ * VP that plants and heat bring after this generation's actions, through the end of the game: `P.phases` production
+ * phases are still to come (1 in the last generation, 2 in the one before, when the plan is not a lookahead).
+ * Plants on hand plus production times the phases make greeneries in sets of `plantsNeeded`; in the generation
+ * before last, heat and energy on hand plus one production make temperature steps next generation (8 heat each,
+ * while temperature is open). This is how a production card counts before the end: Kelp Farming's +3 plant
+ * production over two phases is 6 plants.
+ */
 function finalGreenery(P, S) {
-  if (!P.last) return {n: 0, vp: 0, where: []};
-  const n = Math.floor((S.pl + P.prod0.plants + (S.prod.plants || 0)) / P.plantsNeeded);
-  const N = {...S, O: P.max.oxygen}, R = {vp: 0, tr: 0, gains: {}, where: []};
+  const phases = P.phases ?? (P.last ? 1 : 0);
+  if (!phases) return {n: 0, vp: 0, where: []};
+  const n = Math.floor((S.pl + phases * (P.prod0.plants + (S.prod.plants || 0))) / P.plantsNeeded);
+  const N = {...S, O: phases > 1 ? S.O : P.max.oxygen}, R = {vp: 0, tr: 0, gains: {}, where: []};
   let placed = 0;
   for (let i = 0; i < n; i++) if (greenery(P, N, R)) placed++;
-  return {n: placed, vp: R.vp, where: R.where};
+  let heat = 0;
+  if (phases > 1) {
+    const h = S.he + S.en + P.prod0.heat + (S.prod.heat || 0) + P.prod0.energy + (S.prod.energy || 0);
+    heat = Math.max(0, Math.min(Math.floor(h / 8), Math.round((P.max.temperature - N.T) / 2)));
+    if (heat) R.where.push(`${heat} temperature step(s) from heat next generation`);
+  }
+  return {n: placed, vp: R.vp + R.tr + heat, where: R.where, heat};
 }
 
 // ---------- search ----------
 const keyOf = (P, S) => [S.sold, S.mc, S.st, S.ti, S.he, S.pl, S.en, S.T, S.O, S.W, S.V, S.imm, S.gi, S.go, S.oi, S.ci, S.cb, S.ms, S.aw, S.fl, S.acts,
-  S.used.join(''), P.repeat.map((id) => S.cnt[id] || 0).join(','), P.resNames.map((n) => S.res[n] || 0).join(','), S.prod.plants || 0].join('|');
+  S.used.join(''), P.repeat.map((id) => S.cnt[id] || 0).join(','), P.resNames.map((n) => S.res[n] || 0).join(','), S.prod.plants || 0, S.prod.heat || 0, S.prod.energy || 0].join('|');
 
 /** Finds the sequence of options from `S` with the most VP (net of what awards hand rivals), then the most M€ left. */
 function search(P, S, opts = {}) {
@@ -1031,7 +1047,8 @@ function searchWide(P, S, opts = {}) {
 
 function finish(P, found) {
   const plan = planOf(P, found.steps), S = found.end, after = finalGreenery(P, S);
-  if (after.n) plan.push({id: 'final:greenery', what: `after the last production: ${after.n} more greenery from plants`, pay: {plants: after.n * P.plantsNeeded}, vp: after.vp, tr: 0, gains: {}, notes: after.where, sure: false});
+  if (after.n || after.heat) plan.push({id: 'final:greenery', what: (P.phases ?? 1) > 1 ? `by the end, from plants and heat with ${P.phases} productions: ${after.n} greenery, ${after.heat} temperature step(s)` :
+    `after the last production: ${after.n} more greenery from plants`, pay: {plants: after.n * P.plantsNeeded}, vp: after.vp, tr: 0, gains: {}, notes: after.where, sure: false});
   const vp = plan.reduce((t, s) => t + s.vp + s.tr, 0);
   const priced = plan.filter((s) => s.vp + s.tr > 0 && (s.pay.megacredits || 0) > 0)
     .map((s) => ({what: s.what, megacredits: s.pay.megacredits - (s.gains.megacredits || 0), vp: s.vp + s.tr}))
@@ -1088,9 +1105,9 @@ function lookahead(view, db, effects, opts = {}) {
     return N;
   };
   const run = (allow) => {
-    P.last = P.sell = false;
+    P.last = P.sell = false; P.phases = 0;
     const a = search(P, P.S0, {...opts, allow}), now = finish(P, a);
-    P.last = P.sell = true;
+    P.last = P.sell = true; P.phases = 1;
     const b = search(P, next(a.end), opts), later = finish(P, b);
     return {now, later, total: now.net + later.net};
   };

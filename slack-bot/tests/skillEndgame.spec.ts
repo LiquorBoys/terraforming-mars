@@ -405,6 +405,21 @@ describe('the end-game conversion solver (skill script endgame.js)', () => {
   });
 
   describe('the generation before last', () => {
+    it('counts the plants production makes by the end (Erratic Fusion Link, Kelp Farming in generation 10)', () => {
+      // The seat held Kelp Farming (17 M€, 1 VP, +3 plant production) through generation 10 of 11; endgame ranked it
+      // on its printed VP. 8 plants and 5 production (the snapshot at the start of generation 10): convert 8 now, then
+      // 2 productions of 5 make 10 plants, one greenery; with Kelp's +3 they make 16, two.
+      const fx = E.loadEffects();
+      const kelp = db({name: 'Kelp Farming', cost: 17, tags: ['plant'], requirements: [{oceans: 6}], victoryPoints: 1});
+      const v = view({game: {generation: 10, temperature: -4, oxygenLevel: 9, oceans: 6}, me: {megacredits: 17, plants: 8, plantProduction: 5, terraformRating: 44},
+        red: {plants: 0}, hand: [['Kelp Farming', 17]]});
+      expect(E.stage(v).stage).toBe('penultimate');
+      const r = E.solve(v, kelp, fx);
+      expect(ids(r)).toEqual(['conv:plants', 'card:Kelp Farming', 'final:greenery']);
+      expect(r.plan[2]!.what).toBe('by the end, from plants and heat with 2 productions: 2 greenery, 0 temperature step(s)');
+      expect(r.vp).toBe(7); // greenery now 1 VP + 1 TR, Kelp 1 VP, two greeneries later 2 VP + 2 TR (oxygen 10 to 12)
+    });
+
     it('says a production card does not pay back with one generation to go', () => {
       const effects = {'P Mine': plain('P Mine', 10, {production: {megacredits: 3}})};
       const r = E.lookahead(view({me: {megacredits: 10}, hand: [['P Mine', 10]]}), db({name: 'P Mine', cost: 10}), effects);
