@@ -96,9 +96,14 @@ const WEIGHTS = {
   venusStepsPerGen: 1.4,
 
   // --- cards --------------------------------------------------------------------------------------------------
-  // M€ a drawn project card is worth. Default 3.5: you pay 3 to keep a researched card, and a free random draw is
-  // worth about that on average after counting the ones you would not have bought.
-  card: 3.5,
+  // M€ a drawn project card is worth. MEASURED 2026-12-28 (claude-lab/ledger/channels.mjs, 16 games): a card that
+  // enters a hand is worth P(played) x (realised value - M€-equivalent paid) + P(sold) x 1. Humans 8.1 (2,308
+  // cards in, 80% played, surplus 10.0 a played card, sd 12.9), winners 10.1 (718), the Claude seat 5.3 (308).
+  // Random draws the log names (101) are played 74% of the time, against 80% for all cards, so a free draw is
+  // worth about 0.74 x 10.0 = 7.4. Was 3.5, a guess the ledger could not test (it priced cards with it on both
+  // sides). Moved by the shrinkage rule with n = 101 (the named draws), sd 11.9: k = (11.9 / 1.05)^2 = 128,
+  // w = 0.44, 3.5 + 0.44 x (7.4 - 3.5) = 5.2. Even the seat's own record (5.3) is above the old figure.
+  card: 5.2,
   // A card drawn with fewer than this many action generations left is worth proportionally less (no time to play it).
   cardFadeGens: 3,
   // Extra M€ per kept card for each card looked at and discarded ("look at 4, keep 2"), and for a tag-filtered draw.
@@ -151,6 +156,24 @@ const WEIGHTS = {
   // because the card that delivers a resource is priced for it too. Not priced before: such cards realized
   // 26.5 M€ against 15.5 predicted (n 17).
   converterInflowPerGen: {Floater: 0.25, Microbe: 0.2},
+  // Resources per generation in play that reach a card SCORING its resources from feeders played after it and
+  // from trades and colonies. MEASURED 2026-12-28 (claude-lab/ledger/channels.mjs and FLOW.md, 16 games, pooled
+  // as resources over host-generations): animals 0.87 (n 61 hosts: 0.53 from later feeders, 0.35 colonies),
+  // microbes 1.53 (n 34: 0.98, 0.54), floaters 0.85 (n 22: 0.49, 0.36); science, asteroids, fighters ~0. Not
+  // priced before: the model credited such a resource only to the feeder, so hosts realised 1.68 (action) and
+  // 1.90 (trigger) times their prediction counting every VP on them (132 human plays). As with converters, half
+  // is credited to the host, because the feeder is priced for the same resource when it is played; the colony
+  // part only when colonies are in the game. The Claude seat's own hosts drew 0.27 animals a generation (n 8):
+  // the figure is what a player who plays feeders and trades gets, which is why feeders in hand count on top.
+  hostInflowPerGen: {Animal: {feeders: 0.27, colonies: 0.17}, Microbe: {feeders: 0.49, colonies: 0.27}, Floater: {feeders: 0.25, colonies: 0.18}},
+  // Production a player adds per generation, after playing an action card that spends it, of the resource the
+  // action spends. MEASURED 2026-12-28 on the holders of such cards (claude-lab/FLOW.md, 16 games): energy 0.49
+  // a generation (n 19, sd 0.81; Physics Complex holders went from 3.3 to 5.8), plants 0.22 (n 7), titanium 0.15
+  // (n 15), steel 0.05 (n 16). Before, sustainable() read the production at the moment of play only, and that
+  // on top of a use rate measured over all holders, which already includes generations they could not pay:
+  // Physics Complex realised 1.9 times its prediction (7 plays), energy-paid actions as a class 0.76 of later
+  // generations used against 0.61 predicted (n 21). Taken as measured, as new weights are in this file.
+  spendProdGrowthPerGen: {energy: 0.49, plants: 0.22, titanium: 0.15, steel: 0.05, heat: 0},
   // Net M€ one use of an action must bring before an unused action is worth flagging.
   actionWorthMargin: 1,
   // Share of the steps left on a global track that one player's repeatable action gets to take.
@@ -972,7 +995,7 @@ function actionTotal(card, ctx, j, flags) {
     // How often the use really happens: measured for the generation the card is played, and for later ones by
     // the kind of action.
     const happens = i >= j - 1e-9 ? first : later;
-    uses.push(weight * happens * use.net * sustainable(use.spend, ctx, j) * m(i) / m(j));
+    uses.push(weight * happens * use.net * sustainable(use.spend, ctx, j, i) * m(i) / m(j));
     for (const [r, c] of Object.entries(use.production || {})) {
       const d = count(c, card, ctx, true);
       if (d < 0) limit = Math.min(limit, (ctx.production[r] + (r === 'megacredits' ? 5 : 0) + WEIGHTS.actionProdGrowth) / -d);
@@ -987,11 +1010,14 @@ function actionTotal(card, ctx, j, flags) {
 
 // Fraction of generations in which the player's production can pay an action's standard-resource cost.
 // M€ is assumed to be there when the use is worth it.
-function sustainable(spend, ctx, j) {
+// `i`: phases left at the use; the production then is today's plus what holders of such cards add meanwhile
+// (WEIGHTS.spendProdGrowthPerGen). Without `i`, today's.
+function sustainable(spend, ctx, j, i = j) {
   let f = 1;
   for (const r of UNITS) {
     if (r === 'megacredits' || !spend?.[r]) continue;
-    const perGen = ctx.production[r] + (r === 'heat' ? ctx.production.energy : 0) + (ctx.stock[r] || 0) / (j + 1);
+    const growth = (WEIGHTS.spendProdGrowthPerGen[r] || 0) * Math.max(0, j - i);
+    const perGen = ctx.production[r] + growth + (r === 'heat' ? ctx.production.energy : 0) + (ctx.stock[r] || 0) / (j + 1);
     f = Math.min(f, clamp(perGen / spend[r], 0, 1));
   }
   if (f < 1) return f;
@@ -1223,6 +1249,25 @@ function hostParts(card, ctx, j, V, flags) {
   if (rate === undefined || !card.resourceType) return parts;
   const best = Math.max(0, ...ctx.tableau.map((n) => db()[n]).filter((c) => c && c.resourceType === card.resourceType).map((c) => vpPerResource(c) ?? 0));
   if (best >= rate) return parts;
+  // Resources that later feeders and colonies send a scoring host (measured; half credited, see the weight), and
+  // feeders already in hand, each at half: their own valuation credits the same resource when they are played.
+  const inflow = WEIGHTS.hostInflowPerGen[card.resourceType];
+  if (inflow && j >= 0) {
+    const perGenIn = inflow.feeders + (ctx.colonies === false ? 0 : inflow.colonies);
+    let inHand = 0;
+    for (const n of ctx.hand) {
+      const c = cardOf(n);
+      if (!c || n === card.name) continue;
+      const addsTo = (e) => (e?.addResources || []).filter((x) => x.to === 'any' && (x.type ? x.type === card.resourceType : !x.tag || card.tags.includes(x.tag)));
+      for (const x of addsTo(c.onPlay)) inHand += count(x.count, c, ctx, false);
+      for (const o of c.action?.or || (c.action ? [c.action] : [])) for (const x of addsTo(o)) inHand += count(x.count, c, ctx, true) * Math.max(0, j - 1) * WEIGHTS.actionUseProb;
+    }
+    const n = perGenIn * (j + WEIGHTS.currentGenShare) + 0.5 * inHand;
+    if (n > 1e-9) {
+      add(parts, 'inflow', n * (rate - best) * WEIGHTS.vpEnd / m(j));
+      flags.estimated = true;
+    }
+  }
   let perGen = 0;
   const feeders = [];
   for (const n of ctx.tableau) {

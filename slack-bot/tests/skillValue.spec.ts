@@ -133,8 +133,9 @@ describe('value', () => {
     {card: 'Sponsors', early: 10.30, late: 4.75, cost: 9},
     // +3 M€ production, Earth tag. 13.947 + 1; 6 + 0.75.
     {card: 'Acquired Company', early: 14.95, late: 6.75, cost: 13},
-    // Draw 2 (3.5 each), 1 VP, two science tags (2 each). 7 + 5.188 + 4; 7 + 12 + 3.
-    {card: 'Research', early: 16.19, late: 22, cost: 14},
+    // Draw 2 (5.2 each: a card entering a hand, measured 2026-12-28), 1 VP, two science tags (2 each).
+    // 10.4 + 5.188 + 4; 10.4 + 12 + 3.
+    {card: 'Research', early: 19.59, late: 25.4, cost: 14},
     // 1 VP, science and space tags (2 + 0.5). 5.188 + 2.5; 12 + 1.875.
     {card: 'Trans-Neptune Probe', early: 7.69, late: 13.88, cost: 9},
     // 2 M€ off every card, 2 VP, Earth tag. Plays ahead 15.4144 (11.275 late) x 1.25 for a discount holder:
@@ -164,8 +165,8 @@ describe('value', () => {
     // City 15.651, -1 energy (7.222) +3 M€ production (13.947), 3 plants (5.780), 1 VP, city and building tags.
     // Late: oxygen 11 is past its maximum of 7, so it can never be played.
     {card: 'Domed Crater', early: 34.34, late: 0, cost: 27},
-    // Look at 4, keep 2: 2 x (3.5 + 0.75 x 2 / 2). An event's tags do not stay.
-    {card: 'Business Contacts', early: 8.5, late: 8.5, cost: 10},
+    // Look at 4, keep 2: 2 x (5.2 + 0.75 x 2 / 2). An event's tags do not stay.
+    {card: 'Business Contacts', early: 11.9, late: 11.9, cost: 10},
     // +3 M€ production, 2 VP, Jovian and space tags. 13.947 + 10.376 + 2; 6 + 24 + 1.5.
     {card: 'Callisto Penal Mines', early: 26.32, late: 31.5, cost: 27},
     // Needs 0 C. Late: 2 oceans (2 left) 28 + 9, 2 VP 24. Early: 15 steps away at 19 / 8 / 0.9 = 2.639 a generation
@@ -207,15 +208,15 @@ describe('value', () => {
   });
 
   it('counts what the tableau pays for the tags played', () => {
-    // Point Luna draws a card (3.5) for an Earth tag: Sponsors' tags go from 1 to 4.5.
+    // Point Luna draws a card (5.2) for an Earth tag: Sponsors' tags go from 1 to 6.2.
     const luna = V.valueCard('Sponsors', {...early(), tableau: ['Point Luna']});
-    near(luna.parts.find((p) => p.what === 'tags')!.value, 4.5);
+    near(luna.parts.find((p) => p.what === 'tags')!.value, 6.2);
     // Io Mining Industries scores 1 VP per Jovian tag: Callisto Penal Mines' Jovian tag is worth a VP more (5.188).
     const io = V.valueCard('Callisto Penal Mines', {...early(), tableau: ['Io Mining Industries']});
     near(io.value, 26.32 + 5.19);
     // A held card that needs science is brought closer by a science tag: 2 M€ per tag, here both of Research's.
     const unlock = V.valueCard('Research', {...early(), hand: ['AI Central']}, {buy: true});
-    near(unlock.value, 16.19 + 4);
+    near(unlock.value, 19.59 + 4);
   });
 
   it('delays and discounts a card whose tag requirement is not met', () => {
@@ -449,7 +450,7 @@ describe('value', () => {
     // 3 VP x 5.1879 x 0.7 = 10.89.
     const award = {milestonesLeft: 0, awardsLeft: 2, milestones: [], awards: [{name: 'Scientist', score: 2, lead: 2, rank: 1, funded: true, tags: ['science']}]};
     const research = V.valueCard('Research', {...early(), ma: award});
-    near(research.value, 16.19 + 10.89);
+    near(research.value, 19.59 + 10.89);
     expect(research.reasons).toEqual(['takes the lead in Scientist 4 to 2']);
   });
 
@@ -475,8 +476,10 @@ describe('value', () => {
 
   it('counts how often an action gets used by what it is for and whether a use costs anything', () => {
     // Penguins: add an animal, 1 VP each, free. Used 0.95 when played, 0.96 in each of the 8 later generations;
-    // every VP is 12 at the end: (0.95 x 12 + 0.96 x 96) / 2.313061 = 44.77, plus the animal tag 0.5.
-    near(V.valueCard('Penguins', early(), {ignoreRequirements: true}).value, 45.27);
+    // every VP is 12 at the end: (0.95 x 12 + 0.96 x 96) / 2.313061 = 44.77, plus the animal tag 0.5. And the
+    // animals later feeders and colonies send a scoring host, half credited (measured 2026-12-28: 0.53 and 0.35
+    // a generation over 61 hosts): (0.27 + 0.17) x 8.5 generations x 12 / 2.313061 = 19.40. 64.67 in all.
+    near(V.valueCard('Penguins', early(), {ignoreRequirements: true}).value, 64.67);
     // GHG Producing Bacteria: add a microbe, or 2 microbes for a temperature step, so a use is a third of a step:
     // (12 + M(i)) / 3 in final-generation M€ with i phases left, times the steps expected then (0.2346 at 0, 1
     // from 1 on). Free, raises a track: 0.95 when played (i = 8: 22.7537), 0.75 later (i = 0..7: 2.8148 + 13 + 14
@@ -487,6 +490,36 @@ describe('value', () => {
     // Once the track has closed a microbe on it is worth nothing: nothing is credited for adding one.
     const closed = V.makeContext({generation: 8, gensLeft: 1, globals: {temperature: 8, oxygen: 10, oceans: 7, venus: 10}});
     near(V.valueAction('GHG Producing Bacteria', closed).net, 0);
+  });
+
+  it('credits a scoring host with what later feeders and colonies send it, and with feeders in hand', () => {
+    // From the league record (claude-lab/FLOW.md, 2026-12-28): hosts realised 1.68 times their prediction counting
+    // every VP on them, because the model credited a resource only to the card that sent it. Half the measured
+    // inflow is credited now. A wrong answer this still passes: any split of 0.44 between feeders and colonies
+    // other than 0.27 / 0.17 is caught only by the no-colonies line.
+    const f = (ctx: Record<string, unknown>) => V.valueCard('Penguins', ctx, {ignoreRequirements: true}).value;
+    // Without colonies in the game only the feeder part: 0.27 x 8.5 x 12 / 2.313061 = 11.91 over 45.27.
+    near(f({...early(), colonies: false}), 57.18);
+    // Imported Nitrogen in hand adds 2 animals to any card: half of 2 VP at 5.188 = 5.19 more.
+    near(f({...early(), hand: ['Imported Nitrogen']}), 69.86);
+    // With a host scoring animals as well already in play (Fish), later animals go there: no inflow, as before.
+    near(f({...early(), tableau: ['Fish']}), 45.27);
+  });
+
+  it('lets the holder of an action that spends energy build the energy to pay for it', () => {
+    // Physics Complex (6 energy for a science resource worth 2 VP) at energy production 3. Holders of such cards
+    // added 0.49 energy production a generation after playing them (n 19, 2026-12-28); Physics Complex holders
+    // went from 3.3 to 5.8 and used it in 0.89 of later generations. With production frozen at 3 every use runs
+    // at half (20.8 in all); with the growth the first use is at 0.5, rising to 1 by two phases left: 35.1.
+    const ctx = {...early(), production: {...(early().production as object), energy: 3}};
+    near(V.valueCard('Physics Complex', ctx).value, 35.1);
+    const saved = V.WEIGHTS.spendProdGrowthPerGen;
+    try {
+      V.WEIGHTS.spendProdGrowthPerGen = {};
+      near(V.valueCard('Physics Complex', ctx).value, 20.8);
+    } finally {
+      V.WEIGHTS.spendProdGrowthPerGen = saved;
+    }
   });
 
   it('credits milestones and awards only where the score is a plain count of what the card adds', () => {
