@@ -301,10 +301,14 @@
   T.render = (wf, path = '', depth = 0) => {
     const pad = '  '.repeat(depth);
     const L = [];
+    // The top prompt names the command that answers it: with nothing named the seat sent raw JSON for a player
+    // prompt (the `player` command existed), and `space` to the final-greenery or (2026-12-27).
+    let hint;
+    if (depth === 0 && isNode) { try { const D = require('./driver.js'); hint = D.isActionMenu(wf) || wf.type === 'initialCards' ? undefined : D.answerHint(wf); } catch { /* the prompt renders without it */ } }
     const head = `${pad}${path || 'root'} <${wf.type}> "${T.msg(wf.title)}"${wf.optional ? ' (optional)' : ''}`;
     switch (wf.type) {
       case 'or':
-        L.push(head + ' — respond {type:"or",index:i,response:...}');
+        L.push(head + (hint ? ` — answer: ${hint}` : ' — respond {type:"or",index:i,response:...}'));
         wf.options.forEach((o, i) => L.push(T.render(o, `${path}[${i}]`, depth + 1)));
         break;
       case 'and':
@@ -391,7 +395,7 @@
         if (T.v && isNode) {
           try {
             const P = require('./place.js');
-            const gensLeft = require('./clock.js').tableForecast(T.v.game).left;
+            const gensLeft = require('./clock.js').tableForecast(T.v.game, T.v.players).left; // expected generations left, this one included
             const advice = P.placeText(T.v, wf.spaces, P.kindFromTitle(T.msg(wf.title)), {gensLeft});
             if (advice) L.push(`${pad}  RANKED (M€-equivalent, best first):`, ...advice.split('\n').map((l) => `${pad}    ${l}`));
           } catch (e) { L.push(`${pad}  (no ranking: ${e.message})`); }
@@ -427,6 +431,7 @@
       case 'option': L.push(head + (wf.warnings?.length ? ` warnings:${wf.warnings}` : '')); break;
       default: L.push(`${head} ${JSON.stringify(wf).slice(0, 400)}`);
     }
+    if (hint && wf.type !== 'or') L[0] += ` — answer: ${hint}`;
     if (T.v && isNode && ['player', 'or', 'card'].includes(wf.type)) { try { L.splice(1, 0, ...require('./table.js').promptLines(T.v, wf).map((l) => `${pad}  ${l}`)); } catch { /* the prompt is answerable without it */ } }
     return L.join('\n');
   };
@@ -715,8 +720,8 @@ State:
   board [id ...]                map + our/rival tiles + ranked greenery/city spots + open oceans; ids: adjacency lines
   log [n]                       last n game log lines
   cards "Name" ["Name"...]      full card details
-  clock                         game-end forecast from each player's capacity (heat, plants, cash->SPs, global actions,
-                                hand, WGT): earliest / likely / slowest last gen
+  clock                         game-end forecast from this table's pace (chance of each last generation, the winning
+                                score for that length, the engine cutoff), with each player's capacity as a check
   synergy ["Card"...]           no args: payoffs for our tags, tag-req unlocks, resource links, steel/Ti sinks, hunt.md
                                 status. With cards: what in the remaining pool links to them (draft/hunt checks).
   seats                         list seats (when available)
@@ -740,6 +745,7 @@ Watchers (one long-lived process, polls the tiny /api/waitingfor endpoint):
                                 (renamed *.used.json); other prompts -> UNKNOWN PROMPT; exit 3 = no file
   autopilot <tree.json> [maxSec] [ms]  run the per-gen decision tree (draft/buy/guarded rules) until it has no
                                 answer or a wake event: NEEDS DECISION | EVENT | NEW GEN | FOLLOW-UP | STOPPED | GAME END
+                                tree "discard": [names, most willing first] answers a discard (Pluto colony bonus)
   autopilot-stop                stop this seat's running autopilot: it exits with STOPPED at its next poll (a rule
                                 already running finishes first). Run it BEFORE launching a replacement tree
   batch '<json steps>'          steps: [cmd,args..] | ["if-pending","re",cmd,..] | ["guard","js expr"]; "a|b" = alternatives
@@ -756,7 +762,9 @@ Actions (main menu):
   sell "Card" ...               sell patents         pass | endturn | undo
   menu <titleRegex> [innerJson] any other menu option
 Follow-ups (pending input is itself the prompt):
-  space <id> | pick "Card" ... | amount <n> | player <color> | option | or <i> [innerJson]
+  space <id> | pick "Card" ... | amount <n> | player <color> | resource <name> | option | or <i> [innerJson]
+                                (an or that is not the action menu: space/pick/amount/player/resource/colony/pay go
+                                into its one option of that type; every prompt's first line names its command)
   colony "Name" | party "Name" | delegate <color|NEUTRAL> | pay <mc|json>
   initial '{"corp":"X","preludes":["A","B"],"projects":["C","D"]}'
   send '<raw InputResponse json>'`;
@@ -779,8 +787,8 @@ Follow-ups (pending input is itself the prompt):
     } catch { /* a read-only cache must not break the command */ }
   };
   // Steps left when each generation started, recorded the first time this seat sees the generation (normally in
-  // the draft, when nothing has moved yet). The server only reports it after the game, and the table-history
-  // forecast is keyed on it.
+  // the draft, when nothing has moved yet). The server only reports it after the game; the forecast (clock.js
+  // tableForecast) starts from this generation's and reads this game's pace from the whole record.
   T.trackGen = () => {
     try {
       const g = T.v?.game; if (!g || !T.pid) return;
@@ -791,6 +799,7 @@ Follow-ups (pending input is itself the prompt):
         fs.writeFileSync(file, JSON.stringify(rec));
       }
       g.stepsAtGenerationStart = rec[g.generation];
+      g.stepsByGenerationStart = rec;
     } catch { /* a read-only cache must not break the command */ }
   };
   T.heldNote = (name) => {
@@ -877,6 +886,17 @@ Follow-ups (pending input is itself the prompt):
         hand: Object.assign((v.cardsInHand || []).map((c) => c.name), {valueOf() { return this.length; }}),
         pending: v.waitingFor ? T.render(v.waitingFor) : ''};
     };
+    // A follow-up answer goes to the open prompt, or into the one option of an or that takes it (the final greenery
+    // is an or around a space prompt); otherwise it is refused here, nothing sent, with the command that does answer.
+    // `choices(prompt)`, when given, lists the values the answer must be one of.
+    const follow = async (cmd, inner, choices, what) => {
+      const D = require('./driver.js'), wf = T.v?.waitingFor, r = D.route(cmd, wf);
+      if (r.error) return `ERROR: ${r.error}. Nothing was sent. Answer it with: ${r.answer}`;
+      const target = r.index === undefined ? wf : wf.options[r.index], key = Object.keys(inner).find((k) => k !== 'type');
+      const list = choices && choices(target);
+      if (Array.isArray(list) && !list.includes(inner[key])) return `ERROR: ${what} "${inner[key]}" is not one of ${list.join(', ')} ("${T.msg(target.title)}"). Nothing was sent`;
+      return T.send(r.index === undefined ? inner : {type: 'or', index: r.index, response: inner});
+    };
     const dispatch = async (cmd, a) => {
     let out;
     switch (cmd) {
@@ -887,9 +907,13 @@ Follow-ups (pending input is itself the prompt):
         // A step may be ["if-pending","<regex>", ...cmd] to run only when the pending prompt matches,
         // or ["guard","<js expr>"] to stop (GUARD FAILED + BATCH STOPPED) unless the expression is true.
         // State is fetched once up front; every submitted input returns the fresh state, so no re-fetch per step.
-        const steps = typeof a[0] === 'string' ? J(a[0]) : a[0]; const log = [];
-        for (const st of steps) {
-          let [c, ...rest] = st;
+        // A follow-up step (space, pay, pick, or, ...) is checked against the open prompt first (batchStep in
+        // driver.js): when a later step answers the prompt that came, that step runs first; a step whose prompt never
+        // came is not sent to the action menu.
+        const steps = [...(typeof a[0] === 'string' ? J(a[0]) : a[0])]; const log = [];
+        let sent = false;
+        for (let i = 0; i < steps.length; i++) {
+          let [c, ...rest] = steps[i];
           if (c === 'guard') {
             const env = guardEnv(T.v);
             let pass;
@@ -902,13 +926,21 @@ Follow-ups (pending input is itself the prompt):
             const pend = T.v.waitingFor ? T.render(T.v.waitingFor) : '';
             if (!re.test(pend)) { log.push(`skip ${c} (pending doesn't match)`); continue; }
           }
+          const how = require('./driver.js').batchStep(c, T.v.waitingFor, steps.slice(i + 1), sent);
+          if (how.first !== undefined) {
+            const [moved] = steps.splice(i + 1 + how.first, 1);
+            log.push(`${moved[0]} runs before ${c}: the open prompt is <${T.v.waitingFor.type}> "${t(T.v.waitingFor)}"`);
+            steps.splice(i, 0, moved); i--; continue;
+          }
+          if (how.skip) { log.push(`${c} ${rest[0] ?? ''}: ${how.skip}`); continue; }
+          if (how.stop) { log.push(`ERROR at ${c}: ${how.stop}`); out = log.join('\n') + '\nBATCH STOPPED'; return out; }
           const alts = rest.length && String(rest[0]).includes('|') ? String(rest[0]).split('|') : [rest[0]];
           let ok = false, lastErr = '';
           for (const alt of alts) {
             try {
               const r = await dispatch(c, alt === undefined ? rest : [alt, ...rest.slice(1)]);
               if (/^ERROR/.test(String(r))) throw new Error(String(r).split('\n')[0]); // server rejected: its state is unchanged
-              log.push(`${c} ${alt ?? ''}: ${String(r).split('\n')[0]}`); ok = true; break;
+              log.push(`${c} ${alt ?? ''}: ${String(r).split('\n')[0]}`); ok = true; sent = sent || /^OK/.test(String(r)); break;
             } catch (e) {
               lastErr = e.message;
               if (e.name !== 'Error') await T.state(); // network/other failure: outcome unknown, re-sync
@@ -994,7 +1026,8 @@ Follow-ups (pending input is itself the prompt):
         //   "buy":   {"cards": [names], "max": n, "keep": <min M€ to keep after buying>} (absent -> wake at research),
         //   "rules": [{"id": "unmi", "when": "<js guard>", "do": [batch steps], "repeat": false}, ...],
         //   "goals": [{"id","desc","ok":"<guard>"}], "assume": [{"id","ok":"<guard>"}], "watchCards": [names],
-        //   "wake":  ["<regex on rivals' log lines>", ...]  (default: funded|claimed)}
+        //   "wake":  ["<regex on rivals' log lines>", ...]  (default: funded|claimed),
+        //   "discard": [names, most willing first]  (a discard prompt, e.g. the Pluto colony bonus; absent -> NEEDS DECISION)}
         // goals/assume/watchCards are re-tested after every game change (rivals' turns too); the first failure exits.
         // At our action menu the FIRST rule whose guard is true and that hasn't run this gen (unless repeat) runs as a
         // batch. Guard vars: gen phase temp o2 oceans venus tr mc st ti pl en he mcp hand pending steps vp done(id)
@@ -1086,6 +1119,17 @@ Follow-ups (pending input is itself the prompt):
             const res = String(await dispatch('pick', buy)), left = res.split('\n').find((x) => / AND NOT BOUGHT /.test(x));
             acted.push(`buy: ${buy.join(', ') || 'none'} (offered ${names.join(', ')})${left ? ' | ' + left : ''}`); return null;
           }
+          // A discard (the Pluto colony bonus: draw one, discard one) comes off-turn, whenever anyone trades with a
+          // colony tile we have a colony on. The tree's "discard" list answers it, most willing first; without one the
+          // loop stops naming the prompt and the command. It used to stop with UNKNOWN PROMPT and nothing else.
+          if (wf.type === 'card' && /discard/i.test(title)) {
+            const names = wf.cards.map((c) => c.name), pick = require('./driver.js').discardPick(wf, tree.discard);
+            if (!pick) return `NEEDS DECISION (discard: "${title}")\n${pend.split('\n').slice(0, 10).join('\n')}\n` +
+              `answer with: tm.sh ${T.pid} pick "<card to discard>"${wf.max > 1 ? ' ...' : ''}, then relaunch the tree; a "discard": [names, most willing first] list in the tree answers it next time`;
+            const res = String(await dispatch('pick', pick));
+            if (!/^OK/.test(res)) return `BATCH STOPPED (discard ${pick.join(', ')}: ${res.split('\n')[0]})`;
+            acted.push(`discard: ${pick.join(', ')} (from ${names.join(', ')})`); return null;
+          }
           if (/Take your (first|next) action/.test(pend)) {
             newGen();
             const rule = (tree.rules || []).find((ru) => (ru.repeat || !st.done.includes(ru.id)) && test(ru.when || 'true'));
@@ -1099,7 +1143,8 @@ Follow-ups (pending input is itself the prompt):
             // generation's draft or purchase, not a follow-up of the rule: the loop answers it from the tree, or
             // reports NEW GEN. It used to exit here, and the draft the tree was written to cover woke the seat.
             const nextGen = T.v.game.generation !== g.generation;
-            if (p2 && !nextGen && !/Take your (first|next) action/.test(p2)) return `FOLLOW-UP (rule ${rule.id})\n${p2.split('\n').slice(0, 10).join('\n')}`;
+            // A discard the tree answers is taken at the next poll (above), not handed back.
+            if (p2 && !nextGen && !/Take your (first|next) action/.test(p2) && !require('./driver.js').discardPick(T.v.waitingFor, tree.discard)) return `FOLLOW-UP (rule ${rule.id})\n${p2.split('\n').slice(0, 10).join('\n')}`;
             return null;
           }
           return `UNKNOWN PROMPT\n${pend.split('\n').slice(0, 10).join('\n')}`;
@@ -1240,7 +1285,7 @@ ${fs.readFileSync(f, 'utf8')}` :
       case 'endturn': out = await T.endTurn(); break;
       case 'undo': out = await T.undo(); break;
       case 'menu': out = await T.menu(a[0], J(a[1])); break;
-      case 'space': out = await T.space(a[0]); break;
+      case 'space': out = await follow('space', {type: 'space', spaceId: String(a[0]).padStart(2, '0')}); break;
       case 'pick': {
         // Draft memory: record the cards we pass (free, no extra request).
         try {
@@ -1267,7 +1312,7 @@ ${fs.readFileSync(f, 'utf8')}` :
             purchase = {gen: g.generation, offered, nets};
           }
         } catch { /* never block a purchase on bookkeeping */ }
-        out = await T.pick(a);
+        out = await follow('pick', {type: 'card', cards: a});
         if (purchase && /^OK/.test(out)) {
           try {
             const r = require('./driver.js').recordPurchase(T.draftRecord(), purchase.gen, purchase.offered, a, (n) => purchase.nets.get(n), T.draftWord());
@@ -1277,19 +1322,23 @@ ${fs.readFileSync(f, 'utf8')}` :
         }
         break;
       }
-      case 'amount': out = await T.amount(a[0]); break;
-      case 'player': out = await T.player(a[0]); break;
+      case 'amount': out = await follow('amount', {type: 'amount', amount: Number(a[0])}); break;
+      // player and resource name one of the listed choices; anything else is refused here with the list.
+      case 'player': out = await follow('player', {type: 'player', player: String(a[0] ?? '').toLowerCase()}, (p) => p.players, 'colour'); break;
+      case 'resource': out = await follow('resource', {type: 'resource', resource: a[0]}, (p) => p.include, 'resource'); break;
       case 'option': out = await T.option(); break;
-      case 'or': out = await T.or(a[0], J(a[1])); break;
-      case 'colony': out = await T.colony(a[0]); break;
-      case 'party': out = await T.party(a[0]); break;
-      case 'delegate': out = await T.delegate(a[0]); break;
+      case 'or': out = await follow('or', {type: 'or', index: Number(a[0]), response: J(a[1]) ?? {type: 'option'}}); break;
+      case 'colony': out = await follow('colony', {type: 'colony', colonyName: a[0]}); break;
+      case 'party': out = await follow('party', {type: 'party', partyName: a[0]}); break;
+      case 'delegate': out = await follow('delegate', {type: 'delegate', player: a[0]}); break;
       case 'pay': {
         // Only a payment prompt takes a payment (see notPayable in driver.js): a pay step after a play that paid
-        // for itself used to be sent to the action menu and stop the batch.
+        // for itself used to be sent to the action menu and stop the batch. An or with one payment option in it
+        // (a city owner's offer to pay 2 M€ for a card when a cathedral is built) takes it there.
         if (!T.v) await T.state();
-        const wf = T.v.waitingFor, no = require('./driver.js').notPayable(wf, wf ? T.msg(wf.title) : '', T.inBatch);
-        out = no ?? await T.pay(/^\{/.test(a[0]) ? J(a[0]) : a[0]);
+        const wf = T.v.waitingFor, D = require('./driver.js'), into = wf?.type === 'payment' ? undefined : D.route('pay', wf).index;
+        const no = into === undefined ? D.notPayable(wf, wf ? T.msg(wf.title) : '', T.inBatch) : undefined;
+        out = no ?? await follow('pay', {type: 'payment', payment: T.payment(/^\{/.test(a[0]) ? J(a[0]) : {megacredits: Number(a[0])})});
         break;
       }
       case 'initial': out = await T.initial(J(a[0])); break;
@@ -1312,7 +1361,7 @@ ${fs.readFileSync(f, 'utf8')}` :
         // Only on commands the seat's driver runs. The Analyst and the autopilot share this cache and
         // call the read-only commands; if one of those used up the reminder, the main agent never saw it.
         const DRIVER = ['waitturn', 'wait', 'turn', 'pick', 'play', 'action', 'pass', 'sp', 'initial', 'or', 'space', 'option', 'batch',
-          'claim', 'fund', 'greenery', 'heat', 'trade', 'sell', 'amount', 'player', 'colony', 'pay', 'send', 'endturn'];
+          'claim', 'fund', 'greenery', 'heat', 'trade', 'sell', 'amount', 'player', 'resource', 'colony', 'pay', 'send', 'endturn'];
         // Shown on the first three driver commands of a generation, not once: the seat pipes most output through
         // head or tail, and a notice shown once was regularly cut off (the Planner line was lost that way all through
         // the 2026-12-20 game).

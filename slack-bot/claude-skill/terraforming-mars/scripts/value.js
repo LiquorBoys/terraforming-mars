@@ -44,9 +44,10 @@ const WEIGHTS = {
 
   // --- length of the game -------------------------------------------------------------------------------------
   // Last generation expected before any evidence, by number of players. Only neutralContext and the fallback
-  // estimate read it; a real view uses the table's history in clock.js. Default 8.5 for 4 and 5 players: the 14
-  // recorded games ran 7 to 12 generations, median 8.5.
-  lastGenPrior: {1: 12, 2: 11, 3: 9.5, 4: 8.5, 5: 8.5, 6: 8},
+  // estimate read it; a real view uses the table's pace in clock.js. From clock.js paceForecast at generation 1
+  // (42 steps; 2026-12-28 fit), to the half: 13.47, 11.06, 9.61, 8.60, 7.85 for 2 to 6 players. No league game had
+  // 2 or 6 players: those two extrapolate the scaling with players. Solo (1) is left as it was.
+  lastGenPrior: {1: 12, 2: 13.5, 3: 11, 4: 9.5, 5: 8.5, 6: 8},
   // The driver's clock.js forecast is trusted in proportion (generation / prior last generation)^this. Default 1:
   // the clock ignores production growth, so it is useless in generation 1 and good near the end.
   clockTrustPower: 1,
@@ -488,8 +489,9 @@ function makeContext(partial = {}) {
 
 // Production phases still to come and the last generation: {gensLeft, lastGen, source}.
 //
-// From the table's own history (clock.js `tableForecast`, generations left with the current one included), which
-// every module shares. `source` is 'table' when the forecast had the steps left at the start of the generation
+// From the table's own history (clock.js `tableForecast`), which every module shares: `gensLeft` is the number of
+// production phases expected after this generation's (the mean over the forecast's distribution, so fractional),
+// `lastGen` = generation + gensLeft. `source` is 'table' when the forecast had the steps left at the start of the generation
 // (`game.stepsAtGenerationStart`, which the driver records; the server reports nothing of the kind during a
 // game), 'table-now' when it had to use the steps left right now and so reads a little too close to the end.
 // The capacity forecast blended with the prior is used only if clock.js has no `tableForecast`.
@@ -498,7 +500,7 @@ function gensLeftOf(view) {
   if (g.phase === 'end') return {gensLeft: 0, lastGen: g.generation, source: 'end'};
   const clock = require('./clock.js');
   if (typeof clock.tableForecast === 'function') {
-    const f = clock.tableForecast(g);
+    const f = clock.tableForecast(g, view.players);
     return {gensLeft: Math.max(0, f.left - 1), lastGen: g.generation + Math.max(0, f.left - 1), source: f.exact === false ? 'table-now' : 'table'};
   }
   const lastGen = estimateLastGen(view);

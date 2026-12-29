@@ -504,8 +504,8 @@
       "status": "active",
       "basis": "arithmetic",
       "when": "buying or playing a card whose value is production",
-      "do": "Count the production phases left on the earlier of `clock`'s two forecasts: a step of M€ production returns 1 M€ per phase. With {flatGens} phases or fewer left buy none; from `!! ONE MORE GENERATION` on, only VP, TR and tiles",
-      "why": "A 10 M€ card for +2 M€ production needs five phases to pay back; this table finishes in {tableGens} generations",
+      "do": "Count the production phases expected on `clock`'s ENGINE CUTOFF line (from the chances on THIS TABLE'S HISTORY): a step of M€ production returns 1 M€ per phase. With {flatGens} phases or fewer expected buy none; from `!! ONE MORE GENERATION` on, only VP, TR and tiles",
+      "why": "A 10 M€ card for +2 M€ production needs five phases to pay back; this table finishes in {tableGens}",
       "numbers": [
         {
           "name": "flatGens",
@@ -514,13 +514,14 @@
         },
         {
           "name": "tableGens",
-          "value": "7 to 12, usually 8 or 9",
-          "source": "scripts/clock.js THIS TABLE'S HISTORY, 14 recorded games"
+          "value": "7 to 12 generations: 8 or 9 with five players, 10 or 11 with three",
+          "source": "scripts/clock.js THIS TABLE'S HISTORY, pace of 16 recorded games (references/pace-prior.json)"
         }
       ],
-      "enforcedBy": "the » line (production priced by the phases left); `clock` THIS TABLE'S HISTORY; the `!!` stage lines",
+      "enforcedBy": "the » line (production priced by the phases expected); `clock` THIS TABLE'S HISTORY and ENGINE CUTOFF; the `!!` stage lines",
       "driverText": [
         "THIS TABLE'S HISTORY",
+        "ENGINE CUTOFF",
         "ONE MORE GENERATION"
       ],
       "origin": [
@@ -1348,21 +1349,21 @@
       "status": "active",
       "basis": "evidence",
       "when": "a decision rests on this being, or not being, the last generation (selling the hand, holding a card, passing with cash)",
-      "do": "Take it from the driver (`clock` THIS TABLE'S HISTORY, the `!!` stage line), not from the plan's first forecast or from tracks that look nearly full. When the two forecasts disagree plan for the earlier, and keep playable cards until the game-end prompt",
+      "do": "Take it from the driver (`clock` THIS TABLE'S HISTORY and its chance that this generation is the last, the `!!` stage line), not from the plan's first forecast, the capacity forecast or tracks that look nearly full; keep playable cards until the game-end prompt",
       "why": "The capacity forecast read 10 to 13 all through a 9-generation game; in another, six cards were sold for 6 M€ a generation early and a share of second place in an award went with them",
       "numbers": [
         {
-          "name": "lastBelow",
-          "value": 1.5,
-          "source": "scripts/endgame.js stage(): \"last\" when the history gives under 1.5 generations left, or 4 steps or fewer remain"
+          "name": "lastAt",
+          "value": 0.5,
+          "source": "scripts/endgame.js stage(): \"last\" when the chance this generation is the last is at least 0.5, or 4 steps or fewer remain"
         },
         {
-          "name": "penultimateBelow",
-          "value": 2.6,
-          "source": "scripts/endgame.js stage(): \"penultimate\" up to 2.6 generations left"
+          "name": "penultimateAt",
+          "value": 0.5,
+          "source": "scripts/endgame.js stage(): \"penultimate\" when the chance the game has ended by the end of the next generation is at least 0.5"
         }
       ],
-      "enforcedBy": "`clock`; the `!!` stage lines (last under {lastBelow} generations left by the history, one more under {penultimateBelow}); `sell` refuses a card playable for VP (NOT SOLD)",
+      "enforcedBy": "`clock`; the `!!` stage lines (last at a {lastAt} chance or more that this generation is the last, one more at {penultimateAt} that the next one is); `sell` refuses a card playable for VP (NOT SOLD)",
       "driverText": [
         "THIS TABLE'S HISTORY",
         "NOT SOLD"

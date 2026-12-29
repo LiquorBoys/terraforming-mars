@@ -437,8 +437,12 @@ describe('the end-game conversion solver (skill script endgame.js)', () => {
 
     for (const run of [
       {steps: 'no history, 0 steps left', game: {}, expected: 'last'},
-      {steps: '16 steps at the start of the generation', game: {generation: 3, temperature: -6, oxygenLevel: 12, oceans: 5,
-        globalsPerGeneration: [{}, {temperature: -8, oxygen: 11, oceans: 4}]}, expected: 'penultimate'},
+      // Three players: 16 steps at the start of generation 11 are more likely than not gone by the end of the next
+      // (7.9 + 8.7 expected; chance 0.57 by clock.js's pace forecast); at the start of generation 3 they are not close.
+      {steps: '16 steps at the start of generation 11, three players', game: {generation: 11, temperature: -6, oxygenLevel: 12, oceans: 5,
+        stepsAtGenerationStart: 16}, expected: 'penultimate'},
+      {steps: '16 steps at the start of generation 3, three players', game: {generation: 3, temperature: -6, oxygenLevel: 12, oceans: 5,
+        globalsPerGeneration: [{}, {temperature: -8, oxygen: 11, oceans: 4}]}, expected: 'earlier'},
       {steps: '16 steps at the start, 4 left now', game: {generation: 3, temperature: 6, oxygenLevel: 12, oceans: 8,
         globalsPerGeneration: [{}, {temperature: -8, oxygen: 11, oceans: 4}]}, expected: 'last'},
       {steps: '30 steps left', game: {temperature: -20, oxygenLevel: 4, oceans: 3}, expected: 'earlier'},

@@ -129,10 +129,13 @@ function addDiscount(disc, name) {
   if (name === 'Cutting Edge Technology') disc.requirement += 2;
 }
 
-/** The rollout's starting state from a view. `opts.lastGen` overrides the table forecast. */
+/**
+ * The rollout's starting state from a view. `opts.lastGen` overrides the table forecast; without it the rollout
+ * runs to the forecast's median last generation (one horizon for a deterministic rollout; `early` prices one sooner).
+ */
 function initState(view, opts = {}) {
   const g = view.game, p = view.thisPlayer, me = p.color;
-  const f = tableForecast(g);
+  const f = tableForecast(g, view.players);
   const tableau = (p.tableau || []).map((c) => c.name);
   const S = {
     gen: g.generation, gen0: g.generation, lastGen: Math.max(g.generation, Math.round(opts.lastGen ?? f.lastGen)),

@@ -353,8 +353,9 @@ function situation(view, opts = {}) {
   if (cached && cached.optsKey === opts) return cached;
   const g = view.game, me = view.thisPlayer;
   const players = view.players.length;
-  const fc = g.phase === 'end' ? {left: 1, exact: true} : CLOCK.tableForecast(g);
-  const gensLeft = opts.gensLeft ?? Math.max(0, fc.left - 1); // production phases still to come = drafts still to come
+  const fc = g.phase === 'end' ? {left: 1, exact: true} : CLOCK.tableForecast(g, view.players);
+  // Production phases, and so drafts, expected after this generation's (the mean over the forecast's distribution).
+  const gensLeft = opts.gensLeft ?? Math.max(0, fc.left - 1);
   const prompt = promptOf(view, opts);
   const assumptions = [];
   if (fc.exact === false && opts.gensLeft === undefined) assumptions.push('generations left read from the steps left now, not at the start of the generation (the driver did not record it)');

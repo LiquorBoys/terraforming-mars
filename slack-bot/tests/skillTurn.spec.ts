@@ -172,8 +172,9 @@ describe('the plays of a generation (skill script turn.js)', () => {
   });
 
   describe('awards', () => {
-    // Orange leads Banker 12 to 4: by endgame.js's verdict the lead holds. Funding nets (5 - 2) VP x 9 x 0.85 - 8 = +15.
-    const banker = {name: 'Banker', scores: [{color: 'orange', score: 12}, {color: 'red', score: 4}, {color: 'blue', score: 1}]};
+    // Orange leads Banker 14 to 4: by endgame.js's verdict the lead holds (a swing of 2 a generation over the 5
+    // generations clock.js expects for three players with 23 steps left in generation 5). Funding nets (5 - 2) VP x 9 x 0.85 - 8 = +15.
+    const banker = {name: 'Banker', scores: [{color: 'orange', score: 14}, {color: 'red', score: 4}, {color: 'blue', score: 1}]};
     const miner = (red: number) => ({name: 'Miner', scores: [{color: 'orange', score: 0}, {color: 'red', score: red}, {color: 'blue', score: 0}]});
     const taken = (name: string) => ({name, color: 'blue', playerName: 'blue', scores: []});
     const game = (awards: Array<Record<string, unknown>>, redCash: number) => {

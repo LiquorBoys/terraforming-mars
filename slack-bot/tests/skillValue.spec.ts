@@ -358,21 +358,21 @@ describe('value', () => {
   });
 
   it('takes generations left from the table history, keyed on the steps the driver recorded at the generation start', () => {
-    // 36 steps left at the start of generation 3 (18 + 12 + 6): clock.js fits 3.57 + 0.116 x 36 - 0.382 x 3 = 6.6
-    // generations left with this one, so 5.6 production phases.
+    // 36 steps left at the start of generation 3 (18 + 12 + 6), five players: clock.js's pace forecast puts the last
+    // generation at 7 to 10 (0.115, 0.381, 0.321, 0.130, ...), 8.63 expected, so 5.63 production phases after this one.
     const ctx = V.contextFromView(gen3View());
-    expect(ctx.gensLeft).toBeCloseTo(5.6, 5);
+    expect(ctx.gensLeft).toBeCloseTo(5.626, 3);
     expect(ctx).toMatchObject({generation: 3, players: 5, color: 'orange', gensLeftSource: 'table', hand: ['Trees', 'Sponsors'], handSize: 2});
-    // 40 at the start, whatever the board shows now: 3.57 + 4.64 - 1.146 = 7.064 with this one.
+    // 40 at the start, whatever the board shows now: four more steps put the end 0.4 of a generation later.
     expect(V.gensLeftOf(gen3View({stepsAtGenerationStart: 40}))).toMatchObject({source: 'table'});
-    expect(V.gensLeftOf(gen3View({stepsAtGenerationStart: 40})).gensLeft).toBeCloseTo(6.064, 5);
+    expect(V.gensLeftOf(gen3View({stepsAtGenerationStart: 40})).gensLeft).toBeCloseTo(6.024, 3);
     // Not recorded: the steps left now stand in (36 here) and the source says so. Nothing reads globalsPerGeneration,
     // which the server leaves empty until the game is over.
     const now = V.gensLeftOf(gen3View({stepsAtGenerationStart: undefined}));
     expect(now.source).toBe('table-now');
-    expect(now.gensLeft).toBeCloseTo(5.6, 5);
-    // Generation 1 is always 42 steps: 3.57 + 4.872 - 0.382 = 8.06 with this one.
-    expect(V.gensLeftOf(gen3View({generation: 1, stepsAtGenerationStart: undefined})).gensLeft).toBeCloseTo(7.06, 5);
+    expect(now.gensLeft).toBeCloseTo(5.626, 3);
+    // Generation 1 is always 42 steps: five players are expected to end in 8.60, so 7.60 phases after this one.
+    expect(V.gensLeftOf(gen3View({generation: 1, stepsAtGenerationStart: undefined})).gensLeft).toBeCloseTo(7.603, 3);
     expect(V.gensLeftOf(gen3View({phase: 'end'}))).toMatchObject({gensLeft: 0, source: 'end'});
   });
 
@@ -553,10 +553,10 @@ describe('value', () => {
     }
     expect(V.draftLines(at('T. Collector', 2), ['Sponsors'])[0]!.line).not.toContain('T. Collector');
     // Tycoon is a plain count of green and blue cards: at 14 of 15 a green card completes it, an event does not.
-    // 5.6 phases left: VP 12 / 1.15^3.6 = 7.2555, so (5 x 7.2555 - 8) x 0.6 = 16.97.
+    // 5.626 phases left: VP 12 / 1.15^3.626 = 7.2292, so (5 x 7.2292 - 8) x 0.6 = 16.89.
     const tycoon = V.contextFromView(at('Tycoon', 14));
     const sponsors = V.valueCard('Sponsors', tycoon);
-    near(sponsors.parts.find((p) => p.what === 'M&A')!.value, 16.97);
+    near(sponsors.parts.find((p) => p.what === 'M&A')!.value, 16.89);
     expect(sponsors.reasons).toEqual(['completes Tycoon 15/15']);
     expect(V.valueCard('Business Contacts', tycoon).reasons).toEqual([]);
     // Legend counts the event pile: the event completes it, the green card does not.
