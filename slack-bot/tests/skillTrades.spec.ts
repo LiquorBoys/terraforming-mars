@@ -9,7 +9,8 @@ import {describe, expect, it} from 'vitest';
 type View = {game: Record<string, any>; thisPlayer: Record<string, any>; players: Array<Record<string, any>>; cardsInHand: Array<unknown>; waitingFor?: unknown};
 const require = createRequire(import.meta.url);
 const V = require('../claude-skill/terraforming-mars/scripts/value.js') as {
-  WEIGHTS: Record<string, any>; contextFromView: (v: View) => any; unitValues: (ctx: any, j: number) => {energyProd: number; perGen: number; [k: string]: number}; makeContext: (x: any) => any};
+  WEIGHTS: Record<string, any>; contextFromView: (v: View) => any; unitValues: (ctx: any, j: number) => {energyProd: number; perGen: number; [k: string]: number}; makeContext: (x: any) => any;
+  valueCard: (name: string, ctx: any) => {value: number}};
 const T = require('../claude-skill/terraforming-mars/scripts/turn.js') as {
   COLONY: Record<string, any>; tradeWorth: (name: string, pos: number, own: number, ctx: any, U: any, effects?: any) => number;
   turnText: (view: View, db: unknown, effects: unknown) => string; tradeFeeLine: (view: View, ctx: any, U: any) => string | undefined};
@@ -37,17 +38,32 @@ describe('colony trades (turn.js, value.js, tools/trade-gap.mjs)', () => {
 
   it('prices energy production short of a trade fee at the measured premium, and only then', () => {
     // Residual Optics Current, generation 6 start: the seat has 2 energy production and one fleet, so the next step
-    // is short of a fee; the step is worth (1.03 - 0.6) a generation more than at 3, over every phase to come
+    // is short of a fee; the step is worth (1.6 - 0.6) a generation more than at 3, over every phase to come
     // (perGen - the current generation's share). Fails before 2026-12-28, when the premium was 0.6 at any level.
     const v = fixture('residual-optics-current-gen6-start.json');
     const ctx = V.contextFromView(v), U = V.unitValues(ctx, ctx.gensLeft);
     const full = V.unitValues({...ctx, production: {...ctx.production, energy: 3}}, ctx.gensLeft);
-    expect(V.WEIGHTS.energyPremiumTradeFee).toBe(1.03);
-    expect(U.energyProd - full.energyProd).toBeCloseTo((1.03 - 0.6) * (U.perGen - V.WEIGHTS.currentGenShare), 6);
+    expect(V.WEIGHTS.energyPremiumTradeFee).toBe(1.6);
+    expect(U.energyProd - full.energyProd).toBeCloseTo((1.6 - 0.6) * (U.perGen - V.WEIGHTS.currentGenShare), 6);
     // Colonies out of the game: no fee to pay, the step is the plain premium.
     const none = V.unitValues({...ctx, colonies: false}, ctx.gensLeft), noneFull = V.unitValues({...ctx, colonies: false, production: {...ctx.production, energy: 3}}, ctx.gensLeft);
     expect(none.energyProd).toBeCloseTo(noneFull.energyProd, 9);
   });
+
+  // Giant Space Mirror is +3 energy production and nothing else. The premium a step is 1.6 - 0.6 over 10.7537 / 2.313061
+  // (the pins in skillValue.spec.ts): 4.649 M€. A wrong answer this catches: the premium on every step of a card.
+  for (const run of [
+    {energy: 0, premiumSteps: 3},
+    {energy: 2, premiumSteps: 1},
+    {energy: 3, premiumSteps: 0},
+    {energy: 5, premiumSteps: 0},
+  ] as const) {
+    it('carries the trade-fee premium only on the steps gained toward the fee ' + JSON.stringify(run), () => {
+      const at = (energy: number, extra: Record<string, unknown> = {}) =>
+        V.valueCard('Giant Space Mirror', V.makeContext({generation: 2, gensLeft: 8, players: 4, production: {steel: 1, titanium: 1, energy}, ...extra})).value;
+      expect(at(run.energy) - at(run.energy, {colonies: false}) - (at(5) - at(5, {colonies: false}))).toBeCloseTo(run.premiumSteps * 4.649, 0);
+    });
+  }
 
   it('says in TURNPLAN what the missing energy steps are worth, on the recorded generation-6 start', () => {
     const v = fixture('residual-optics-current-gen6-start.json');

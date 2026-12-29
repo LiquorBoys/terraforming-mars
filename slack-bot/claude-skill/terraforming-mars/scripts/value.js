@@ -92,11 +92,15 @@ const WEIGHTS = {
   // Current and Erratic Fusion Link, 2026-12-27, n 38 human-generations); 244 of the 311 human trades in the 16
   // league games were paid in energy, 3 of the seat's 15. At the seat's own prices those trades were worth 9.7 M€
   // (n 22), so 3 steps of production fund 0.80 more trades a generation, 8.9 M€ with the heat it would have made,
-  // 3.0 a step against heat 1.2 + premium 0.6: a premium of 1.8. Moved from the old guess (0.6) by the file's rule,
-  // w = n / (n + k) with an sd of 1.5 M€ a step-generation, k = (1.5 / 0.18)^2 = 69, w = 0.36: 1.03. Applies to
-  // every step while production is short of the fee, so a card bringing 2 steps when 1 is missing is overpriced by
-  // one step's difference (0.43 a phase).
-  energyPremiumTradeFee: 1.03,
+  // 3.0 a step against heat 1.2 + premium 0.6: a premium of 1.8 for a human. For the seat, which trades 0.16 times a
+  // generation on M€ fees: 0.88 - 0.16 = 0.72 more trades at 9.7, and 9 M€ saved on the 0.16 it makes already, 8.4 M€
+  // for 3 steps = 2.8 a step, less the heat 1.2: 1.6. NOT moved by the file's shrinkage rule (which gives 1.03): the
+  // old 0.6 priced energy consumers, a different quantity, so it is no prior on this one, and the figure is the fee
+  // arithmetic, not a noisy mean. A choice made 2026-12-28 without a game played on it: revisit with the seat's own
+  // trades. Carried only by steps gained toward the fee (prodChange): a step lost, or gained beyond the fee, is
+  // worth the plain figure. Linear in the steps, though energy does not keep between generations and a fee needs
+  // all 3: the first two steps are priced on the expectation that the third follows.
+  energyPremiumTradeFee: 1.6,
   // A track is treated as certainly open for a later conversion when at least this many steps are expected to
   // remain at that time; the chance falls linearly below it. Default 1.5: the last step is usually contested.
   openSteps: 1.5,
@@ -429,7 +433,8 @@ function unitValues(ctx, j) {
   const premium = ctx.colonies === false ? W.energyPremiumNoColonies : W.energyPremium;
   const energyAt = (i) => (i >= 1 ? heatAt(i - 1) * m(i - 1) / m(i) : 0) + premium;
   // Production short of one trade fee a fleet: the step's energy pays a fee that is otherwise 9 M€ (or skipped).
-  const feeShort = ctx.colonies !== false && (ctx.production?.energy ?? 0) < Math.max(1, ctx.fleets ?? 1) * Math.max(0, 3 - (ctx.tradeDiscount ?? 0));
+  const feeSteps = ctx.colonies === false ? 0 : Math.max(0, Math.max(1, ctx.fleets ?? 1) * Math.max(0, 3 - (ctx.tradeDiscount ?? 0)) - (ctx.production?.energy ?? 0));
+  const feeShort = feeSteps > 0;
   const energyProdAt = feeShort ? (i) => energyAt(i) - premium + W.energyPremiumTradeFee : energyAt;
   const flow = (unitAt) => sumPhases(j, (i) => unitAt(i) * m(i)) / m(j);
   const steel = (ctx.steelValue ?? 2) * W.steelUse;
@@ -451,6 +456,10 @@ function unitValues(ctx, j) {
     heatProd: flow(heatAt),
     energy: energyAt(j),
     energyProd: flow(energyProdAt),
+    // A step of energy production with no trade fee to reach: what a step lost, or gained beyond the fee, is worth.
+    energyProdPlain: flow(energyAt),
+    // Steps of energy production still missing from one trade fee a fleet (0 without colonies).
+    energyFeeSteps: feeSteps,
     card: cardAt(j),
     greenery: greeneryAt(j),
     ocean: trAt(j) * (stepsAt(ctx, 'oceans', j) >= 1 ? 1 : clamp(stepsAt(ctx, 'oceans', j), 0, 1)) + W.oceanBonus,
@@ -800,6 +809,17 @@ function stepsValue(ctx, track, k, j, V) {
 // Value in M€ of one unit of each standard resource in stock, and of one production step.
 const stockValue = (V, r) => (r === 'megacredits' ? 1 : V[r]);
 const prodValue = (V, r) => V[r + 'Prod'];
+/**
+ * M€ a change of `steps` in a production is worth.
+ *
+ * Energy alone is not linear: only the steps gained toward a trade fee carry the fee premium; a step lost, or
+ * gained beyond the fee, is worth the plain figure.
+ */
+const prodChange = (V, r, steps) => {
+  if (r !== 'energy' || V.energyProdPlain === undefined) return steps * prodValue(V, r);
+  const toFee = Math.max(0, Math.min(steps, V.energyFeeSteps || 0));
+  return toFee * V.energyProd + (steps - toFee) * V.energyProdPlain;
+};
 
 // The parts of one effect record, valued when `j` phases remain. `self` carries {resource: M€ per resource on
 // this card} when the caller has worked it out (actions that add to and spend from the card).
@@ -811,7 +831,7 @@ function effectParts(e, card, ctx, j, flags, self) {
   const played = flags.played === true;
   const n = (c) => count(c, card, ctx, played);
 
-  for (const [r, c] of Object.entries(e.production || {})) add(parts, 'prod', n(c) * prodValue(V, r));
+  for (const [r, c] of Object.entries(e.production || {})) add(parts, 'prod', prodChange(V, r, n(c)));
   for (const [r, c] of Object.entries(e.stock || {})) add(parts, r === 'megacredits' ? 'M€' : 'res', n(c) * stockValue(V, r));
   if (e.standardResource) add(parts, 'res', e.standardResource.count * Math.max(V.titanium, V.steel, V.plants, V.heat, 1));
   if (e.tr !== undefined) add(parts, 'TR', n(e.tr) * V.tr);
@@ -872,7 +892,7 @@ function effectParts(e, card, ctx, j, flags, self) {
   }
   if (e.decreaseAnyProduction) {
     const share = 1 / Math.max(1, ctx.players - 1);
-    add(parts, 'attack', e.decreaseAnyProduction.count * prodValue(V, e.decreaseAnyProduction.type) * W.attackAvailable * share);
+    add(parts, 'attack', -prodChange(V, e.decreaseAnyProduction.type, -e.decreaseAnyProduction.count) * W.attackAvailable * share);
     flags.estimated = true;
   }
   if (e.removeAnyPlants) {
@@ -880,7 +900,7 @@ function effectParts(e, card, ctx, j, flags, self) {
     flags.estimated = true;
   }
   if (e.lose) {
-    for (const [r, c] of Object.entries(e.lose.production || {})) add(parts, 'prod', -Math.min(n(c), Math.max(0, ctx.production[r] + (r === 'megacredits' ? 5 : 0))) * prodValue(V, r));
+    for (const [r, c] of Object.entries(e.lose.production || {})) add(parts, 'prod', prodChange(V, r, -Math.min(n(c), Math.max(0, ctx.production[r] + (r === 'megacredits' ? 5 : 0)))));
     for (const [r, c] of Object.entries(e.lose.stock || {})) add(parts, 'res', -Math.min(n(c), ctx.stock[r] || 0) * stockValue(V, r));
   }
   if (e.spend) add(parts, 'spend', -spendCost(e.spend, card, ctx, V, self));

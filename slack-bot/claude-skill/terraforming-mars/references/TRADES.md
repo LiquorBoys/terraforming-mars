@@ -65,7 +65,7 @@ from the owner's own). value.js priced 1.2.
 
 | Parameter | Old | New | Source |
 |---|---|---|---|
-| `energyPremiumTradeFee` (value.js, new) | 0.6 (the flat `energyPremium`) | 1.03 | measured 1.8 a step-generation while production is short of 3 a fleet (0.80 more trades a generation, 9.7 M€ each, n 38 human-generations, 2026-12-27 games); shrunk by the file's rule, w 0.36 |
+| `energyPremiumTradeFee` (value.js, new) | 0.6 (the flat `energyPremium`) | 1.6 | measured 1.8 a step-generation for a human while production is short of 3 a fleet (0.80 more trades a generation, 9.7 M€ each, n 38 human-generations, 2026-12-27 games); 1.6 for the seat, which already makes 0.16 trades a generation on M€ fees (0.72 more trades at 9.7 plus 9 M€ saved on those, 2.8 a step less heat 1.2). Not shrunk toward 0.6 (the rule gives 1.03): the old figure priced a different thing. A choice, not yet played |
 | `colonyPerGen` (value.js) | 1.2 | 1.65 | 1.68 measured, n 468 colony-generations, w 0.95 |
 | `tradeNet` (value.js), guard 3 energy / 15 M€ (tm.js) | 4; 3 / 15 | unchanged | not indicted |
 
