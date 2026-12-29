@@ -1,4 +1,5 @@
 'use strict';
+const path = require('path');
 // Game-end forecast from CAPACITY (what each player can do to the global tracks), not from past pace.
 // Per player: heat (+ energy, which turns into heat at production) -> temperature, plants -> greenery/oxygen, cash ->
 // standard projects, blue-card global actions, hidden hand plays (assumed), WGT. Simulated gen by gen per track.
@@ -16,19 +17,6 @@ const ACTIONS = {
 };
 const SP = {temperature: 14, oceans: 18, oxygen: 23}; // cheapest SP per step on each Mars track
 
-// How this table's games have actually ended, from the 14 games recorded between 2026-11-22 and 2026-12-20
-// (4 and 5 players, lengths 7 to 12, median 8.5). Key: terraforming steps left (temperature + oxygen + oceans) at
-// the START of a generation. Value: generations that remained, that one included. The table closes fast: the last
-// three generations took a median of 9, 7 and 5 steps, and once took 16 in the final one.
-const HISTORY = [
-  // Counted with each game's own track maxima (one of the 14 was on the long-track Amazonis Planitia board).
-  {upTo: 4, left: 1, text: 'all 6 times, that generation was the last'},
-  {upTo: 8, left: 1.15, text: '6 times in 7, that generation was the last'},
-  {upTo: 12, left: 1.9, text: '7 times in 8 there was exactly one more generation after it; once it ended at once'},
-  {upTo: 16, left: 2.15, text: 'of 7 times: 1 ended at once, 4 had one more generation, 2 had two more'},
-  {upTo: 22, left: 3, text: '5 times in 6 there were exactly two more generations after it; once only one'}, // the usual outcome, not the mean (2.83): six observations do not separate them
-  {upTo: 28, left: 4.2, text: 'of 21 times, 15 had two or three more generations after it and 6 had more'},
-];
 /**
  * The top of each global track on this game's board, and where two of its bonuses sit: {temperature, oxygen,
  * oceans, venus, o2Bonus (the oxygen level that raises the temperature), venusTr}.
@@ -52,24 +40,112 @@ const trackSteps = (s, max = maxima(s)) => ({temperature: Math.max(0, (max.tempe
  */
 const stepsLeft = (s, max = maxima(s)) => { const l = trackSteps(s, max); return l.temperature + l.oxygen + l.oceans; };
 /**
- * Generations left in the game, the current one included, as this table's history has it. The history is keyed
- * on the steps left when a generation STARTED; steps closed during it do not bring the end nearer by this measure.
+ * The pace model, fitted to this table's finished games by tools/fit-pace.mjs (references/pace-prior.json, which
+ * holds the date, the games and the validation). Steps closed (temperature + oxygen + oceans) in generation g:
+ *
+ *   generation 1:   players x opening                 (preludes, mostly)
+ *   generation g>1: theta x players x growth x (g - 1)  (each player's engine grows by about the same each generation)
+ *
+ * plus one a generation, after each generation but the last, when World Government Terraforming is on. theta is
+ * this game's pace against the league's: 1 before any evidence, then the mean of a gamma prior (prior strength
+ * `priorGames`) updated with the steps this game closed in generations 2 and on, whose spread around the mean is
+ * `overdispersion` times a count's. The game ends in the first generation whose closing reaches the steps left.
+ */
+const PACE = require(path.join(__dirname, '..', 'references', 'pace-prior.json'));
+
+// The normal distribution function (Abramowitz and Stegun 7.1.26, error under 2e-7).
+function normalCdf(z) {
+  const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x);
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+}
+
+/**
+ * When the game ends, by the pace model: {dist, cdf, lastGen, expectedLastGen, pLast, low, high, phasesLeft, pace,
+ * paceGens}. `dist[k]` is the chance that generation `generation + k` is the last (they sum to 1); `pLast` is
+ * dist[0]; `lastGen` the median, `low` and `high` the 10th and 90th percentiles; `expectedLastGen` the mean, and
+ * `phasesLeft` = expectedLastGen - generation, the production phases expected after this generation's.
+ *
+ * `s`: {players, generation, stepsAtStart (steps left when this generation started), starts (optional: steps left
+ * at the start of earlier generations, {generation: steps}), wgt (World Government Terraforming on)}. `prior` is
+ * the fitted model (references/pace-prior.json without it). With `stepsAtStart` at or below `prior.certainAt` this
+ * generation is the last, as it was every time in the league.
+ */
+function paceForecast(s, prior = PACE) {
+  const n = s.players, gen = s.generation, left = s.stepsAtStart, wgt = s.wgt ? 1 : 0, K = 20;
+  // This game's evidence: the steps closed in each generation from 2 on whose start and end are both known.
+  let O = 0, E = 0, paceGens = 0;
+  for (const [k, at] of Object.entries(s.starts || {})) {
+    const g = Number(k), next = s.starts[g + 1];
+    if (g < 2 || g >= gen || next === undefined || !Number.isFinite(at) || !Number.isFinite(next)) continue;
+    O += Math.max(0, at - next - wgt); E += n * prior.growth * (g - 1); paceGens++;
+  }
+  const a = prior.priorGames + O / prior.overdispersion, b = prior.priorGames + E / prior.overdispersion;
+  const theta = a / b, thetaVar = a / (b * b);
+  const cdf = [];
+  if (left <= prior.certainAt) cdf.push(1);
+  else {
+    let mean = 0, scaled = 0;
+    for (let k = 0; k < K; k++) {
+      const g = gen + k;
+      if (g === 1) mean += n * prior.opening;
+      else { const m = n * prior.growth * (g - 1); mean += theta * m; scaled += m; }
+      const sd = Math.sqrt(prior.overdispersion * mean + thetaVar * scaled * scaled);
+      // Closed by the end of generation g, with the WGT steps of the generations before it; +0.5: steps are whole.
+      const p = sd > 0 ? normalCdf((mean + wgt * k - left + 0.5) / sd) : Number(mean + wgt * k >= left);
+      cdf.push(Math.max(p, cdf.length ? cdf[cdf.length - 1] : 0));
+      if (cdf[k] > 0.9999) break;
+    }
+    cdf[cdf.length - 1] = 1; // the rest of the tail on the last generation looked at
+  }
+  const dist = cdf.map((c, k) => c - (k ? cdf[k - 1] : 0));
+  const at = (q) => gen + cdf.findIndex((c) => c >= q - 1e-9);
+  const expectedLastGen = gen + dist.reduce((t, p, k) => t + p * k, 0);
+  return {dist, cdf, pLast: dist[0], lastGen: at(0.5), low: at(0.1), high: at(0.9), expectedLastGen,
+    phasesLeft: expectedLastGen - gen, pace: theta, paceGens};
+}
+
+/** The winning score the league's games of this length had: {expected, sd, perGeneration} for a forecast `f`. */
+const winningScore = (f, prior = PACE) => ({expected: prior.winnerVpPerGeneration * f.expectedLastGen, sd: prior.winnerVpSd,
+  perGeneration: prior.winnerVpPerGeneration});
+
+/**
+ * When the game ends, from this table's pace (paceForecast) for a game in progress: everything paceForecast
+ * returns, and {stepsAtStart, exact, players, playersAssumed, left, text}. `left` is the generations expected to
+ * remain with this one included (expectedLastGen - generation + 1), so `left - 1` is the production phases
+ * expected after this generation's; `lastGen` is the median last generation; `pLast` the chance this generation
+ * is the last.
+ *
+ * `players` is their number, or the view's player list. Without it the league's usual number is assumed and
+ * `playersAssumed` is true.
  *
  * The server reports the globals at each generation's end only once the game is over, so during a game the caller
- * must supply `game.stepsAtGenerationStart` (the driver records it the first time it sees a generation). Without
- * it the steps left right now are used, which reads too close to the end as a generation goes on; `exact` is
- * false then.
+ * must supply `game.stepsAtGenerationStart` (the driver records it the first time it sees a generation) and, for
+ * this game's pace, `game.stepsByGenerationStart` ({generation: steps}, the driver's whole record). Without the
+ * first the steps left right now are used, which reads too close to the end as a generation goes on; `exact` is
+ * false then. Without the second the forecast is the league's pace alone.
  */
-function tableForecast(game) {
-  const per = game.globalsPerGeneration || [], max = maxima(game);
+function tableForecast(game, players) {
+  const per = game.globalsPerGeneration || [], max = maxima(game), gen = game.generation;
   const atOpening = stepsLeft({temperature: -30, oxygenLevel: 0, oceans: 0}, max); // 42, or 51 on Amazonis Planitia
-  const known = game.stepsAtGenerationStart ?? (game.generation > 1 && per[game.generation - 2] ? stepsLeft(per[game.generation - 2], max) : game.generation === 1 ? atOpening : undefined);
+  const starts = {1: atOpening};
+  per.forEach((e, i) => { if (e && e.temperature !== undefined) starts[i + 2] = stepsLeft(e, max); });
+  Object.assign(starts, game.stepsByGenerationStart || {});
+  const known = game.stepsAtGenerationStart ?? starts[gen];
   const atStart = known ?? stepsLeft(game);
-  const row = HISTORY.find((h) => atStart <= h.upTo);
-  // Above 28 steps the history is too spread for a table; a line fitted to the same games (error about one generation).
-  const left = row ? row.left : Math.max(4, 3.57 + 0.116 * atStart - 0.382 * game.generation);
-  return {stepsAtStart: atStart, exact: known !== undefined, left, lastGen: Math.round(game.generation + left - 1),
-    text: row ? `with ${atStart} steps left at the start of a generation, ${row.text}` : `about ${left.toFixed(1)} generations left, this one included (fitted, give or take one)`};
+  const n = Array.isArray(players) ? players.length : players;
+  const playersAssumed = !(n > 0);
+  const N = playersAssumed ? PACE.usualPlayers : n;
+  const f = paceForecast({players: N, generation: gen, stepsAtStart: atStart, starts, wgt: !!game.gameOptions?.solarPhaseOption});
+  const pct = (p) => `${Math.round(100 * p)}%`;
+  const shown = f.dist.map((p, k) => [gen + k, p]).filter(([, p]) => p >= 0.05);
+  const text = atStart <= PACE.certainAt ?
+    `with ${atStart} steps left at the start of a generation, ${PACE.certainText}` :
+    `${N} players${playersAssumed ? ' (assumed)' : ''}, ${atStart} steps left at the start of generation ${gen}` +
+    (f.paceGens ? `, closing at ${f.pace.toFixed(2)} times the league's pace over ${f.paceGens} generation(s)` : '') +
+    `: the last generation will be ${shown.map(([g, p]) => `${g} ${pct(p)}`).join(', ')}; ` +
+    `${f.phasesLeft.toFixed(1)} production phases expected after this one`;
+  return {...f, stepsAtStart: atStart, exact: known !== undefined, players: N, playersAssumed, left: f.phasesLeft + 1, text};
 }
 
 function clock(T) {
@@ -135,12 +211,17 @@ function clock(T) {
   const earliest = sim(1), likely = sim(0.5), slow = sim(0);
   L.push(`FORECAST last gen: earliest ${fmt(earliest)} (whole table's cash closes the rest with SPs that gen) | likely ${fmt(likely)}` +
     ` (half the table's cash: only players who gain from ending spend it) | slowest ${fmt(slow)} (no SPs at all)`);
-  L.push('  SP cash counts only in the closing gen. Production growth and our own plays are not modelled: err early.');
-  const h = tableForecast(g);
-  L.push(`THIS TABLE'S HISTORY (14 games): ${h.text}. Expect the last generation to be ${h.lastGen}.`);
-  if (max.temperature !== maxima().temperature) L.push(`  This board's tracks are longer (${max.temperature}C, ${max.oxygen}%, ${max.oceans} oceans). The history was counted on standard tracks: a rougher guide here.`);
-  L.push('  When the two forecasts disagree, plan for the EARLIER one: the capacity forecast said "likely 10" at the start of the final generation of a 9-generation game.');
+  L.push('  SP cash counts only in the closing gen; production growth and our own plays are not modelled, so it runs late.');
+  const h = tableForecast(g, v.players), w = winningScore(h), pct = (p) => `${Math.round(100 * p)}%`;
+  L.push(`THIS TABLE'S HISTORY (pace of ${PACE.games} games): ${h.text}. Expect the last generation to be ${h.lastGen}` +
+    ` (${h.low === h.high ? 'no other' : `${h.low} to ${h.high} 8 times in 10`}); chance this generation is the last: ${pct(h.pLast)}.`);
+  L.push(`WINNING SCORE for that length: about ${Math.round(w.expected)} VP (the league's winners scored ${w.perGeneration.toFixed(1)} VP a generation of the game, give or take ${Math.round(w.sd)}` +
+    `${h.low === h.high ? '' : `; ${Math.round(w.perGeneration * h.low)} if it ends in ${h.low}, ${Math.round(w.perGeneration * h.high)} in ${h.high}`}).`);
+  if (max.temperature !== maxima().temperature) L.push(`  This board's tracks are longer (${max.temperature}C, ${max.oxygen}%, ${max.oceans} oceans): ${stepsLeft({temperature: -30, oxygenLevel: 0, oceans: 0}, max)} steps from the opening, all counted above.`);
+  const val = PACE.validation, cap = val.capacity;
+  L.push(`  Plan on the history line, not the capacity one: left out of the fit, the history's last generation was off by ${val.leaveOneOut.all.maeNew.toFixed(2)} on average over ${val.leaveOneOut.all.starts} generation starts` +
+    `${cap ? `; the capacity forecast's "likely" by ${cap.mae.toFixed(1)} over ${cap.starts} (${cap.bias >= 0 ? 'late' : 'early'} by ${Math.abs(cap.bias).toFixed(1)} on average, ${cap.games.join(' and ')})` : ''}.`);
   return L.join('\n');
 }
 
-module.exports = {clock, tableForecast, stepsLeft, trackSteps, maxima};
+module.exports = {clock, tableForecast, paceForecast, winningScore, stepsLeft, trackSteps, maxima, PACE};

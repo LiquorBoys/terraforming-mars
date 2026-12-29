@@ -1,0 +1,80 @@
+{
+ "asOf": "2026-12-28",
+ "games": 16,
+ "gamesByPlayers": {
+  "3": 2,
+  "4": 4,
+  "5": 10
+ },
+ "gameIds": [
+  "g73740e84b671",
+  "g55519321551",
+  "g290325b2986d",
+  "gd123388316b2",
+  "g9a59a6d805bd",
+  "gb6a1d9a7405b",
+  "g3e541e64f822",
+  "g49878dc34cc0",
+  "g3d690060904d",
+  "g11dbaf8204c4",
+  "g922df0c7a586",
+  "g283b1fdc0309",
+  "g4a795f8530a0",
+  "gebe1c82d671d",
+  "g8a1208d53885",
+  "g524bc05bd741"
+ ],
+ "growth": 0.2628,
+ "opening": 0.9722,
+ "overdispersion": 1.5913,
+ "priorGames": 36.5767,
+ "certainAt": 4,
+ "certainCount": 7,
+ "certainText": "all 7 times in the league, that generation was the last",
+ "usualPlayers": 5,
+ "winnerVpPerGeneration": 10.3369,
+ "winnerVpSd": 6.8755,
+ "validation": {
+  "leaveOneOut": {
+   "3": {
+    "starts": 21,
+    "maeOld": 1,
+    "maeNew": 0.1,
+    "biasOld": -1,
+    "biasNew": 0.1
+   },
+   "4": {
+    "starts": 38,
+    "maeOld": 0.95,
+    "maeNew": 1,
+    "biasOld": -0.32,
+    "biasNew": 0.05
+   },
+   "5": {
+    "starts": 84,
+    "maeOld": 0.52,
+    "maeNew": 0.51,
+    "biasOld": 0.02,
+    "biasNew": 0.04
+   },
+   "all": {
+    "starts": 143,
+    "maeOld": 0.71,
+    "maeNew": 0.58,
+    "biasOld": -0.22,
+    "biasNew": 0.05
+   }
+  },
+  "capacity": {
+   "starts": 21,
+   "mae": 1.9,
+   "bias": 1.9,
+   "games": [
+    "Residual Optics Current",
+    "Erratic Fusion Link"
+   ]
+  },
+  "brier": 0.025,
+  "brierOld": 0.021
+ }
+}
