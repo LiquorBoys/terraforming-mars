@@ -87,15 +87,16 @@ const WEIGHTS = {
   energyPremiumNoColonies: 0.3,
   // The same premium for a step of energy production that brings the player's production toward one trade fee a
   // fleet (3 energy each, less any trade discount), when colonies are in the game. MEASURED 2026-12-28 (slack-bot/
-  // tools/trade-gap.mjs and trade-games.mjs; references/TRADES.md): humans traded in 22 of 25 generations they
-  // began with an energy fee in stock or in production, and in 2 of 17 without one (Residual Optics Current and
-  // Erratic Fusion Link, 2026-12-27, n 42 human-generations); 244 of the 311 human trades in the 16 league games
-  // were paid in energy, 3 of the seat's 15. At the seat's own prices those trades were worth 9.7 M€ (n 22), so
-  // 3 steps of production fund 0.76 more trades a generation, 8.9 M€, 3.0 a step against heat 1.2 + premium 0.6:
-  // a premium of 1.8. Moved from the old guess (0.6) by the file's rule, w = n / (n + k) with an sd of 1.5 M€ a
-  // step-generation, k = (1.5 / 0.18)^2 = 69, w = 0.38: 1.05. Applies to every step while production is short of
-  // the fee, so a card bringing 2 steps when 1 is missing is overpriced by one step's difference (0.45 a phase).
-  energyPremiumTradeFee: 1.05,
+  // tools/trade-gap.mjs and trade-games.mjs; references/TRADES.md): from generation 2 on, humans traded in 22 of 25
+  // generations they began with an energy fee in stock or in production, and in 1 of 13 without one (Residual Optics
+  // Current and Erratic Fusion Link, 2026-12-27, n 38 human-generations); 244 of the 311 human trades in the 16
+  // league games were paid in energy, 3 of the seat's 15. At the seat's own prices those trades were worth 9.7 M€
+  // (n 22), so 3 steps of production fund 0.80 more trades a generation, 8.9 M€ with the heat it would have made,
+  // 3.0 a step against heat 1.2 + premium 0.6: a premium of 1.8. Moved from the old guess (0.6) by the file's rule,
+  // w = n / (n + k) with an sd of 1.5 M€ a step-generation, k = (1.5 / 0.18)^2 = 69, w = 0.36: 1.03. Applies to
+  // every step while production is short of the fee, so a card bringing 2 steps when 1 is missing is overpriced by
+  // one step's difference (0.43 a phase).
+  energyPremiumTradeFee: 1.03,
   // A track is treated as certainly open for a later conversion when at least this many steps are expected to
   // remain at that time; the chance falls linearly below it. Default 1.5: the last step is usually contested.
   openSteps: 1.5,

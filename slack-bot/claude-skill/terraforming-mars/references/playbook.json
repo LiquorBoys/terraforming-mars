@@ -692,8 +692,8 @@
       "status": "active",
       "basis": "evidence",
       "when": "our menu offers a trade and a fleet is idle",
-      "do": "Price the best colony track net of the fee (9 M€, 3 energy or 3 titanium), with our colony bonus; trade before a marginal card play when it nets {tradeNet} M€ or more, or when a seat ahead of us can take that track. Count only what still converts before the end",
-      "why": "The seat traded 0 to 3 times a game against 3 to 11 for each rival; one skipped trade was 13 heat, a TR, for 3 titanium",
+      "do": "Price the best colony track net of the fee (9 M€, 3 energy or 3 titanium), with our colony bonus; trade before a marginal card play when it nets {tradeNet} M€ or more, or when a seat ahead of us can take that track. Count only what still converts before the end. The humans pay in energy: get energy production to 3 a fleet early (TURNPLAN's TRADE FEE line prices the missing steps) rather than paying 9 M€ more often",
+      "why": "The seat traded 0 to 3 times a game against 3 to 11 for each rival; one skipped trade was 13 heat, a TR, for 3 titanium. Of 311 human trades in 16 league games 244 were paid in energy, of the seat's 15 three; it ended its games with 0.5 energy production against 4.3, and it already pays 9 M€ more often than they do (0.9 a game against 0.5). Humans with an energy fee in hand traded in 22 of 25 generations, without one 1 of 13 (references/TRADES.md, 2026-12-28)",
       "numbers": [
         {
           "name": "tradeNet",

@@ -187,7 +187,7 @@ function tradeFeeLine(view, ctx, U, M = V) {
   if (need <= 0 || ctx.gensLeft < 1.5) return undefined;
   const own = cols.reduce((s, c) => s + (c.colonies || []).filter((x) => x === p.color).length, 0);
   return `TRADE FEE: energy production ${p.energyProduction || 0} of the ${3 * fleets} that pay a trade a generation; ${need} more step(s) are worth ` +
-    `${Math.round(need * U.energyProd)} M€ now (${round1(U.energyProd)} a step; power plant SP 11 M€). Humans with the fee in energy traded 22 of 25 generations, without it 2 of 17` +
+    `${Math.round(need * U.energyProd)} M€ now (${round1(U.energyProd)} a step; power plant SP 11 M€). Humans with the fee in energy traded 22 of 25 generations, without it 1 of 13` +
     `${own < 1 ? `; a colony now ${Math.round(U.colony)} M€ + its build bonus` : ''}`;
 }
 

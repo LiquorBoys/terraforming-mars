@@ -37,13 +37,13 @@ describe('colony trades (turn.js, value.js, tools/trade-gap.mjs)', () => {
 
   it('prices energy production short of a trade fee at the measured premium, and only then', () => {
     // Residual Optics Current, generation 6 start: the seat has 2 energy production and one fleet, so the next step
-    // is short of a fee; the step is worth (1.05 - 0.6) a generation more than at 3, over every phase to come
+    // is short of a fee; the step is worth (1.03 - 0.6) a generation more than at 3, over every phase to come
     // (perGen - the current generation's share). Fails before 2026-12-28, when the premium was 0.6 at any level.
     const v = fixture('residual-optics-current-gen6-start.json');
     const ctx = V.contextFromView(v), U = V.unitValues(ctx, ctx.gensLeft);
     const full = V.unitValues({...ctx, production: {...ctx.production, energy: 3}}, ctx.gensLeft);
-    expect(V.WEIGHTS.energyPremiumTradeFee).toBe(1.05);
-    expect(U.energyProd - full.energyProd).toBeCloseTo((1.05 - 0.6) * (U.perGen - V.WEIGHTS.currentGenShare), 6);
+    expect(V.WEIGHTS.energyPremiumTradeFee).toBe(1.03);
+    expect(U.energyProd - full.energyProd).toBeCloseTo((1.03 - 0.6) * (U.perGen - V.WEIGHTS.currentGenShare), 6);
     // Colonies out of the game: no fee to pay, the step is the plain premium.
     const none = V.unitValues({...ctx, colonies: false}, ctx.gensLeft), noneFull = V.unitValues({...ctx, colonies: false, production: {...ctx.production, energy: 3}}, ctx.gensLeft);
     expect(none.energyProd).toBeCloseTo(noneFull.energyProd, 9);
