@@ -306,8 +306,8 @@ Main menu:
 
 Follow-ups (pending input is itself the prompt): `space <id>`, `pick "A" "B"` (card choice, draft, research buy,
 prelude to play — `pick` with no names = select none), `amount <n>`, `player <color>`, `resource <name>`, `option`,
-`or <i> ['<inner>']`, `colony "Name"`, `party "Name"`, `delegate <color|NEUTRAL>`, `pay <mc|json>` (only for a `<payment>`
-prompt), `initial '{"corp":"X","preludes":["A","B"],"projects":["C"]}'`, `send '<raw InputResponse json>'` (see api.md §4).
+`or <i> ['<inner>']`, `colony "Name"`, `party "Name"`, `delegate <color|NEUTRAL>`, `pay <mc|json|auto>` (only for a `<payment>`
+prompt; the prompt prints what `auto` sends: metals it allows, less what a card in hand needs), `initial '{"corp":"X","preludes":["A","B"],"projects":["C"]}'`, `send '<raw InputResponse json>'` (see api.md §4).
 Every prompt's first line ends `— answer: <command>`. Given an `or` that is not the action menu (the final greenery,
 a card's either/or), `space`, `pick`, `player`, `resource`, `amount`, `colony` and `pay` go into its one option of that
 type. In a batch or tree, follow-up steps find their prompts in either order (St. Joseph asks for payment only when
@@ -378,6 +378,11 @@ moment of choosing. Use it first; overrule it when you can name what it cannot s
 - **Refusals** (`NOT PASSED`, `NOT FUNDED`, `NOT SOLD`) name what is being left on the table. Do it, or decide
   against it and repeat the command with `--force` as a command of its own; `--force` inside a batch or an
   autopilot tree is ignored.
+  `pass` is also refused while `awards` says FUND for an award whose fee you hold, or said it earlier this
+  generation and you still lead (spending the metal Miner counts turns FUND into WAIT), and in the last
+  generation on a WAIT you lead: the pass is your last action.
+- **Payments keep what a held card needs.** `play` without a payment, and `pay auto`, pay in M€ rather than spend
+  the steel, titanium or heat a card in hand needs when production would not refill it; the result says what was kept.
 
 ## Decision guidance (summary — details in strategy.md)
 

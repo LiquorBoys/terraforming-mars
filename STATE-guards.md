@@ -27,4 +27,19 @@ replaced by colours). Scratch scripts (firing counts, fixture builders) in `lab/
 - Recorded ROC #342: lowest is Minority Refuge (-2); Domed Crater reads +11 (seat discarded it). In the two
   transcripts only the 3 ROC Pluto prompts are card prompts over hand cards (prelude and add-resource prompts are not).
 
-## 3-6: pending
+## 1b. Last-generation WAIT (done, after merging seat-1228 with lastgen-arith)
+- `fundUndone` also refuses on a last-generation WAIT (verdict carries `last`) while we lead alone and hold the fee.
+  Firing: 0 in both games (ROC gen 10: slots full; EFL gen 11: behind on Tourist at the start, 5 M€ at the pass).
+
+## 3. Payment reserve (done)
+- `guards.js` `stockNeeds` (card-effects `reserveUnits` + a small BESPOKE table read from engine `bespokeCanPlay`,
+  e.g. Shipment to Earth steel 3 plants 3), `heldNeeds`, `protectPay`, `stockGaps`.
+- tm.js: `T.autoPay` (play without a payment) and new `pay auto` / bare `pay` at a payment prompt protect a need
+  met now that one production phase would not refill, when M€ cover it; result first line `OK (paid in M€ to keep
+  ...)`; the payment prompt prints `pay auto: {...} (...)`. Explicit payment JSON is never overridden.
+- turn.js: a held card short of stock names it (`waiting on needs 3 steel (have 2, steel production 0)`) and is
+  not put in next generation's budget when production will not refill it.
+- Would have acted: ROC #298 (cathedral; keeps 1 steel, Shipment stays playable). Not at #391 (explicit JSON; by
+  then already short, so no protection by design). EFL: no held card with a stock need.
+
+## 4-6: pending

@@ -165,8 +165,9 @@ function protectPay(player, pay, needs) {
     const n = out[unit] || 0, w = needs[unit];
     if (!n || !w) continue;
     const have = player[unit] || 0, prod = player[PROD[unit]] || 0, after = have - n;
-    if (after >= w.need || after + prod >= w.need) continue;
-    const back = have >= w.need ? Math.min(n, w.need - after) : n;
+    // Only a need met now is protected: once short with no production to refill it, holding the rest buys nothing.
+    if (have < w.need || after >= w.need || after + prod >= w.need) continue;
+    const back = Math.min(n, w.need - after);
     const extra = back * value[unit];
     if ((out.megacredits || 0) + extra > (player.megacredits || 0)) { short.push({unit, n: back, card: w.card, need: w.need, have, prod}); continue; }
     out[unit] = n - back; out.megacredits = (out.megacredits || 0) + extra;

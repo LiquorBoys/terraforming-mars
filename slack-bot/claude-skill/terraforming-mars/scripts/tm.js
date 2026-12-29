@@ -431,7 +431,12 @@
       }
       case 'delegate': L.push(`${head} players: ${wf.players.join(',')}`); break;
       case 'party': L.push(`${head} parties: ${wf.parties.join(', ')}`); break;
-      case 'payment': L.push(`${head} amount ${wf.amount} options ${JSON.stringify(wf.paymentOptions || {})}`); break;
+      case 'payment': {
+        L.push(`${head} amount ${wf.amount} options ${JSON.stringify(wf.paymentOptions || {})}`);
+        // What `pay auto` sends, and what it keeps for a card in hand (guards.js protectPay).
+        if (T.v && isNode) { try { const a = T.payAuto(wf); L.push(`${pad}  pay auto: ${JSON.stringify(Object.fromEntries(Object.entries(a.pay).filter(([, n]) => n)))}${a.note ? ` (${a.note})` : ''}`); } catch { /* the prompt is answerable without it */ } }
+        break;
+      }
       case 'colony':
         L.push(head);
         (wf.coloniesModel || []).forEach((c) => L.push(`${pad}  - ${T.colonyLine(c)}`));
@@ -589,8 +594,24 @@
     if (tags.includes('building') || inp.paymentOptions?.steel === true && !d) use('steel', p.steel, p.steelValue);
     if (tags.includes('space')) use('titanium', p.titanium, p.titaniumValue);
     pay.megacredits = Math.max(0, left);
-    return T.payment(pay);
+    // Steel or titanium a held card needs, and one production phase would not refill, is paid in M€ instead when
+    // the M€ cover it (guards.js protectPay). A cathedral paid with 2 of 4 steel left Shipment to Earth (3 TR) one
+    // steel short for the rest of the game (Residual Optics Current, generation 4).
+    const r = T.protect(pay, cardName);
+    T.payNote = r && r.kept.length ? `paid in M€ to keep ${r.kept.map(require('./guards.js').keptText).join(', ')}` : undefined;
+    return T.payment(r ? r.pay : pay);
   };
+  // protectPay against the cards in hand worth playing (a positive model net), except the one being paid for.
+  T.protect = (pay, except) => {
+    if (!isNode || !T.v) return undefined;
+    try {
+      const G = require('./guards.js'), V = require('./value.js'), ctx = V.contextFromView(T.v);
+      const worth = (n) => { try { return V.valueCard(n, ctx, {buy: false}).net > 0; } catch { return true; } };
+      return G.protectPay(T.v.thisPlayer, pay, G.heldNeeds(T.v, require('./endgame.js').loadEffects(), {except, worth}));
+    } catch { return undefined; }
+  };
+  // The result line of a play or payment says what was kept, on its first line (a batch logs only that one).
+  const noted = async (p) => { const note = T.payNote; T.payNote = undefined; const r = await p; return note && /^OK/.test(r) ? r.replace(/^OK/, `OK (${note})`) : r; };
   const findCard = (inp, name) => {
     const c = inp.cards.find((x) => x.name.toLowerCase() === name.toLowerCase());
     if (!c) throw new Error(`"${name}" not in list: ${inp.cards.map((x) => x.name).join(', ')}`);
@@ -602,7 +623,7 @@
   T.play = (name, pay) => {
     const inp = inputFor(isPlayMenu, 'Play project card');
     const c = findCard(inp, name);
-    return T.send(wrap(isPlayMenu, 'Play project card', {type: 'projectCard', card: c.name, payment: pay ? T.payment(pay) : T.autoPay(c.name, c.calculatedCost, inp)}));
+    return noted(T.send(wrap(isPlayMenu, 'Play project card', {type: 'projectCard', card: c.name, payment: pay ? T.payment(pay) : T.autoPay(c.name, c.calculatedCost, inp)})));
   };
   // Standard project: 'Power Plant:SP','Asteroid:SP','Aquifer','Greenery','City','Air Scrapping','Build Colony'
   T.sp = (name, pay) => {
@@ -689,6 +710,21 @@
   T.colony = (colonyName) => T.send({type: 'colony', colonyName});
   T.party = (partyName) => T.send({type: 'party', partyName});
   T.delegate = (player) => T.send({type: 'delegate', player});
+  // A payment prompt answered by the driver: steel and titanium where the prompt allows them (never overpaying
+  // unless M€ are short), the rest M€, with what a held card needs kept back when the M€ cover it.
+  T.payAuto = (wf) => {
+    const p = T.v.thisPlayer, ok = wf.paymentOptions || {}, pay = {};
+    let left = wf.amount;
+    for (const [key, val] of [['steel', p.steelValue ?? 2], ['titanium', p.titaniumValue ?? 3]]) {
+      if (ok[key] !== true || !p[key] || left <= 0) continue;
+      let n = Math.min(p[key], Math.floor(left / val));
+      if (left - n * val > p.megacredits && n < p[key]) n = Math.min(p[key], Math.ceil(left / val));
+      pay[key] = n; left -= n * val;
+    }
+    pay.megacredits = Math.max(0, left);
+    const r = T.protect(pay);
+    return {pay: T.payment(r ? r.pay : pay), note: r && r.kept.length ? `paid in M€ to keep ${r.kept.map(require('./guards.js').keptText).join(', ')}` : undefined};
+  };
   T.pay = (p) => T.send({type: 'payment', payment: T.payment(typeof p === 'object' ? p : {megacredits: Number(p)})});
   T.initial = ({corp, preludes = [], projects = [], ceo}) => {
     const wf = top();
@@ -776,7 +812,8 @@ Follow-ups (pending input is itself the prompt):
   space <id> | pick "Card" ... | amount <n> | player <color> | resource <name> | option | or <i> [innerJson]
                                 (an or that is not the action menu: space/pick/amount/player/resource/colony/pay go
                                 into its one option of that type; every prompt's first line names its command)
-  colony "Name" | party "Name" | delegate <color|NEUTRAL> | pay <mc|json>
+  colony "Name" | party "Name" | delegate <color|NEUTRAL> | pay <mc|json|auto> (auto: metals the prompt allows,
+                                except what a card in hand needs; the payment prompt prints what auto sends)
   initial '{"corp":"X","preludes":["A","B"],"projects":["C","D"]}'
   send '<raw InputResponse json>'`;
 
@@ -1364,7 +1401,11 @@ ${fs.readFileSync(f, 'utf8')}` :
         if (!T.v) await T.state();
         const wf = T.v.waitingFor, D = require('./driver.js'), into = wf?.type === 'payment' ? undefined : D.route('pay', wf).index;
         const no = into === undefined ? D.notPayable(wf, wf ? T.msg(wf.title) : '', T.inBatch) : undefined;
-        out = no ?? await follow('pay', {type: 'payment', payment: T.payment(/^\{/.test(a[0]) ? J(a[0]) : {megacredits: Number(a[0])})});
+        if (!no && (a[0] === undefined || a[0] === 'auto')) {
+          const target = into === undefined ? wf : wf.options[into], auto = T.payAuto(target);
+          T.payNote = auto.note;
+          out = await noted(follow('pay', {type: 'payment', payment: auto.pay}));
+        } else out = no ?? await follow('pay', {type: 'payment', payment: T.payment(/^\{/.test(a[0]) ? J(a[0]) : {megacredits: Number(a[0])})});
         break;
       }
       case 'initial': out = await T.initial(J(a[0])); break;

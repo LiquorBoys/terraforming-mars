@@ -26,6 +26,7 @@
 
 const V = require('./value.js');
 const E = require('./endgame.js');
+const G = require('./guards.js');
 
 // Every tunable number of this module.
 const WEIGHTS = {
@@ -311,8 +312,14 @@ function candidates(view, db, effects, ctx, W, M = V) {
         later: (cx) => Math.max(0, value(cx).net) * keep});
       continue;
     }
-    laterOnly.push({...base, delay, net: (cx) => (delay <= W.laterDelay ? value(cx).net : 0),
-      why: missing.length ? missing.join(', ') : menu.has ? 'the server does not offer it' : v.note || 'not playable now'});
+    // A card that spends steel, titanium, plants or heat it is short of waits on that, not on cash; when one
+    // production phase does not refill it, next generation's money does not make it playable either. TURNPLAN said
+    // Shipment to Earth "next generation's cash covers it" with 2 of its 3 steel and steel production 0 (2026-12-27).
+    const stock = G.stockGaps(name, effects, p);
+    const dry = stock.some((x) => !x.refills);
+    laterOnly.push({...base, delay: dry ? 99 : delay, net: (cx) => (!dry && delay <= W.laterDelay ? value(cx).net : 0),
+      stockWhy: dry ? `waiting on ${stock.filter((x) => !x.refills).map(G.gapText).join(', ')}: next generation's production does not refill it` : undefined,
+      why: missing.length ? missing.join(', ') : stock.length ? stock.map(G.gapText).join(', ') : menu.has ? 'the server does not offer it' : v.note || 'not playable now'});
   }
   return {items, laterOnly, notes, U, U1, menu, g, g1};
 }
@@ -462,7 +469,11 @@ function turn(view, db, effects, opts = {}) {
   const held = [];
   for (const h of best.held) {
     const it = h.item;
-    if (it.net) { if (picked.has(it)) held.push({name: it.card, id: it.id, why: `not playable yet (${it.why}); next generation's cash covers it`, netNow: undefined, netLater: round1(h.n1), planned: true}); continue; }
+    if (it.net) {
+      if (picked.has(it)) held.push({name: it.card, id: it.id, why: `not playable yet (${it.why}); next generation's cash covers it`, netNow: undefined, netLater: round1(h.n1), planned: true});
+      else if (it.stockWhy) held.push({name: it.card, id: it.id, why: it.stockWhy, netNow: undefined, netLater: 0, planned: false});
+      continue;
+    }
     let n0;
     try { n0 = (!it.gated || it.gated(best.ctx).length === 0) ? it.now(best.ctx).net : undefined; } catch { n0 = undefined; }
     if (it.kind === 'sp' && !picked.has(it)) continue; // a standard project is always there: not worth a line unless next generation's cash is meant for it

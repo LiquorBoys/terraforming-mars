@@ -228,3 +228,72 @@ describe('a discard over cards in hand prints each card\'s model line (ROC E2)',
     expect(r.out).not.toContain('»');
   });
 });
+
+// ---------- item 3: paying with what a held card needs ----------
+
+const T3 = req('../claude-skill/terraforming-mars/scripts/turn.js') as {turnText: (v: View, db: undefined, effects?: unknown) => string};
+// Residual Optics Current, generation 4, #298: St. Joseph's cathedral, 5 M€, steel allowed; 17 M€, 4 steel, 4 titanium,
+// 3 plants; Shipment to Earth (needs 3 plants and 3 steel) in hand; steel production 0. The seat paid 2 steel + 1 M€.
+const HAND4 = ['Minority Refuge', 'Titan Shuttles', 'Artificial Lake', 'Shipment to Earth', 'Venus Allies'];
+const JOSEPH_PAY: Prompt = {type: 'payment', title: 'Select how to pay for St. Joseph of Cupertino Mission action', amount: 5,
+  paymentOptions: {heat: false, steel: true, titanium: false}};
+const withHand = (v: View, names: Array<string>) => { v.cardsInHand = names.map((name) => ({name})); return v; };
+const cathedral = withHand(at(roc4, {megacredits: 17, steel: 4, titanium: 4, plants: 3}, JOSEPH_PAY), HAND4);
+
+describe('a payment keeps the steel a held card needs (ROC E3)', () => {
+  it('prints what `pay auto` sends at the recorded prompt, and why', async () => {
+    const r = await tm([cathedral], ['pending']);
+    expect(r.out).toContain('pay auto: {"megacredits":3,"steel":1} (paid in M€ to keep 1 steel for Shipment to Earth (in hand; needs 3 steel, have 4, steel production 0))');
+  });
+
+  it('`pay auto` sends it, and says so on the result\'s first line', async () => {
+    const r = await tm([cathedral, at(roc4, {}, null)], ['pay', 'auto']);
+    expect(r.sent).toEqual([{type: 'payment', payment: expect.objectContaining({megacredits: 3, steel: 1, titanium: 0})}]);
+    expect(r.out).toMatch(/^OK \(paid in M€ to keep 1 steel for Shipment to Earth/m);
+  });
+
+  it('spends the steel when no held card needs it (an ordinary payment)', async () => {
+    const plain = withHand(clone(cathedral), ['Venus Allies']);
+    const r = await tm([plain, at(roc4, {}, null)], ['pay', 'auto']);
+    expect(r.sent).toEqual([{type: 'payment', payment: expect.objectContaining({megacredits: 1, steel: 2})}]);
+    expect(r.out).not.toContain('paid in M€');
+  });
+
+  it('play pays a building card in M€ where the steel is reserved, when the M€ cover it', async () => {
+    const menu: Prompt = {type: 'or', title: 'Take your next action', options: [
+      {type: 'projectCard', title: 'Play project card', paymentOptions: {steel: true}, cards: [{name: 'Artificial Lake', calculatedCost: 15}]}, {type: 'option', title: 'Pass for this generation'}]};
+    const v = withHand(at(roc4, {megacredits: 17, steel: 4, plants: 3}, menu), HAND4);
+    const r = await tm([v, at(roc4, {}, null)], ['play', 'Artificial Lake']);
+    expect(r.sent[0]).toMatchObject({type: 'or', index: 0, response: {type: 'projectCard', card: 'Artificial Lake', payment: {steel: 1, megacredits: 13}}});
+    expect(r.out).toMatch(/^OK \(paid in M€ to keep 3 steel for Shipment to Earth/m);
+    // Too few M€ to protect: the steel is spent as before.
+    const poor = withHand(at(roc4, {megacredits: 8, steel: 4, plants: 3}, menu), HAND4);
+    const p = await tm([poor, at(roc4, {}, null)], ['play', 'Artificial Lake']);
+    expect(p.sent[0]).toMatchObject({response: {payment: {steel: 4, megacredits: 7}}});
+  });
+
+  it('a production that refills the reserve before next generation leaves the payment alone', () => {
+    const G3 = G as unknown as {protectPay: (p: Record<string, number>, pay: Record<string, number>, needs: unknown) => {pay: Record<string, number>; kept: Array<unknown>}};
+    const needs = {steel: {need: 3, card: 'Shipment to Earth'}};
+    expect(G3.protectPay({megacredits: 17, steel: 4, steelValue: 2, steelProduction: 1}, {steel: 2, megacredits: 1}, needs).kept).toEqual([]);
+    expect(G3.protectPay({megacredits: 17, steel: 4, steelValue: 2, steelProduction: 0}, {steel: 2, megacredits: 1}, needs).pay).toEqual({steel: 1, megacredits: 3});
+  });
+
+  it('TURNPLAN names the steel Shipment to Earth waits on (#321: 16 M€, 2 steel), not cash', () => {
+    const menu: Prompt = {type: 'or', title: 'Take your first action', options: [
+      {type: 'projectCard', title: 'Play project card', cards: [{name: 'Minority Refuge', calculatedCost: 5}, {name: 'Titan Shuttles', calculatedCost: 23},
+        {name: 'Shipment to Earth', calculatedCost: 17, isDisabled: true}, {name: 'Venus Allies', calculatedCost: 30, isDisabled: true}]},
+      {type: 'option', title: 'Pass for this generation'}]};
+    const v = withHand(at(roc4, {megacredits: 16, steel: 2, titanium: 4, plants: 3}, menu), HAND4);
+    const text = T3.turnText(v, undefined);
+    expect(text).toMatch(/Shipment to Earth: waiting on needs 3 steel \(have 2, steel production 0\): next generation's production does not refill it/);
+    expect(text).not.toMatch(/Shipment to Earth: not playable yet[^|]*next generation's cash covers it/);
+  });
+});
+
+describe('the reserve holds only a need met now', () => {
+  it('spends steel freely once the held card is short anyway (2 of 3, production 0)', () => {
+    const G3 = G as unknown as {protectPay: (p: Record<string, number>, pay: Record<string, number>, needs: unknown) => {kept: Array<unknown>}};
+    expect(G3.protectPay({megacredits: 17, steel: 2, steelValue: 2, steelProduction: 0}, {steel: 2, megacredits: 9}, {steel: {need: 3, card: 'Shipment to Earth'}}).kept).toEqual([]);
+  });
+});
