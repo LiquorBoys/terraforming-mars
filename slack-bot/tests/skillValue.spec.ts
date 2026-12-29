@@ -497,7 +497,7 @@ describe('value', () => {
     // every VP on them, because the model credited a resource only to the card that sent it. Half the measured
     // inflow is credited now. A wrong answer this still passes: any split of 0.44 between feeders and colonies
     // other than 0.27 / 0.17 is caught only by the no-colonies line.
-    const f = (ctx: Record<string, unknown>) => V.valueCard('Penguins', ctx, {ignoreRequirements: true}).value;
+    const f = (ctx: Parameters<typeof V.valueCard>[1]) => V.valueCard('Penguins', ctx, {ignoreRequirements: true}).value;
     // Without colonies in the game only the feeder part: 0.27 x 8.5 x 12 / 2.313061 = 11.91 over 45.27.
     near(f({...early(), colonies: false}), 57.18);
     // Imported Nitrogen in hand adds 2 animals to any card: half of 2 VP at 5.188 = 5.19 more.
