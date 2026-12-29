@@ -487,6 +487,89 @@
    "claudeModel": "opus"
   },
   {
+   "id": "g524bc05bd741",
+   "name": "Erratic Fusion Link",
+   "board": "Terra Cimmeria Fan",
+   "generations": 11,
+   "players": 3,
+   "endedAt": "2026-12-28T01:51:00.810Z",
+   "rows": 135,
+   "globalsPerGeneration": [
+    {
+     "temperature": -30,
+     "oxygen": 1,
+     "oceans": 0,
+     "venus": 0
+    },
+    {
+     "temperature": -30,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 0
+    },
+    {
+     "temperature": -26,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 2
+    },
+    {
+     "temperature": -26,
+     "oxygen": 2,
+     "oceans": 1,
+     "venus": 4
+    },
+    {
+     "temperature": -22,
+     "oxygen": 4,
+     "oceans": 2,
+     "venus": 8
+    },
+    {
+     "temperature": -22,
+     "oxygen": 4,
+     "oceans": 2,
+     "venus": 8
+    },
+    {
+     "temperature": -16,
+     "oxygen": 6,
+     "oceans": 3,
+     "venus": 16
+    },
+    {
+     "temperature": -10,
+     "oxygen": 7,
+     "oceans": 5,
+     "venus": 16
+    },
+    {
+     "temperature": -4,
+     "oxygen": 9,
+     "oceans": 6,
+     "venus": 24
+    },
+    {
+     "temperature": 0,
+     "oxygen": 10,
+     "oceans": 9,
+     "venus": 26
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 30
+    }
+   ],
+   "trades": 17,
+   "citiesPlaced": 10,
+   "coloniesBuilt": 4,
+   "projectCardsPlayed": 125,
+   "claudeSeat": "orange",
+   "claudeModel": "opus"
+  },
+  {
    "id": "g55519321551",
    "name": "Binary Pressure Unit",
    "board": "amazonis p.",
@@ -615,6 +698,83 @@
    "projectCardsPlayed": 95,
    "claudeSeat": "orange",
    "claudeModel": "sonnet"
+  },
+  {
+   "id": "g8a1208d53885",
+   "name": "Residual Optics Current",
+   "board": "Tharsis",
+   "generations": 10,
+   "players": 3,
+   "endedAt": "2026-12-28T00:26:47.990Z",
+   "rows": 98,
+   "globalsPerGeneration": [
+    {
+     "temperature": -20,
+     "oxygen": 0,
+     "oceans": 3,
+     "venus": 0
+    },
+    {
+     "temperature": -20,
+     "oxygen": 0,
+     "oceans": 3,
+     "venus": 0
+    },
+    {
+     "temperature": -18,
+     "oxygen": 1,
+     "oceans": 4,
+     "venus": 0
+    },
+    {
+     "temperature": -18,
+     "oxygen": 2,
+     "oceans": 5,
+     "venus": 2
+    },
+    {
+     "temperature": -18,
+     "oxygen": 3,
+     "oceans": 6,
+     "venus": 2
+    },
+    {
+     "temperature": -14,
+     "oxygen": 4,
+     "oceans": 7,
+     "venus": 6
+    },
+    {
+     "temperature": -6,
+     "oxygen": 5,
+     "oceans": 9,
+     "venus": 10
+    },
+    {
+     "temperature": -2,
+     "oxygen": 6,
+     "oceans": 9,
+     "venus": 10
+    },
+    {
+     "temperature": 8,
+     "oxygen": 10,
+     "oceans": 9,
+     "venus": 12
+    },
+    {
+     "temperature": 8,
+     "oxygen": 14,
+     "oceans": 9,
+     "venus": 18
+    }
+   ],
+   "trades": 13,
+   "citiesPlaced": 8,
+   "coloniesBuilt": 2,
+   "projectCardsPlayed": 91,
+   "claudeSeat": "orange",
+   "claudeModel": "opus"
   },
   {
    "id": "g922df0c7a586",
@@ -973,32 +1133,32 @@
   }
  ],
  "unattributed": {
-  "otherPlayerInCardBlock": 250,
-  "otherPlayerInTradeOrColony": 183,
+  "otherPlayerInCardBlock": 276,
+  "otherPlayerInTradeOrColony": 194,
   "outsideAnyBlock": 0,
   "ambiguousGlobalChoice": 0,
-  "unmatchedActionOption": 41,
+  "unmatchedActionOption": 62,
   "unmatchedActionCards": {
    "Jupiter Floating Station": 5,
-   "Vermin": 14,
-   "Applied Science": 6,
+   "Vermin": 19,
+   "Applied Science": 18,
    "Mohole Lake": 9,
-   "Energy Market": 3,
-   "Titan Shuttles": 4
+   "Titan Shuttles": 8,
+   "Energy Market": 3
   }
  },
  "checks": {
-  "trackValuesAtGenerationEnd": 488,
-  "trackValuesAtGenerationEndExact": 487,
-  "players": 66,
-  "terraformRatingExact": 66,
-  "trackStepsPerPlayer": 264,
-  "trackStepsPerPlayerExact": 264,
-  "productions": 396,
-  "productionsExact": 335,
-  "cardResources": 2070,
-  "cardResourcesExact": 2056,
-  "productionsWithin2": 60
+  "trackValuesAtGenerationEnd": 572,
+  "trackValuesAtGenerationEndExact": 571,
+  "players": 72,
+  "terraformRatingExact": 72,
+  "trackStepsPerPlayer": 288,
+  "trackStepsPerPlayerExact": 288,
+  "productions": 432,
+  "productionsExact": 366,
+  "cardResources": 2303,
+  "cardResourcesExact": 2284,
+  "productionsWithin2": 65
  },
  "cardFlow": [
   {
@@ -1365,6 +1525,39 @@
    "inHandAtEnd": 3
   },
   {
+   "game": "Erratic Fusion Link",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 5,
+   "boughtInResearch": 21,
+   "drawn": 41,
+   "projectCardsPlayed": 52,
+   "sold": 16,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Erratic Fusion Link",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 6,
+   "boughtInResearch": 25,
+   "drawn": 29,
+   "projectCardsPlayed": 50,
+   "sold": 8,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Erratic Fusion Link",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 6,
+   "boughtInResearch": 19,
+   "drawn": 2,
+   "projectCardsPlayed": 23,
+   "sold": 0,
+   "inHandAtEnd": 4
+  },
+  {
    "game": "Binary Pressure Unit",
    "player": "Alex Edelman",
    "color": "green",
@@ -1461,6 +1654,39 @@
    "drawn": 9,
    "projectCardsPlayed": 28,
    "sold": 2,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Residual Optics Current",
+   "player": "Claude",
+   "color": "orange",
+   "keptAtStart": 2,
+   "boughtInResearch": 14,
+   "drawn": 9,
+   "projectCardsPlayed": 19,
+   "sold": 3,
+   "inHandAtEnd": 0
+  },
+  {
+   "game": "Residual Optics Current",
+   "player": "DJ Johnlen",
+   "color": "blue",
+   "keptAtStart": 7,
+   "boughtInResearch": 20,
+   "drawn": 28,
+   "projectCardsPlayed": 51,
+   "sold": 2,
+   "inHandAtEnd": 5
+  },
+  {
+   "game": "Residual Optics Current",
+   "player": "Charlatan",
+   "color": "black",
+   "keptAtStart": 3,
+   "boughtInResearch": 14,
+   "drawn": 9,
+   "projectCardsPlayed": 21,
+   "sold": 4,
    "inHandAtEnd": 0
   },
   {

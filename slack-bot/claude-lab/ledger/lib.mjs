@@ -19,7 +19,8 @@ import {neighbours} from '../../claude-runner/league.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SKILL = path.join(HERE, '..', '..', 'claude-skill', 'terraforming-mars');
+// SKILL_DIR points the ledger at another checkout's skill (a worktree's value.js, say); default this branch's.
+const SKILL = process.env.SKILL_DIR || path.join(HERE, '..', '..', 'claude-skill', 'terraforming-mars');
 export const V = require(path.join(SKILL, 'scripts', 'value.js'));
 export const CLOCK = require(path.join(SKILL, 'scripts', 'clock.js'));
 export const DB = require(path.join(SKILL, 'references', 'card-effects.json'));
@@ -113,6 +114,13 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
   const board = {cities: 0, citiesOnMars: 0, greeneries: 0, colonies: 0};
   const blocks = [], plays = {}, uses = {}, explicit = {}, counts = {}, gifted = {}, fromColonies = {};
   for (const c of Object.keys(P)) { plays[c] = {}; uses[c] = {}; explicit[c] = {}; gifted[c] = {}; fromColonies[c] = {}; counts[c] = {kept: 0, bought: 0, drew: 0, sold: 0, played: 0}; }
+  // Per generation: the same counts, and each player's TR and production as reconstructed at the generation's
+  // first line (for income; flow.mjs reads both).
+  const countsByGen = {}, genStart = [];
+  const bumpG = (who, gen, key, n) => {
+    const byGen = countsByGen[who] = countsByGen[who] || {};
+    (byGen[gen] = byGen[gen] || {kept: 0, bought: 0, drew: 0, sold: 0, played: 0})[key] += n;
+  };
   const unattributed = {otherPlayerInCardBlock: 0, otherPlayerInTradeOrColony: 0, outsideAnyBlock: 0, ambiguousGlobalChoice: 0, unmatchedActionOption: 0, unmatchedActionCards: {}};
   const checks = {globals: []};
   let cur = null;
@@ -193,6 +201,7 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
   for (let gi = 0; gi < log.length; gi++) {
     const gen = gi + 1;
     close(cur);
+    genStart.push(Object.fromEntries(Object.entries(P).map(([c, p]) => [c, {tr: p.tr, prod: {...p.prod}, steelValue: p.steelValue, titaniumValue: p.titaniumValue}])));
     if (gi > 0 && per[gi - 1]) {
       checks.globals.push({gen: gi, reconstructed: {...G}, recorded: per[gi - 1]});
       Object.assign(G, {temperature: per[gi - 1].temperature, oxygen: per[gi - 1].oxygen, oceans: per[gi - 1].oceans, venus: per[gi - 1].venus});
@@ -218,7 +227,7 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
         if (card) {
           if (card.type === 'event') p.tags.event = (p.tags.event || 0) + 1;
           else for (const t of card.tags) p.tags[t] = (p.tags[t] || 0) + 1;
-          if (['automated', 'active', 'event'].includes(card.type)) counts[who].played++;
+          if (['automated', 'active', 'event'].includes(card.type)) { counts[who].played++; bumpG(who, gen, 'played', 1); }
           const e = card.onPlay;
           // A city on an off-board space (Ganymede, Phobos, ...) gets no "placed" line; it is counted here.
           if (e?.cities && e.citySpace !== undefined) { board.cities += e.cities; p.cities += e.cities; }
@@ -245,8 +254,12 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
         if (g) raise(g[0], g[1], who);
         continue;
       }
-      if (TRADE.test(msg)) { open(newBlock('trade', who, null, gen, blocks.length)); continue; }
-      if (OTHER_ANCHOR.has(msg)) { open(newBlock('other', who, null, gen, blocks.length)); continue; }
+      if (TRADE.test(msg)) { open(newBlock('trade', who, null, gen, blocks.length)); cur.tradePay = /:r:([a-z]+):/.exec(msg)?.[1] === undefined ? (msg.includes(':cr:floater:') ? {floater: 1} : {}) : {[/:r:([a-z]+):/.exec(msg)[1]]: num(d[1].value)}; continue; }
+      if (OTHER_ANCHOR.has(msg)) {
+        open(newBlock('other', who, null, gen, blocks.length));
+        if (msg.includes('claimed')) { cur.milestone = true; cur.card = d[1].value; } else if (msg.includes('funded')) { cur.awardFunded = true; cur.card = d[1].value; }
+        continue;
+      }
       if (cur) cur.lines++;
 
       // --- gains and losses of standard resources and production ------------------------------------------------
@@ -309,20 +322,20 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
       if (msg === '${0} ${1} ${2} card(s)') {
         const n = num(d[2].value), verb = d[1].value;
         if (verb === 'bought') {
-          if (mine && inCard) cur.cardsBought += n; else counts[who].bought += n;
+          if (mine && inCard) cur.cardsBought += n; else { counts[who].bought += n; bumpG(who, gen, 'bought', n); }
         } else if (pendingDraw[who]) {
           credit(who, pendingDraw[who].card, {kind: pendingDraw[who].kind, unit: 'cards', n}, gen);
           delete pendingDraw[who];
         } else {
-          counts[who].drew += n;
+          counts[who].drew += n; bumpG(who, gen, 'drew', n);
           if (mine && inCard) { if (cur.afterTile) cur.bonusCards += n; else cur.cards += n; } else if (cur && inCard) unattributed.otherPlayerInCardBlock++;
         }
         continue;
       }
-      if (msg === '${0} drew ${1}') { counts[who].drew += d[1].value.length; if (mine && inCard) cur.cards += d[1].value.length; continue; }
+      if (msg === '${0} drew ${1}') { counts[who].drew += d[1].value.length; bumpG(who, gen, 'drew', d[1].value.length); if (mine && inCard) cur.cards += d[1].value.length; continue; }
       if (msg === '${0} bought ${1}') { if (mine && inCard) cur.cardsBought += d[1].value.length; continue; }
-      if (msg === '${0} kept ${1} project cards') { counts[who].kept += num(d[1].value); continue; }
-      if (msg === '${0} sold ${1} patents') { counts[who].sold += num(d[1].value); continue; }
+      if (msg === '${0} kept ${1} project cards') { counts[who].kept += num(d[1].value); bumpG(who, gen, 'kept', num(d[1].value)); continue; }
+      if (msg === '${0} sold ${1} patents') { counts[who].sold += num(d[1].value); bumpG(who, gen, 'sold', num(d[1].value)); continue; }
       if (msg === '${0} removed a:cr:science: from ${1} to draw a card') { addRes(who, d[1].value, -1); pendingDraw[who] = {card: d[1].value, kind: 'cards'}; continue; }
       if (msg === '${0} is using their ${1} effect to draw a card by discarding a card.') { pendingDraw[who] = {card: d[1].value, kind: 'swap'}; continue; }
 
@@ -417,7 +430,7 @@ export function parseGame(rec, fix = {skipSpaceBonus: new Set(), choose: {}}, de
     if (changed) return parseGame(rec, fix, depth + 1);
   }
   unattributed.ambiguousGlobalChoice = openChoices.length;
-  return {L, rules, players: P, blocks, plays, uses, explicit, gifted, fromColonies, counts, unattributed, checks, board};
+  return {L, rules, players: P, blocks, plays, uses, explicit, gifted, fromColonies, counts, countsByGen, genStart, unattributed, checks, board};
 }
 
 /** The option of a declared action a use took, from what the log shows: resources removed from the card itself
@@ -614,6 +627,11 @@ export function buildRows(rec) {
       const gen = play.gen, j = L - gen, snap = play.snap;
       row.genPlayed = gen;
       row.gensAfter = j;
+      // The player's production and tags just before the play, and production at the start of each later
+      // generation (reconstructed; flow.mjs and accumulators.mjs read them).
+      row.prodAtPlay = snap.prod;
+      row.tagsAtPlay = snap.tags;
+      row.prodLater = g.genStart.slice(gen).map((x) => x[playedBy].prod);
       row.paid = play.pay; // null for preludes and corporations: the log prints no payment for them
       const first = type === 'corporation' ? g.blocks.find((b) => b.kind === 'corpAction' && b.player === playedBy && b.card === name) : undefined;
       const merged = (key) => UNITS.reduce((o, u) => { const x = play[key][u] + (first ? first[key][u] : 0); if (x) o[u] = x; return o; }, {});
@@ -677,6 +695,8 @@ export function buildRows(rec) {
         const gifts = g.gifted[playedBy][name] || {};
         row.resourcesFromOtherCards = gifts;
         row.resourcesFromColonies = g.fromColonies[playedBy][name] || 0;
+        row.resourcesFromLaterFeeders = Object.entries(gifts).reduce((s, [feeder, n]) => s + (firstPlay(feeder) > play.index ? n : 0), 0);
+        row.resourcesFromEarlierFeeders = Object.entries(gifts).reduce((s, [feeder, n]) => s + (firstPlay(feeder) < play.index ? n : 0), 0);
         // Credited elsewhere: what feeders played after this card put here, and what trades and colonies did.
         const elsewhere = row.resourcesFromColonies + Object.entries(gifts).reduce((s, [feeder, n]) => s + (firstPlay(feeder) > play.index ? n : 0), 0);
         row.vpNetOfGifts = round2(row.vp > 0 ? Math.max(0, row.vp - elsewhere * rate) : row.vp);
